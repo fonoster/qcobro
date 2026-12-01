@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.2.1](https://github.com/fonoster/qcobro/compare/v4.2.0...v4.2.1) (2026-12-01)
+
+### Bug Fixes
+
+- **api:** accept portfolio syncs up to 10 MB of JSON ([#268](https://github.com/fonoster/qcobro/issues/268)) ([7721d8b](https://github.com/fonoster/qcobro/commit/7721d8bd6a032aabcb204b963fdbebda70e172aa)), closes [#267](https://github.com/fonoster/qcobro/issues/267)
+
 # [4.2.0](https://github.com/fonoster/qcobro/compare/v4.1.6...v4.2.0) (2026-11-20)
 
 **Note:** Version bump only for package @qcobro/sdk
