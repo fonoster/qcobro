@@ -114,6 +114,20 @@ por `externalId` dentro de la cartera.
   completa con `REPLACE`: un lote parcial archivará las cuentas que dejaste fuera.
 </Warning>
 
+## Tamaño de un lote
+
+Cada llamada a `syncAccounts` tiene dos límites:
+
+- **Hasta 10 MB de JSON por llamada.** Un lote más grande falla con HTTP 413 y no se escribe
+  nada.
+- **Hasta 60 segundos por sincronización.** Si el lote no termina a tiempo, la llamada falla y
+  no se guarda nada: la sincronización es todo o nada, así que puedes reintentarla sin riesgo.
+
+Si tu cartera no cabe en una llamada, envíala en varios lotes con `UPDATE_EXISTING` y reporta en
+`exits` las cuentas que salieron. No uses un `REPLACE` parcial (ver la advertencia anterior).
+Haz una llamada a `syncAccounts` a la vez: el límite aplica a cada solicitud, y las llamadas que
+lanzas al mismo tiempo pueden viajar juntas en una sola.
+
 ## Informa las salidas
 
 Una cuenta que se pone al día suele desaparecer de tu exportación de cuentas en mora. Eso es lo

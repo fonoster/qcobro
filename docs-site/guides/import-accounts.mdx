@@ -83,7 +83,8 @@ importa esas filas. Corrige el CSV y vuelve a sincronizar.
 ## Sincronizar desde tu propio sistema
 
 ¿Prefieres cargar cuentas mediante código en lugar de un CSV? El SDK ofrece la misma operación
-de forma programática, con los mismos modos de fusión.
+de forma programática, con los mismos modos de fusión. Cada llamada acepta hasta 10 MB de JSON
+y debe terminar en 60 segundos; consulta [Sincronizar cuentas](/sdk/sync-accounts).
 
 <Card title="Sincronizar cuentas con el SDK" icon="arrows-rotate" href="/sdk/sync-accounts">
   `client.portfolios.syncAccounts`: carga lotes de cuentas con `APPEND_ONLY`,

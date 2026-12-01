@@ -99,6 +99,11 @@ export class PortfoliosResource {
    * `UPDATE_EXISTING` updates rows that already exist, `REPLACE` replaces the set.
    * Pass `exits` to record accounts that left the portfolio, with a reason; `CAUGHT_UP` and
    * `PAID_OFF` exits also carry `missedInstallments` and `termsAmount`.
+   *
+   * The request body is limited to 10 MB of JSON; larger batches fail with HTTP 413. A sync
+   * must finish within 60 s or it fails and writes nothing. Split large portfolios into
+   * `UPDATE_EXISTING` batches with explicit `exits`; a partial `REPLACE` archives the accounts
+   * it omits.
    */
   async syncAccounts(input: SyncAccountsInput) {
     const parsed = parse(syncAccountsInputSchema, input) as SyncAccountsInput;

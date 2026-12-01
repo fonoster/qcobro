@@ -119,7 +119,10 @@ test.describe("console restyle — Fonoster tokens", () => {
         delivery: "DELIVERED",
         path: "ENGAGED",
         outcome: "PAYMENT_PROMISE",
-        intentMetadata: { promisedAmount: 4820, promisedDate: "2026-12-01T00:00:00.000Z" },
+        intentMetadata: {
+          promisedAmount: 4820,
+          promisedDate: new Date(Date.now() + 30 * 86_400_000).toISOString()
+        },
         channelData: { to: "+525500000099", providerRef: `call-${stamp}` }
       }
     });
