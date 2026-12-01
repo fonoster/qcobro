@@ -89,6 +89,11 @@ app.post(
   })
 );
 
+// tRPC gets its own, larger JSON parser: a portfolio sync is a full snapshot of the portfolio and
+// is far over the 100 KB default. body-parser skips a request already parsed, so the global
+// parser below (100 KB, rawBody for signature checks) still governs every /api route.
+app.use("/trpc", express.json({ limit: "10mb" }));
+
 app.use(
   express.json({
     verify: (req, _res, buf) => {

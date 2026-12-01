@@ -39,8 +39,10 @@ static_resources:
                         # (the WebSocket transport for tRPC subscriptions, realtime-streaming
                         # capability) — Envoy's HTTP/1.1 router upgrades WebSocket connections
                         # automatically, no separate route or config needed.
+                        # 65 s: above the 60 s portfolio-sync transaction, so a slow sync fails
+                        # with the transaction's error instead of a proxy timeout.
                         - match: { prefix: "/trpc" }
-                          route: { cluster: apiserver, timeout: 30s }
+                          route: { cluster: apiserver, timeout: 65s }
                         - match: { prefix: "/api" }
                           route: { cluster: apiserver, timeout: 30s }
                         # Everything else → webapp (React SPA via nginx)
