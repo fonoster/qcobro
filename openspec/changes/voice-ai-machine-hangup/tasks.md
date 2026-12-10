@@ -9,7 +9,8 @@
 ## 2. Outcome
 
 - [x] 2.1 `callRecordHungUpOnMachine(record)` beside `callRecordHasRecording`
-- [x] 2.2 `voiceEvents` `call_record.sealed`: path `ANSWERED_BY_MACHINE` first, transcript stored, no decision; tests
+- [x] 2.2 `voiceEvents` `call_record.sealed`: path `ANSWERED_BY_MACHINE` and `FAILED`/`UNREACHABLE` first, transcript stored, no decision; `call.ended` after it stores only the duration; tests for both orders
+- [x] 2.3 Docs: `concepts/gestiones.mdx` and `api/contact-log.mdx` path values
 
 ## 3. Console
 

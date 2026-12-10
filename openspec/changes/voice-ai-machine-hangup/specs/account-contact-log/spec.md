@@ -237,6 +237,9 @@ The channel physically bounds which axes are reachable:
 
 - **WHEN** a `VOICE_AI` call's sealed call record has `fonoster.amd.hungUp: true`
 - **THEN** the gestión `path` is `ANSWERED_BY_MACHINE` and `outcome` remains null
+- **AND** its `delivery` is `FAILED` with `deliveryReason` `UNREACHABLE`, as for a pre-recorded
+  call that met a machine, even when `call.ended` already recorded it `DELIVERED`
+- **AND** its `durationSeconds` is the answered duration from `call.ended`, in either order
 - **AND** no decision runs for it
 
 #### Scenario: Voice gestión includes AI insight fields and transcript

@@ -80,10 +80,18 @@ export interface VoiceCallLookupClient {
       path: string | null;
       channelData: unknown;
     } | null>;
-    updateMany(args: {
-      where: { id: string; path: null };
-      data: { path: "ANSWERED_BY_MACHINE" };
-    }): Promise<{ count: number }>;
+    updateMany(
+      args:
+        | {
+            where: { id: string; path: null };
+            data: {
+              path: "ANSWERED_BY_MACHINE";
+              delivery: "FAILED";
+              deliveryReason: "UNREACHABLE";
+            };
+          }
+        | { where: { id: string; durationSeconds: null }; data: { durationSeconds: number } }
+    ): Promise<{ count: number }>;
   };
 }
 
@@ -146,7 +154,8 @@ function parseData<T>(
  *   and settles usage to zero.
  * - `call_record.sealed` (VOICE_AI): fetches the call record and stores its transcript
  *   before answering, then runs the insight and the decision after answering. A call
- *   Fonoster hung up on its AMD verdict gets `path: ANSWERED_BY_MACHINE` and no decision.
+ *   Fonoster hung up on its AMD verdict gets `path: ANSWERED_BY_MACHINE`, `delivery: FAILED`
+ *   (`UNREACHABLE`) and no decision.
  * - Anything else, a pre-recorded `call.ended`/`call_record.sealed` (its outcome is
  *   recorded in-process by the voice server), and an unknown `callRef`: acknowledged.
  *
@@ -184,6 +193,16 @@ export function createVoiceEventsHandler(
       const { callRef, durationSeconds } = parseData(callEndedDataSchema, event.data);
       const gestion = await findGestion(callRef);
       if (gestion?.agentType !== "VOICE_AI") return { matched: !!gestion };
+      if (gestion.path === "ANSWERED_BY_MACHINE") {
+        // The sealed record came first and already finalized it as a machine (FAILED, like
+        // pre-recorded); the time on the line is still real and still billed.
+        await prisma.accountContactLog.updateMany({
+          where: { id: gestion.id, durationSeconds: null },
+          data: { durationSeconds }
+        });
+        await deps.settleUsage?.({ providerRef: callRef, answeredSeconds: durationSeconds, at });
+        return { matched: true };
+      }
       await deps.recordVoiceAiCallStatus({
         providerRef: callRef,
         answered: true,
@@ -230,11 +249,13 @@ export function createVoiceEventsHandler(
           "call record fetch"
         );
         if (callRecordHungUpOnMachine(record)) {
-          // Fonoster ended the call on its AMD verdict: nobody to decide an outcome for. The
-          // path goes first, so a redelivery after a failed transcript write changes nothing.
+          // Fonoster ended the call on its AMD verdict: nobody to decide an outcome for, and
+          // not a delivery (FAILED/UNREACHABLE, like a pre-recorded call that met a machine),
+          // whether or not call.ended already marked it DELIVERED. The path goes first, so a
+          // redelivery after a failed transcript write changes nothing.
           await prisma.accountContactLog.updateMany({
             where: { id: gestion.id, path: null },
-            data: { path: "ANSWERED_BY_MACHINE" }
+            data: { path: "ANSWERED_BY_MACHINE", delivery: "FAILED", deliveryReason: "UNREACHABLE" }
           });
           await ingest({ callRef, chatHistory: chatHistoryFromCallRecord(record) });
           return { matched: true };

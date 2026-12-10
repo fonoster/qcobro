@@ -443,25 +443,35 @@ describe("POST /api/voice/events — VOICE_AI results", () => {
     );
   });
 
-  it("records a call Fonoster hung up on its AMD verdict as answered by a machine", async () => {
-    const w = makeWorld([{}]);
-    const record = vconRecord([[2, "Hola, le llamo de parte de Credifácil."]]);
-    record.vcon.fonoster = { amd: { status: "voicemail", hungUp: true } };
-    w.records["call-1"] = record;
-    const handler = w.handler();
-    const state = await post(handler, sealed("call-1"));
-    await flush();
-    // A redelivery finds it decided.
-    await post(handler, sealed("call-1", 2));
-    await flush();
+  for (const order of ["call.ended first", "call_record.sealed first"] as const) {
+    it(`records a call Fonoster hung up on its AMD verdict as a failed machine answer (${order})`, async () => {
+      const w = makeWorld([{}]);
+      const record = vconRecord([[2, "Hola, le llamo de parte de Credifácil."]]);
+      record.vcon.fonoster = { amd: { status: "voicemail", hungUp: true } };
+      w.records["call-1"] = record;
+      const handler = w.handler();
+      const events =
+        order === "call.ended first"
+          ? [ended("call-1", 7), sealed("call-1")]
+          : [sealed("call-1"), ended("call-1", 7)];
+      for (const event of events) assert.equal((await post(handler, event)).statusCode, 200);
+      await flush();
+      // A redelivery finds it decided.
+      await post(handler, sealed("call-1", 2));
+      await flush();
 
-    assert.equal(state.statusCode, 200);
-    assert.equal(w.db[0].path, "ANSWERED_BY_MACHINE");
-    assert.equal(w.db[0].outcome, null);
-    assert.equal(typeof w.db[0].channelData?.transcriptStoredAt, "string");
-    assert.equal(w.counts.insights, 0);
-    assert.equal(w.counts.decisions.length, 0);
-  });
+      // Like a pre-recorded call that met a machine: not a delivery, time on the line kept.
+      assert.equal(w.db[0].path, "ANSWERED_BY_MACHINE");
+      assert.equal(w.db[0].delivery, "FAILED");
+      assert.equal(w.db[0].deliveryReason, "UNREACHABLE");
+      assert.equal(w.db[0].durationSeconds, 7);
+      assert.equal(w.db[0].outcome, null);
+      assert.deepEqual(w.counts.settled, [{ providerRef: "call-1", answeredSeconds: 7 }]);
+      assert.equal(typeof w.db[0].channelData?.transcriptStoredAt, "string");
+      assert.equal(w.counts.insights, 0);
+      assert.equal(w.counts.decisions.length, 0);
+    });
+  }
 
   it("decides as usual on a machine verdict Fonoster did not hang up on", async () => {
     const w = makeWorld([{}]);

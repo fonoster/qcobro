@@ -19,7 +19,9 @@ are still answering hear the idle prompt over their own words.
 - **The console's Voz IA form and detail** show the switch, with the pre-recorded copy.
 - **A call Fonoster hung up on its AMD verdict is recorded as answered by a machine**: on
   `call_record.sealed`, when the record's `fonoster.amd.hungUp` is `true`, the gestión gets
-  `path: ANSWERED_BY_MACHINE` and the outcome decision does not run. The transcript is still
+  `path: ANSWERED_BY_MACHINE` and `delivery: FAILED` (`UNREACHABLE`), like a pre-recorded call
+  that met a machine; it keeps its answered duration and is billed for it, and the outcome
+  decision does not run. The transcript is still
   stored.
 - **The default idle timeout is 15 seconds** (was 8). Existing templates keep their value.
 - `@fonoster/sdk` moves to the release that has `amd.hangupOnMachine` (fonoster/fonoster#1462).
