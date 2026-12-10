@@ -30,6 +30,8 @@ are still answering hear the idle prompt over their own words.
 
 - `agent-templates`: Voz IA templates gain `hangupOnMachineDetected`.
 - `voice-events-hook`: a call ended by AMD records `ANSWERED_BY_MACHINE` and skips the decision.
+- `account-contact-log`: the sweep is no longer the only source of a Voz IA
+  `ANSWERED_BY_MACHINE`; the sealed record's `fonoster.amd.hungUp` is the other.
 
 ## Impact
 
