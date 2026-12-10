@@ -350,9 +350,9 @@ above, regardless of which `deliveryReason` applies. This is the only place the 
 transcript is decided — so it only labels gestións this sweep itself finalizes. The other
 source is the sealed call record's `fonoster.amd.hungUp` on `call_record.sealed` (see
 `voice-events-hook`); a `VOICE_AI` call that instead completes a live conversation keeps
-`path: ENGAGED` regardless of the AMD verdict (see the primary Gestión requirement). For `VOICE_PRERECORDED`, this is a
-secondary path to the same label the co-located VoiceServer already sets in real time (see
-`prerecorded-audio`) — it only matters when that in-process completion itself was lost.
+`path: ENGAGED` regardless of the AMD verdict (see the primary Gestión requirement). For
+`VOICE_PRERECORDED`, this is a secondary path to the same label the co-located VoiceServer
+already sets in real time (see `prerecorded-audio`) — it only matters when that in-process completion itself was lost.
 
 The sweep SHALL NOT record `delivery` `DELIVERED`: every path it finalizes is a failure to
 observe an answer, never a confirmed one. It SHALL NOT write the CDR's own duration (measured
