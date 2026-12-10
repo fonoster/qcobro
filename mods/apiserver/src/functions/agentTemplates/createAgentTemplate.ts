@@ -47,7 +47,9 @@ export function createCreateAgentTemplate(
               idleTimeout: params.idleTimeout,
               idleMaxTimeoutCount: params.idleMaxTimeoutCount,
               // `.default(false)` in the schema.
-              allowUserBargeIn: params.allowUserBargeIn
+              allowUserBargeIn: params.allowUserBargeIn,
+              // `.default(true)` in the schema.
+              hangupOnMachineDetected: params.hangupOnMachineDetected
             }
           });
           break;

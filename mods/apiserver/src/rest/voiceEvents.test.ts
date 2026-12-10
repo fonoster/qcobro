@@ -234,7 +234,7 @@ function vconRecord(turns: [0 | 2, string][], withRecording = true) {
         ...(withRecording ? [{ type: "recording", url: "parts/call.wav" }] : []),
         ...turns.map(([p, body]) => ({ type: "text", parties: [p], originator: p, body }))
       ],
-      fonoster: {}
+      fonoster: {} as Record<string, unknown>
     }
   };
 }
@@ -441,6 +441,38 @@ describe("POST /api/voice/events — VOICE_AI results", () => {
         ["inbound", "Puedo pagar el viernes."]
       ]
     );
+  });
+
+  it("records a call Fonoster hung up on its AMD verdict as answered by a machine", async () => {
+    const w = makeWorld([{}]);
+    const record = vconRecord([[2, "Hola, le llamo de parte de Credifácil."]]);
+    record.vcon.fonoster = { amd: { status: "voicemail", hungUp: true } };
+    w.records["call-1"] = record;
+    const handler = w.handler();
+    const state = await post(handler, sealed("call-1"));
+    await flush();
+    // A redelivery finds it decided.
+    await post(handler, sealed("call-1", 2));
+    await flush();
+
+    assert.equal(state.statusCode, 200);
+    assert.equal(w.db[0].path, "ANSWERED_BY_MACHINE");
+    assert.equal(w.db[0].outcome, null);
+    assert.equal(typeof w.db[0].channelData?.transcriptStoredAt, "string");
+    assert.equal(w.counts.insights, 0);
+    assert.equal(w.counts.decisions.length, 0);
+  });
+
+  it("decides as usual on a machine verdict Fonoster did not hang up on", async () => {
+    const w = makeWorld([{}]);
+    const record = vconRecord(CONVERSATION);
+    record.vcon.fonoster = { amd: { status: "machine" } };
+    w.records["call-1"] = record;
+    await post(w.handler(), sealed("call-1"));
+    await flush();
+
+    assert.equal(w.db[0].path, "ENGAGED");
+    assert.equal(w.counts.decisions.length, 1);
   });
 
   it("produces no outcome for a record with no text turns", async () => {

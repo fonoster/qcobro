@@ -19,7 +19,10 @@ import {
 import type { GenerateInsightClient } from "../functions/voice/generateGestionInsight.js";
 import type { DecideVoiceOutcomeResult } from "../functions/voice/decideVoiceOutcome.js";
 import { createCompleteVoiceAiConversation } from "../functions/voice/completeVoiceAiConversation.js";
-import { chatHistoryFromCallRecord } from "../functions/voice/callRecordTranscript.js";
+import {
+  callRecordHungUpOnMachine,
+  chatHistoryFromCallRecord
+} from "../functions/voice/callRecordTranscript.js";
 import { mapCallFailedReason } from "../functions/voice/mapCallFailedReason.js";
 import type { ProviderEventRecorder } from "../engine/eventSink.js";
 
@@ -77,6 +80,10 @@ export interface VoiceCallLookupClient {
       path: string | null;
       channelData: unknown;
     } | null>;
+    updateMany(args: {
+      where: { id: string; path: null };
+      data: { path: "ANSWERED_BY_MACHINE" };
+    }): Promise<{ count: number }>;
   };
 }
 
@@ -138,7 +145,8 @@ function parseData<T>(
  * - `call.failed` (VOICE_AI or VOICE_PRERECORDED): finalizes FAILED with the mapped reason
  *   and settles usage to zero.
  * - `call_record.sealed` (VOICE_AI): fetches the call record and stores its transcript
- *   before answering, then runs the insight and the decision after answering.
+ *   before answering, then runs the insight and the decision after answering. A call
+ *   Fonoster hung up on its AMD verdict gets `path: ANSWERED_BY_MACHINE` and no decision.
  * - Anything else, a pre-recorded `call.ended`/`call_record.sealed` (its outcome is
  *   recorded in-process by the voice server), and an unknown `callRef`: acknowledged.
  *
@@ -221,6 +229,16 @@ export function createVoiceEventsHandler(
           recordFetchTimeoutMs,
           "call record fetch"
         );
+        if (callRecordHungUpOnMachine(record)) {
+          // Fonoster ended the call on its AMD verdict: nobody to decide an outcome for. The
+          // path goes first, so a redelivery after a failed transcript write changes nothing.
+          await prisma.accountContactLog.updateMany({
+            where: { id: gestion.id, path: null },
+            data: { path: "ANSWERED_BY_MACHINE" }
+          });
+          await ingest({ callRef, chatHistory: chatHistoryFromCallRecord(record) });
+          return { matched: true };
+        }
         const result = await ingest({ callRef, chatHistory: chatHistoryFromCallRecord(record) });
         // A record with no spoken turns produces no outcome.
         if (!result.matched || !result.stored) return { matched: result.matched };

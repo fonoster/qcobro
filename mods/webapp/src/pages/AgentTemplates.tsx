@@ -805,6 +805,12 @@ function AgentFormFields({
             checked={flags.allowUserBargeIn}
             onChange={(e) => setFlag("allowUserBargeIn", e.target.checked)}
           />
+          <Switch
+            id={id("hangup-on-amd")}
+            label={t("agents.form.hangupOnMachineDetected")}
+            checked={flags.hangupOnMachineDetected}
+            onChange={(e) => setFlag("hangupOnMachineDetected", e.target.checked)}
+          />
           {prompt(10, true)}
         </>
       )}
@@ -1037,7 +1043,8 @@ function CreateAgentTemplateModal({
           idleMessage: fields.idleMessage ?? "",
           idleTimeout: Number(fields.idleTimeout),
           idleMaxTimeoutCount: Number(fields.idleMaxTimeoutCount),
-          allowUserBargeIn: flags.allowUserBargeIn
+          allowUserBargeIn: flags.allowUserBargeIn,
+          hangupOnMachineDetected: flags.hangupOnMachineDetected
         };
         break;
       case "VOICE_PRERECORDED":
@@ -1122,7 +1129,9 @@ type FullTemplate = {
   id: string;
   name: string;
   type: AgentType;
-  voiceAiConfig: (Record<string, unknown> & { allowUserBargeIn?: boolean }) | null;
+  voiceAiConfig:
+    | (Record<string, unknown> & { allowUserBargeIn?: boolean; hangupOnMachineDetected?: boolean })
+    | null;
   voicePrerecordedConfig: (Record<string, unknown> & { hangupOnMachineDetected?: boolean }) | null;
   smsConfig: (Record<string, unknown> & { normalizeGsm7?: boolean }) | null;
   emailConfig: Record<string, unknown> | null;
@@ -1180,7 +1189,10 @@ export function EditAgentTemplateModal({
     setFields(f);
     setFlags({
       normalizeGsm7: full.smsConfig?.normalizeGsm7 ?? false,
-      hangupOnMachineDetected: full.voicePrerecordedConfig?.hangupOnMachineDetected ?? true,
+      hangupOnMachineDetected:
+        full.voicePrerecordedConfig?.hangupOnMachineDetected ??
+        full.voiceAiConfig?.hangupOnMachineDetected ??
+        true,
       allowUserBargeIn: full.voiceAiConfig?.allowUserBargeIn ?? false
     });
     setSeeded(true);
@@ -1221,7 +1233,8 @@ export function EditAgentTemplateModal({
           idleMessage: fields.idleMessage,
           idleTimeout: Number(fields.idleTimeout),
           idleMaxTimeoutCount: Number(fields.idleMaxTimeoutCount),
-          allowUserBargeIn: flags.allowUserBargeIn
+          allowUserBargeIn: flags.allowUserBargeIn,
+          hangupOnMachineDetected: flags.hangupOnMachineDetected
         };
         break;
       case "VOICE_PRERECORDED":

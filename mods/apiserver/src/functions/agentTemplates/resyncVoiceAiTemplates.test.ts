@@ -32,7 +32,8 @@ function setup(rows: Row[], failing: string[] = []) {
           idleMessage: "¿Sigue ahí?",
           idleTimeout: 10000,
           idleMaxTimeoutCount: 2,
-          allowUserBargeIn: false
+          allowUserBargeIn: false,
+          hangupOnMachineDetected: true
         };
       },
       update: async ({

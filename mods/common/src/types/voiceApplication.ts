@@ -26,6 +26,9 @@ export interface VoiceApplicationInput {
   /** The caller can interrupt the agent while it is speaking (maps to
    * VoiceAiConfig.allowUserBargeIn). */
   allowUserBargeIn: boolean;
+  /** Turn on answering-machine detection and hang up on a machine (maps to
+   * VoiceAiConfig.hangupOnMachineDetected). */
+  hangupOnMachineDetected: boolean;
 }
 
 /** One scripted turn within a VOICE_AI eval scenario, translated into Fonoster's

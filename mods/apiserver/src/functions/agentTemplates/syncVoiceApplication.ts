@@ -25,7 +25,8 @@ export async function syncVoiceAiApplication(
     idleMessage: cfg.idleMessage,
     idleTimeout: cfg.idleTimeout,
     idleMaxTimeoutCount: cfg.idleMaxTimeoutCount,
-    allowUserBargeIn: cfg.allowUserBargeIn
+    allowUserBargeIn: cfg.allowUserBargeIn,
+    hangupOnMachineDetected: cfg.hangupOnMachineDetected
   };
 
   const { ref } = cfg.fonosterAppRef

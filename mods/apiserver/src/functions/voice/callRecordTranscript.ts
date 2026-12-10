@@ -26,3 +26,9 @@ export function callRecordHasRecording(record: VoiceCallRecord): boolean {
   if (record.vcon.fonoster?.recordingWithheld) return false;
   return (record.vcon.dialog ?? []).some((entry) => entry.type === "recording");
 }
+
+/** Fonoster hung up on its answering-machine verdict (the app's `amd.hangupOnMachine`). */
+export function callRecordHungUpOnMachine(record: VoiceCallRecord): boolean {
+  const amd = record.vcon.fonoster?.amd as Record<string, unknown> | undefined;
+  return amd?.hungUp === true;
+}

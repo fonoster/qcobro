@@ -112645,7 +112645,7 @@
                                       "id": "ag00nk",
                                       "name": "8000",
                                       "fill": "$ui:--foreground",
-                                      "content": "8000",
+                                      "content": "15000",
                                       "fontFamily": "$ui:--font-primary",
                                       "fontSize": 13,
                                       "fontWeight": "normal",
@@ -112726,6 +112726,18 @@
                           "descendants": {
                             "ui:wDpHC": {
                               "content": "Permitir que el cliente interrumpa al agente",
+                              "fontSize": 13
+                            }
+                          }
+                        },
+                        {
+                          "type": "ref",
+                          "id": "FGaDx",
+                          "ref": "ui:zdFKu",
+                          "name": "Colgar si contesta un buzón de voz",
+                          "descendants": {
+                            "ui:wDpHC": {
+                              "content": "Colgar si contesta un buzón de voz",
                               "fontSize": 13
                             }
                           }

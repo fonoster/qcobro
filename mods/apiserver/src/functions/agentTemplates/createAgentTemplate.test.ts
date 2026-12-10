@@ -164,7 +164,8 @@ describe("createAgentTemplate", () => {
       idleTimeout: DEFAULT_VOICE_IDLE_OPTIONS.timeout,
       idleMaxTimeoutCount: DEFAULT_VOICE_IDLE_OPTIONS.maxTimeoutCount,
       // Barge-in defaults off and is forwarded from the row the same way.
-      allowUserBargeIn: false
+      allowUserBargeIn: false,
+      hangupOnMachineDetected: true
     });
     assert.deepEqual(updates.voiceAi, { fonosterAppRef: "app-1" });
   });
@@ -219,6 +220,8 @@ describe("createAgentTemplate", () => {
     });
 
     assert.equal(created.voiceAi?.allowUserBargeIn, false);
+    // Hang-up on machines defaults on, like pre-recorded.
+    assert.equal(created.voiceAi?.hangupOnMachineDetected, true);
   });
 
   it("persists and syncs barge-in as given", async () => {
@@ -232,11 +235,14 @@ describe("createAgentTemplate", () => {
       voice: "voice-x",
       systemPrompt: "Be polite",
       language: "es",
-      allowUserBargeIn: true
+      allowUserBargeIn: true,
+      hangupOnMachineDetected: false
     });
 
     assert.equal(created.voiceAi?.allowUserBargeIn, true);
     assert.equal(voice.calls[0]?.input.allowUserBargeIn, true);
+    assert.equal(created.voiceAi?.hangupOnMachineDetected, false);
+    assert.equal(voice.calls[0]?.input.hangupOnMachineDetected, false);
   });
 
   it("saves locally when the Fonoster sync fails (no throw, ref unset)", async () => {
