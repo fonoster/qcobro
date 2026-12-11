@@ -4,7 +4,7 @@
 - [x] 1.2 `@qcobro/common`: VOICE_AI schema and `VoiceAiConfig`/`VoiceApplicationInput` types; `DEFAULT_VOICE_IDLE_OPTIONS.timeout` 15000
 - [x] 1.3 `createAgentTemplate`, update path and `syncVoiceApplication` carry the field
 - [x] 1.4 `fonosterVoiceApplicationClient.buildRequest` sends `amd` when on; tests
-- [ ] 1.5 `@fonoster/sdk` to the release with `amd.hangupOnMachine`
+- [x] 1.5 `@fonoster/sdk` to the release with `amd.hangupOnMachine`
 
 ## 2. Outcome
 
@@ -20,4 +20,4 @@
 ## 4. Verify
 
 - [x] 4.1 `npm run typecheck && npm test --workspace=mods/apiserver && npm test --workspace=mods/common && npm test --workspace=mods/webapp`
-- [ ] 4.2 `bash .devcontainer/ci-e2e.sh`
+- [x] 4.2 `bash .devcontainer/ci-e2e.sh`
