@@ -133,6 +133,11 @@ export function AgentTemplateDetail() {
           label={t("agents.detail.allowUserBargeIn")}
           value={yesNo(c.allowUserBargeIn)}
         />,
+        <KeyValue
+          key="amd"
+          label={t("agents.form.hangupOnMachineDetected")}
+          value={yesNo(c.hangupOnMachineDetected)}
+        />,
         <KeyValue key="idle" label={t("agents.form.idleMessage")} value={str(c.idleMessage)} />,
         <KeyValue
           key="idle-timeout"

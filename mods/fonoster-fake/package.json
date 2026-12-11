@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fonoster/common": "0.63.0",
-    "@fonoster/sdk": "0.63.0",
+    "@fonoster/sdk": "0.69.0",
     "@grpc/grpc-js": "~1.14.6",
     "zod": "^4.0.0"
   },

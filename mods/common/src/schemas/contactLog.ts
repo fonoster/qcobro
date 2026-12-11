@@ -44,9 +44,10 @@ export type DeliveryReason = z.infer<typeof deliveryReasonSchema>;
  * What path the interaction took once delivered. Null when no interaction was observed —
  * which is always the case on the one-way channels, and often the case elsewhere.
  * `ANSWERED_BY_MACHINE` is set from Fonoster's answering-machine detection (AMD): in real
- * time on `VOICE_PRERECORDED` (see `prerecorded-audio`), and from the CDR's `amdStatus` on
- * `VOICE_AI` — but only via the voice completion sweep, for a call that never reached a
- * live conversation (see `account-contact-log`'s voice completion sweep requirement).
+ * time on `VOICE_PRERECORDED` (see `prerecorded-audio`); on `VOICE_AI`, from the sealed call
+ * record when Fonoster hung up on its verdict (`fonoster.amd.hungUp`, see `voice-events-hook`),
+ * or from the CDR's `amdStatus` via the voice completion sweep, for a call that never reached
+ * a live conversation (see `account-contact-log`'s voice completion sweep requirement).
  * Collapses what was reserved as `VOICEMAIL` (issue #83): AMD can only ever report
  * HUMAN/MACHINE/UNKNOWN, never distinguishing a voicemail greeting from an IVR menu, so
  * QCobro doesn't try to either.

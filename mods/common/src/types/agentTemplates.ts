@@ -31,6 +31,8 @@ export interface VoiceAiConfigRecord {
   idleMaxTimeoutCount: number;
   /** The caller can interrupt the agent while it is speaking. */
   allowUserBargeIn: boolean;
+  /** Fonoster hangs up when its AMD finds a machine (the app's `amd.hangupOnMachine`). */
+  hangupOnMachineDetected: boolean;
 }
 
 export interface VoicePrerecordedConfigRecord {

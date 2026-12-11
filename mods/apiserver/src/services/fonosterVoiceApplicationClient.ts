@@ -181,6 +181,9 @@ export class FonosterVoiceApplicationClient implements VoiceApplicationClient {
       },
       recording: "on" as const,
       filters: autopilotTemplate.filters,
+      // Fonoster ends the call itself on a voicemail, machine or IVR verdict. No `amd` at all
+      // otherwise: a verdict nothing acts on only costs detection.
+      ...(input.hangupOnMachineDetected ? { amd: { enabled: true, hangupOnMachine: true } } : {}),
       intelligence: {
         config: this.buildAgent({
           systemPrompt: input.systemPrompt,

@@ -41,13 +41,15 @@ test.describe("campaigns core", () => {
     await page.getByLabel("Voz", { exact: true }).selectOption({ label: "Sofía (es, femenina)" });
     await page.getByLabel("Primer mensaje").fill("Hola, le llamo de QCobro.");
     await page.getByLabel("Prompt del sistema").fill("Sé cordial y claro.");
-    // Idle options are pre-filled from the deployment default (8000 ms / 3); the operator
+    // Idle options are pre-filled from the deployment default (15000 ms / 3); the operator
     // can override but does not have to.
-    await expect(page.getByLabel("Tiempo de inactividad (ms, mín. 3000)")).toHaveValue("8000");
+    await expect(page.getByLabel("Tiempo de inactividad (ms, mín. 3000)")).toHaveValue("15000");
     await expect(page.getByLabel("Máximo de reintentos")).toHaveValue("3");
     await expect(page.getByLabel("Mensaje de inactividad")).not.toHaveValue("");
     // Barge-in defaults off.
     await expect(page.getByLabel(/Permitir que el cliente interrumpa/)).not.toBeChecked();
+    // Hang-up on machines defaults on, like pre-recorded.
+    await expect(page.getByLabel("Colgar si contesta un buzón de voz")).toBeChecked();
     await page.getByRole("button", { name: "Crear agente" }).click();
     // VOICE_AI create runs a best-effort Fonoster sync inline (≤15s timeout), so
     // give the row a wide window to appear.

@@ -72,7 +72,8 @@ const BASE_INPUT = {
   systemPrompt: "Be polite",
   firstMessage: "Hola",
   language: "es",
-  allowUserBargeIn: false
+  allowUserBargeIn: false,
+  hangupOnMachineDetected: false
 };
 
 const IDLE = { idleMessage: "¿Sigue ahí?", idleTimeout: 5000, idleMaxTimeoutCount: 2 };
@@ -213,6 +214,18 @@ describe("FonosterVoiceApplicationClient speech options", () => {
 
     assert.equal(bargeInOf(captured.create), true);
     assert.equal(bargeInOf(captured.update), true);
+  });
+
+  it("turns on AMD with hangup on machines only when the template asks", async () => {
+    const client = new FonosterVoiceApplicationClient(SETTINGS);
+    const captured = seedFakeApps(client);
+
+    await client.createApplication({ ...BASE_INPUT, ...IDLE, hangupOnMachineDetected: true });
+    await client.updateApplication("app-xyz", { ...BASE_INPUT, ...IDLE });
+
+    assert.deepEqual(captured.create?.amd, { enabled: true, hangupOnMachine: true });
+    // An update replaces the whole app: no `amd` turns detection off.
+    assert.equal(captured.update?.amd, undefined);
   });
 });
 

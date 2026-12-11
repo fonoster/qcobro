@@ -116,8 +116,8 @@ describe("createAgentTemplateSchema — VOICE_AI idle options", () => {
     );
   });
 
-  it("keeps the deployment default at 8000 ms / 3 (supersedes PR #165's 4500)", () => {
-    assert.equal(DEFAULT_VOICE_IDLE_OPTIONS.timeout, 8000);
+  it("keeps the deployment default at 15000 ms / 3 (8000 cut callers off mid-answer)", () => {
+    assert.equal(DEFAULT_VOICE_IDLE_OPTIONS.timeout, 15000);
     assert.equal(DEFAULT_VOICE_IDLE_OPTIONS.maxTimeoutCount, 3);
     assert.equal(DEFAULT_VOICE_IDLE_OPTIONS.message.length > 0, true);
   });
@@ -175,6 +175,12 @@ describe("createAgentTemplateSchema — VOICE_AI barge-in and language", () => {
     const result = createAgentTemplateSchema.safeParse(base);
     assert.equal(result.success, true);
     assert.equal((result as { data: Record<string, unknown> }).data.allowUserBargeIn, false);
+  });
+
+  it("defaults hangupOnMachineDetected to true when omitted", () => {
+    const result = createAgentTemplateSchema.safeParse(base);
+    assert.equal(result.success, true);
+    assert.equal((result as { data: Record<string, unknown> }).data.hangupOnMachineDetected, true);
   });
 
   it("accepts allowUserBargeIn true", () => {

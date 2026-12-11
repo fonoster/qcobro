@@ -109,9 +109,10 @@ export interface VoiceCompletionTimeoutSweepDeps {
  * answering-machine detection), the same finalization additionally sets
  * `path: ANSWERED_BY_MACHINE` —
  * alongside whichever `deliveryReason` applies above, never instead of one. This is the
- * only place a `VOICE_AI` gestión's `path` is ever set from AMD: the live decision over the
- * call record's transcript never consults the CDR (see `decideVoiceOutcome.ts`), so a
- * call that reaches a live conversation keeps `path: ENGAGED` regardless of `amdStatus`.
+ * only place the CDR's `amdStatus` sets a `VOICE_AI` gestión's `path`: the live decision
+ * over the call record's transcript never consults the CDR (see `decideVoiceOutcome.ts`).
+ * The other source is the sealed record's `fonoster.amd.hungUp` (see `rest/voiceEvents.ts`);
+ * a call that reaches a live conversation keeps `path: ENGAGED` regardless of `amdStatus`.
  *
  * Never passes the CDR's own duration (measured from call setup and including ring time)
  * as `answeredSeconds` — every sweep-driven finalize is a failure, so `answeredSeconds` is

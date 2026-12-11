@@ -91,11 +91,10 @@ En la API este eje es `path`. En la consola se sigue llamando **Camino**.
 | Recibido | `ENGAGED` | El mismo valor en voz pregrabada: el guion se reprodujo completo, o la persona pulsó una opción del menú. No hay conversación en este canal. | Sí |
 | Respondió | `ENGAGED` | El mismo valor en los canales de mensajería: la persona contestó el hilo. | Sí |
 | Colgó | `ABANDONED` | La persona cortó antes de que la interacción avanzara. | No |
-| Buzón de voz | `VOICEMAIL` | La llamada cayó en un buzón de voz. | No |
+| Contestó una máquina | `ANSWERED_BY_MACHINE` | La detección de contestador encontró un buzón de voz, una máquina o un menú, y la llamada se colgó sin dejar mensaje ni conversar. La gestión queda como no entregada (`FAILED`, `UNREACHABLE`). | Sí, en voz pregrabada y Voz IA con «Colgar si contesta un buzón de voz» activado |
 
 <Note>
-`ABANDONED` y `VOICEMAIL` están definidos pero todavía no se detectan: distinguir un buzón de
-voz de una persona requiere detección automática de contestador, que aún no está disponible.
+`ABANDONED` está definido pero todavía no se detecta.
 </Note>
 
 La consola muestra el camino como una progresión, por ejemplo `Despachado → Recibido`. En los

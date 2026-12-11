@@ -645,7 +645,7 @@ export const messages = {
     "agents.form.idleMaxTimeoutCount": "Max retries",
     "agents.form.idleMessagePlaceholder":
       "Are you still there? I need to confirm a payment date for your account.",
-    "agents.form.idleTimeoutPlaceholder": "8000",
+    "agents.form.idleTimeoutPlaceholder": "15000",
     "agents.form.idleMaxTimeoutCountPlaceholder": "3",
     "agents.form.allowUserBargeIn": "Let the caller interrupt the agent",
     "agents.detail.allowUserBargeIn": "Allow interruptions",
@@ -1703,7 +1703,7 @@ export const messages = {
     "agents.form.idleMaxTimeoutCount": "Máximo de reintentos",
     "agents.form.idleMessagePlaceholder":
       "¿Se encuentra en la línea? Necesito confirmar una fecha de pago para su cuenta.",
-    "agents.form.idleTimeoutPlaceholder": "8000",
+    "agents.form.idleTimeoutPlaceholder": "15000",
     "agents.form.idleMaxTimeoutCountPlaceholder": "3",
     "agents.form.allowUserBargeIn": "Permitir que el cliente interrumpa al agente",
     "agents.detail.allowUserBargeIn": "Permitir interrupciones",

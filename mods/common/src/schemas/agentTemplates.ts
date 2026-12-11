@@ -28,12 +28,12 @@ export const DEFAULT_VOICE_LANGUAGE = "es-419";
  * ephemeral eval path, which has no template row to read). The Prisma migration that adds
  * the columns backfills existing rows from these same literal values.
  *
- * `timeout` was 4500 ms in PR #165; deliberately widened to ~8 s here after field feedback
- * that the agent still gave up too soon.
+ * `timeout` was 4500 ms in PR #165, then 8 s; 15 s now, because at 8 s the idle prompt
+ * landed on callers who were still answering.
  */
 export const DEFAULT_VOICE_IDLE_OPTIONS = {
   message: "¿Se encuentra en la línea? Necesito confirmar una fecha de pago para su cuenta.",
-  timeout: 8000,
+  timeout: 15000,
   maxTimeoutCount: 3
 } as const;
 
@@ -175,7 +175,10 @@ export const createAgentTemplateSchema = z
         .min(1)
         .default(DEFAULT_VOICE_IDLE_OPTIONS.maxTimeoutCount),
       /** The caller can interrupt the agent while it is speaking. Defaults off. */
-      allowUserBargeIn: z.boolean().default(false)
+      allowUserBargeIn: z.boolean().default(false),
+      /** Fonoster hangs up when its answering-machine detection finds voicemail, a machine or
+       *  an IVR (the synced app's `amd.hangupOnMachine`). Defaults on, like pre-recorded. */
+      hangupOnMachineDetected: z.boolean().default(true)
     }),
     z.object({
       ...baseFields,

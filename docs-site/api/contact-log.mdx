@@ -64,8 +64,9 @@ no es la persona buscada), y una entrega correcta a menudo no trae ninguno.
   `CHANNEL_UNSUPPORTED`, `INVALID_DESTINATION`, `REJECTED`.
 </ParamField>
 <ParamField body="path" type="string">
-  Qué camino tomó la interacción una vez entregada. Uno de `ENGAGED`, `ABANDONED`,
-  `VOICEMAIL`. Se omite cuando no hubo interacción observable.
+  Qué camino tomó la interacción. Uno de `ENGAGED`, `ABANDONED`, `ANSWERED_BY_MACHINE` (contestó
+  un buzón de voz o una máquina; va con `delivery` `FAILED`). Se omite cuando no hubo interacción
+  observable.
 </ParamField>
 <ParamField body="outcome" type="string">
   Qué se obtuvo de la interacción. Uno de `PAYMENT_PROMISE`, `NEW_TERMS`, `PAID`,
