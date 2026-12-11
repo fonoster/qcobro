@@ -1,0 +1,10 @@
+# Change Log
+
+All notable changes to this project will be documented in this file.
+See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
+
+# [4.3.0](https://github.com/fonoster/qcobro/compare/v4.2.1...v4.3.0) (2026-12-11)
+
+### Features
+
+- **voice:** hang up Voz IA calls on a detected machine ([#269](https://github.com/fonoster/qcobro/issues/269)) ([d56d883](https://github.com/fonoster/qcobro/commit/d56d88320ceae9e298be13db0aad456a5c2cd6b3))

@@ -1,6 +1,6 @@
 {
   "name": "@qcobro/fonoster-fake",
-  "version": "4.1.4",
+  "version": "4.3.0",
   "private": true,
   "description": "A stateful fake of the Fonoster surface QCobro uses, for development and tests only.",
   "type": "module",
@@ -22,7 +22,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@qcobro/common": "^4.1.4",
+    "@qcobro/common": "^4.3.0",
     "tsx": "^4.0.0",
     "typescript": "^5.9.0"
   }
