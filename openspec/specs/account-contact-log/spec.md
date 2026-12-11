@@ -152,15 +152,16 @@ The channel physically bounds which axes are reachable:
   SHALL NOT be construed or displayed as proof that the account holder heard or understood
   it.
 - `VOICE_AI` MAY produce the full set, including `path` of `ANSWERED_BY_MACHINE` or
-  `ABANDONED`. `ANSWERED_BY_MACHINE` on this channel would be derived from the CDR's
-  `amdStatus` and set only by the voice completion sweep (see "Voice gestións stuck at
-  DISPATCHED are finalized by the voice completion sweep"), for a gestión whose call result
-  never arrived through the workspace webhook (`call.ended`/`call.failed`), when the CDR
-  reports `MACHINE` or `VOICEMAIL`. A call whose transcript is decided (its sealed call record
-  arrived through `call_record.sealed`) SHALL record `path: ENGAGED` regardless of
-  `amdStatus` — Fonoster's answering-machine detection does not stop the call from reaching
-  the agent, and nothing yet exposes the verdict to the decision (tracked separately, issue
-  #180).
+  `ABANDONED`. `ANSWERED_BY_MACHINE` on this channel is set in two places: on
+  `call_record.sealed`, when the sealed call record's `fonoster.amd.hungUp` is `true`
+  (Fonoster ended the call on its answering-machine verdict because the template's
+  `hangupOnMachineDetected` is on; see `voice-events-hook`), and by the voice completion
+  sweep (see "Voice gestións stuck at DISPATCHED are finalized by the voice completion
+  sweep"), for a gestión whose call result never arrived through the workspace webhook
+  (`call.ended`/`call.failed`), when the CDR reports `MACHINE` or `VOICEMAIL`. Any other call
+  whose transcript is decided (its sealed call record arrived through `call_record.sealed`)
+  SHALL record `path: ENGAGED` regardless of the AMD verdict — a verdict Fonoster did not
+  hang up on does not stop the call from reaching the agent.
 - `EMAIL` and `WHATSAPP` MAY produce any `outcome`, but `path` SHALL only be `ENGAGED` —
   a threaded channel has no observable voicemail or abandonment.
 
@@ -235,12 +236,22 @@ The channel physically bounds which axes are reachable:
 
 #### Scenario: A decided Voz IA call is never labeled ANSWERED_BY_MACHINE
 
-- **WHEN** a `VOICE_AI` call's CDR reports `amdStatus: MACHINE`, but the agent still
-  exchanges enough words with the greeting/IVR to produce a transcript, and its sealed call
-  record arrives through `call_record.sealed`
+- **WHEN** a `VOICE_AI` call's CDR reports `amdStatus: MACHINE`, but Fonoster did not hang up
+  on it (the sealed record has no `fonoster.amd.hungUp: true`), the agent still exchanges
+  enough words with the greeting/IVR to produce a transcript, and its sealed call record
+  arrives through `call_record.sealed`
 - **THEN** the gestión `path` is `ENGAGED`, decided from the transcript as usual
 - **AND** the CDR's `amdStatus` has no effect on this gestión, because the live decision path
   does not consult the CDR
+
+#### Scenario: A Voz IA call Fonoster hung up on its AMD verdict
+
+- **WHEN** a `VOICE_AI` call's sealed call record has `fonoster.amd.hungUp: true`
+- **THEN** the gestión `path` is `ANSWERED_BY_MACHINE` and `outcome` remains null
+- **AND** its `delivery` is `FAILED` with `deliveryReason` `UNREACHABLE`, as for a pre-recorded
+  call that met a machine, even when `call.ended` already recorded it `DELIVERED`
+- **AND** its `durationSeconds` is the answered duration from `call.ended`, in either order
+- **AND** no decision runs for it
 
 #### Scenario: Voice gestión includes AI insight fields and transcript
 
@@ -409,13 +420,14 @@ Additionally, whenever the CDR the sweep reads carries an `amdStatus` of `MACHIN
 and only ever reported for a call that was answered; the CDR may also report `HUMAN`, `IVR` or
 `UNKNOWN`, which set nothing), the sweep SHALL set the gestión's `path` to
 `ANSWERED_BY_MACHINE` at the same finalization that writes the `delivery`/`deliveryReason`
-above, regardless of which `deliveryReason` applies. This is the **only** place `amdStatus`
-reaches a `VOICE_AI` gestión's `path` — it is never consulted when the call's transcript is
-decided — so it only labels gestións this sweep itself finalizes; a
-`VOICE_AI` call that instead completes a live conversation keeps `path: ENGAGED` regardless of
-`amdStatus` (see the primary Gestión requirement). For `VOICE_PRERECORDED`, this is a
-secondary path to the same label the co-located VoiceServer already sets in real time (see
-`prerecorded-audio`) — it only matters when that in-process completion itself was lost.
+above, regardless of which `deliveryReason` applies. This is the only place the CDR's
+`amdStatus` reaches a `VOICE_AI` gestión's `path` — it is never consulted when the call's
+transcript is decided — so it only labels gestións this sweep itself finalizes. The other
+source is the sealed call record's `fonoster.amd.hungUp` on `call_record.sealed` (see
+`voice-events-hook`); a `VOICE_AI` call that instead completes a live conversation keeps
+`path: ENGAGED` regardless of the AMD verdict (see the primary Gestión requirement). For
+`VOICE_PRERECORDED`, this is a secondary path to the same label the co-located VoiceServer
+already sets in real time (see `prerecorded-audio`) — it only matters when that in-process completion itself was lost.
 
 The sweep SHALL NOT record `delivery` `DELIVERED`: every path it finalizes is a failure to
 observe an answer, never a confirmed one. It SHALL NOT write the CDR's own duration (measured
