@@ -70,6 +70,7 @@ export const callRecords: VoiceCallRecordsClient | null = config.fonoster
 const smsClient: SmsClient | null = config.twilio ? new TwilioSmsClient(config.twilio) : null;
 const emailClient: EmailClient | null = config.resend ? new ResendEmailClient(config.resend) : null;
 const fonosterNumbers = config.fonoster?.numbers ?? [];
+const fonosterVoices = config.fonoster?.voices ?? [];
 const twilioFromNumbers = config.twilio?.fromNumbers ?? [];
 // Sending identity + inbound domain for email; null when Resend is unconfigured.
 const emailFrom = config.resend
@@ -79,7 +80,7 @@ const emailFrom = config.resend
       inboundDomain: config.resend.inboundDomain
     }
   : null;
-// Shared EXTERNAL app ref for all pre-recorded voice dispatch (points at the
+// Shared STREAM app ref for all pre-recorded voice dispatch (points at the
 // embedded VoiceServer). Voz IA uses each template's own AUTOPILOT ref instead.
 const fonosterPrerecordedAppRef = config.fonoster?.prerecordedAppRef ?? null;
 
@@ -174,6 +175,7 @@ function assembleContext(
     emailClient,
     emailFrom,
     fonosterNumbers,
+    fonosterVoices,
     twilioFromNumbers,
     fonosterPrerecordedAppRef,
     stripeGateway,

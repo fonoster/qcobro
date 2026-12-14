@@ -81,6 +81,7 @@ describe("email channel (integration)", { skip: !RUN ? "no DATABASE_URL" : false
       emailClient: email,
       emailFrom,
       fonosterNumbers: [],
+      fonosterVoices: [],
       twilioFromNumbers: [],
       fonosterPrerecordedAppRef: null,
       clock: { now: () => NOW },

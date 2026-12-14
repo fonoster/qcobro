@@ -33,6 +33,8 @@ export const dispatchOutreachSchema = z
     firstMessage: z.string().optional(),
     /** Voz pregrabada: the whole spoken script template (locuted via TTS). */
     script: z.string().optional(),
+    /** Voz pregrabada: the template's voice (an id from `fonoster.voices`). */
+    voice: z.string().optional(),
     /** Voz pregrabada: optional DTMF menu — see `voicePrerecordedDtmfSchema` in
      * `agentTemplates.ts` for the field-level shape. Not templated against `context`: these
      * are fixed IVR prompts, not per-account personalized copy. */

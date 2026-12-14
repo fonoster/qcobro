@@ -7,8 +7,8 @@ outcome is recorded once it completes, the optional DTMF menu offered after the 
 plays, and how the operator console lets an operator hear what actually happened on the
 call. This capability owns only the pre-recorded channel's specifics — dispatching the
 call is `channel-dispatch`, the delivery/path/outcome axes it writes are
-`account-contact-log`, and the voice used to speak on a **live** call (`fonoster.voices` /
-`ttsProductRefForVoice`) is configured in `agent-templates`, not here.
+`account-contact-log`, and the set of selectable voices (`fonoster.voices`) is
+`agent-templates`.
 
 ## Requirements
 

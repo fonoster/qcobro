@@ -14,7 +14,11 @@ import { createEngine } from "./engine.js";
 import { createPrismaEngineClient } from "./prismaEngineClient.js";
 import { createEngineRunner } from "./runner.js";
 import { createEventPruner } from "./eventSink.js";
-import { EmulatedSmsClient, InMemoryEngineEventSink } from "./emulators.js";
+import {
+  EmulatedOutboundCallClient,
+  EmulatedSmsClient,
+  InMemoryEngineEventSink
+} from "./emulators.js";
 
 // Integration tests need a real Postgres. Skipped unless DATABASE_URL is set
 // (in the dev container: `postgresql://qcobro:qcobro@postgres:5432/qcobro?schema=public`).
@@ -76,18 +80,22 @@ describe("campaigns engine (integration)", { skip: !RUN ? "no DATABASE_URL" : fa
       perTickMax?: number;
       billing?: BillingConfig;
       consecutiveSystemErrorPauseThreshold?: number;
+      voice?: EmulatedOutboundCallClient;
     } = {}
   ) {
     return createEngine({
       db: createPrismaEngineClient(prisma),
       reserveRecordClient: prisma,
-      outboundCallClient: null,
+      outboundCallClient: opts.voice ?? null,
       smsClient: sms,
-      fonosterNumbers: [],
+      fonosterNumbers: opts.voice ? ["+15550008888"] : [],
+      fonosterVoices: [
+        { id: "v-clara", name: "Clara", language: "es", gender: "female", provider: "google" }
+      ],
       twilioFromNumbers: ["+15550009999"],
-      fonosterPrerecordedAppRef: null,
+      fonosterPrerecordedAppRef: opts.voice ? "app-prerecorded" : null,
       clock: { now: () => NOW },
-      voicePerMinute: 0,
+      voicePerMinute: opts.voice ? 60 : 0,
       smsPerMinute: 60,
       emailPerMinute: 0,
       whatsAppPerMinute: 0,
@@ -165,6 +173,37 @@ describe("campaigns engine (integration)", { skip: !RUN ? "no DATABASE_URL" : fa
     const logs = await prisma.accountContactLog.findMany({ where: { campaignId } });
     assert.equal(logs.length, 2);
     assert.ok(logs.every((l) => l.providerRef && l.providerRef.startsWith("sim-sms-")));
+  });
+
+  it("a pre-recorded campaign dispatches with its template's voice", async () => {
+    const { campaignId } = await seedCampaign({ maxPerDay: 1, accounts: 1 });
+    const template = await prisma.agentTemplate.create({
+      data: {
+        workspaceRef: ws,
+        name: "Pre-recorded agent",
+        type: "VOICE_PRERECORDED",
+        voicePrerecordedConfig: {
+          create: {
+            fonosterAppName: "shared",
+            voice: "v-clara",
+            script: "Hola {{firstName}}",
+            language: "es-419"
+          }
+        }
+      }
+    });
+    await prisma.campaign.update({
+      where: { id: campaignId },
+      data: { agentTemplateId: template.id }
+    });
+    const voice = new EmulatedOutboundCallClient();
+
+    await makeEngine(new EmulatedSmsClient(), { voice }).tick();
+
+    const calls = voice.calls.filter((c) => c.to.includes(tag));
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].appRef, "app-prerecorded");
+    assert.equal(calls[0].metadata?.voice, "google/v-clara");
   });
 
   it("does not double-dispatch on a re-tick — at-most-once per (campaign, account)", async () => {

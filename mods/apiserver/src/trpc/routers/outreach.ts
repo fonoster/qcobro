@@ -31,6 +31,7 @@ type TemplateWithConfigs = {
   } | null;
   voicePrerecordedConfig: {
     fonosterAppRef: string | null;
+    voice: string;
     script: string;
     repeatDigit: string | null;
     repeatMessage: string | null;
@@ -81,13 +82,14 @@ function buildDispatchRequest(
     case "VOICE_PRERECORDED":
       if (!template.voicePrerecordedConfig)
         throw new TRPCError({ code: "BAD_REQUEST", message: "Voice config missing" });
-      // Pre-recorded uses the deployment's shared EXTERNAL app (VoiceServer); the
-      // per-customer script rides as metadata.
+      // Pre-recorded uses the deployment's shared STREAM app (VoiceServer); the
+      // per-customer script and the template's voice ride as metadata.
       return {
         channel: "VOICE_PRERECORDED",
         to,
         context,
         appRef: prerecordedAppRef ?? undefined,
+        voice: template.voicePrerecordedConfig.voice,
         script: template.voicePrerecordedConfig.script,
         repeatDigit: template.voicePrerecordedConfig.repeatDigit ?? undefined,
         repeatMessage: template.voicePrerecordedConfig.repeatMessage ?? undefined,
@@ -249,6 +251,7 @@ export const outreachRouter = router({
       emailFrom: ctx.emailFrom,
       whatsAppClient,
       fonosterNumbers: ctx.fonosterNumbers,
+      fonosterVoices: ctx.fonosterVoices,
       twilioFromNumbers: ctx.twilioFromNumbers
     });
 

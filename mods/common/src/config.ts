@@ -98,8 +98,8 @@ export const fonosterConfigSchema = z
     /**
      * The Fonoster STREAM application ref used for ALL pre-recorded voice
      * dispatch (one shared session app pointing at the embedded voice server). The
-     * per-customer script is passed as call metadata; this ref is deployment-wide,
-     * not per agent. Voz IA uses each template's own AUTOPILOT app ref instead.
+     * per-customer script and the template's voice are passed as call metadata; this ref is
+     * deployment-wide, not per agent. Voz IA uses each template's own AUTOPILOT app ref instead.
      */
     prerecordedAppRef: z.string().min(1).optional(),
     /**
@@ -156,7 +156,8 @@ export type FonosterConfig = z.infer<typeof fonosterConfigSchema>;
 
 /**
  * The Fonoster voice catalog id for a voice, `<provider>/<id>` (e.g. an `elevenlabs` voice →
- * `elevenlabs/86V9x9hrQds83qf7zaGn`), for a Voz IA app's `speech.voice`. Falls back to the
+ * `elevenlabs/86V9x9hrQds83qf7zaGn`), for a Voz IA app's `speech.voice` and a pre-recorded
+ * call's metadata. Falls back to the
  * `elevenlabs` provider when the voice isn't in the deployment's catalog.
  */
 export function voiceCatalogIdForVoice(voiceId: string, voices: VoiceCatalogEntry[]): string {
