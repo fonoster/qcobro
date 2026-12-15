@@ -101,6 +101,7 @@ describe("whatsapp channel (integration)", { skip: !RUN ? "no DATABASE_URL" : fa
       outboundCallClient: null,
       smsClient: null,
       fonosterNumbers: [],
+      fonosterVoices: [],
       twilioFromNumbers: [],
       fonosterPrerecordedAppRef: null,
       clock: { now: () => NOW },

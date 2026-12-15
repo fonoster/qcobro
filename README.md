@@ -586,11 +586,13 @@ accept-invite bridge (this file is install-once on the droplet, like the keys):
 - **Pre-recorded voice** — every pre-recorded call runs on one shared Fonoster STREAM app.
   For each answered call, Fonoster opens a signed WebSocket session to
   `wss://<host>/voice/session` (Envoy routes it to the apiserver's voice server) and the
-  script plays from the call metadata. Create the app once:
+  script plays from the call metadata, in the voice chosen on the agent template. Create the
+  app once:
 
   ```sh
   fonoster applications:create --name qcobro-prerecorded \
-    --url wss://<host>/voice/session --recording on --amd-window 2000
+    --url wss://<host>/voice/session --recording on --amd-window 2000 \
+    --voice elevenlabs/<voiceId> --tts-model elevenlabs/eleven_flash_v2_5
   ```
 
   Fonoster shows the app's signing secret only once. Set `fonoster.prerecordedAppRef` to the
@@ -598,6 +600,11 @@ accept-invite bridge (this file is install-once on the droplet, like the keys):
   Fonoster: the signature covers it), and `fonoster.prerecordedSigningSecret` to the secret,
   then redeploy. Without both the URL and the secret the apiserver still boots and logs
   `pre-recorded voice server disabled: set fonoster.prerecordedAppUrl and fonoster.prerecordedSigningSecret`.
+  The app's own voice (`--voice`) is only a fallback, for a call whose template voice Fonoster
+  can't use; the apiserver then logs `template voice <id> failed, using the app's voice`. Pick one
+  that speaks your customers' language. The app's TTS model (`--tts-model`) matters for every
+  template: a voice that isn't in Fonoster's catalog only works when its provider is the same as
+  the TTS model's, so use a model of the provider your `fonoster.voices` come from.
   The old EXTERNAL (gRPC) app and host port `50061` are no longer used.
 
 ## More

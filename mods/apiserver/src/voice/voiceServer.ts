@@ -1,4 +1,4 @@
-import { VoiceServer } from "@fonoster/voice";
+import { SessionError, VoiceServer } from "@fonoster/voice";
 import { getLogger } from "@fonoster/logger";
 import type { Path, PrerecordedCompletionInput, Outcome } from "@qcobro/common";
 import { config } from "../config.js";
@@ -72,8 +72,12 @@ type SessionEventListener = (data: { status?: string; reason?: string }) => void
 /** The subset of `@fonoster/voice`'s `Session` the pre-recorded flow drives — narrowed for
  * testability. Verbs reject once the session has ended (the callee hung up). */
 export interface PrerecordedSession {
+  readonly callRef: string;
   readonly metadata: Record<string, unknown>;
-  say(text: string, options: { interruptible: boolean }): Promise<{ interrupted: boolean }>;
+  say(
+    text: string,
+    options: { interruptible: boolean; voice?: string }
+  ): Promise<{ interrupted: boolean }>;
   gather(options: {
     source: "dtmf";
     maxDigits: number;
@@ -109,11 +113,39 @@ function waitForAmdVerdict(
 }
 
 /**
+ * Speaks lines non-interruptibly in the template's voice (`metadata.voice`, a Fonoster catalog
+ * id), or in the shared app's own voice when there is none.
+ *
+ * A voice Fonoster or its vendor can't use rejects the say with a non-fatal `SessionError`
+ * (`invalid_catalog_id`, `key_unavailable`, or a provider error for a voice the vendor no longer
+ * has). The line is then repeated once in the app's voice, which speaks the rest of the call. A
+ * say that failed because the session ended (`SessionEndedError`, or a fatal error) is not
+ * repeated.
+ */
+function createSpeaker(session: PrerecordedSession) {
+  let voice = text(session.metadata, "voice");
+  return async (line: string) => {
+    if (voice) {
+      try {
+        return await session.say(line, { interruptible: false, voice });
+      } catch (err) {
+        if (!(err instanceof SessionError) || err.fatal) throw err;
+        logger.warn(
+          `template voice ${voice} failed, using the app's voice (callRef=${session.callRef}): ${err.code}: ${err.message}`
+        );
+        voice = undefined;
+      }
+    }
+    return session.say(line, { interruptible: false });
+  };
+}
+
+/**
  * Drives one pre-recorded call session. With the template's `hangupOnMachineDetected` on
  * (the default), it first waits for the app's answering-machine verdict (see
  * `waitForAmdVerdict`): `voicemail`, `machine` or `ivr` hangs up without speaking. Otherwise
  * it speaks the script from `session.metadata.message`, non-interruptibly so a callee's "aló"
- * never cuts it, then — only when the dispatched template configured a DTMF menu
+ * never cuts it and in the template's voice (see `createSpeaker`), then — only when the dispatched template configured a DTMF menu
  * (`repeatDigit`/`optOutDigit` in metadata; see `agent-templates`) — plays the menu
  * message(s) and gathers a single DTMF digit. The repeat digit (under the per-call cap)
  * replays the script and gathers again; the opt-out digit plays the confirmation (if
@@ -145,7 +177,7 @@ export async function handlePrerecordedCall(
     }
   }
 
-  const say = (line: string) => session.say(line, { interruptible: false });
+  const say = createSpeaker(session);
   let scriptCompleted = !(await say(message)).interrupted;
 
   let outcome: Outcome | undefined;
@@ -187,7 +219,8 @@ export async function handlePrerecordedCall(
  * completion signal: a session that ends mid-`say`/`gather` (the callee hung up) rejects the
  * pending verb, and is reported here with `scriptCompleted: false`, no `path`/`outcome`, and
  * the real elapsed seconds. Picking up is not the same as being told anything — see
- * `recordPrerecordedOutcome` for how the pair maps to `delivery`.
+ * `recordPrerecordedOutcome` for how the pair maps to `delivery`. A verb that failed on a live
+ * session hangs up, so the callee isn't left on a silent line.
  */
 export async function runPrerecordedCall(
   session: PrerecordedSession,
@@ -208,6 +241,8 @@ export async function runPrerecordedCall(
     logger.warn(
       `pre-recorded call ended before completion (early hangup?): ${err instanceof Error ? err.message : err}`
     );
+    // Resolves at once when the session has already ended.
+    await session.hangup().catch(() => undefined);
     return { repeatCount: 0, answeredSeconds: elapsed(), scriptCompleted: false };
   }
 }
@@ -231,8 +266,8 @@ export interface VoiceServerDeps {
 /**
  * Starts the voice server for PRE-RECORDED agents: Fonoster's AppBridge opens one signed
  * WebSocket session per answered call to the STREAM app at `fonoster.prerecordedAppUrl`
- * (through Envoy, `wss://<host>/voice/session`). The rendered script and DTMF menu arrive as
- * call metadata (set at dispatch time). Only connections signed with
+ * (through Envoy, `wss://<host>/voice/session`). The rendered script, the template's voice and
+ * the DTMF menu arrive as call metadata (set at dispatch time). Only connections signed with
  * `fonoster.prerecordedSigningSecret` are accepted; the signature covers the app URL exactly
  * as configured, since Envoy rewrites the host and scheme.
  *

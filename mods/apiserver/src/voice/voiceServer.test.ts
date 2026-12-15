@@ -1,6 +1,7 @@
 import { afterEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { SessionEndedError, SessionError } from "@fonoster/voice";
 import {
   AMD_WAIT_MS,
   handlePrerecordedCall,
@@ -15,11 +16,16 @@ class SessionEnded extends Error {}
 /**
  * A fake of the session surface the handler drives. `gather()` answers from a queue in call
  * order; `say()` resolves at once unless `holdSays` is set, in which case it waits until the
- * test ends the session (and then rejects, as the real Session does).
+ * test ends the session (and then rejects, as the real Session does). `failSay` returns the
+ * error a given say rejects with, if any.
  */
 function makeSession(
   metadata: Record<string, unknown>,
-  opts: { gather?: (string | undefined)[]; holdSays?: boolean } = {}
+  opts: {
+    gather?: (string | undefined)[];
+    holdSays?: boolean;
+    failSay?: (options: { voice?: string }) => Error | undefined;
+  } = {}
 ) {
   const events = new EventEmitter();
   const calls: string[] = [];
@@ -28,11 +34,14 @@ function makeSession(
   const queue = [...(opts.gather ?? [])];
   let ended = false;
   const session: PrerecordedSession = {
+    callRef: "call-1",
     metadata,
     say: async (text, options) => {
       calls.push(`say:${text}`);
       sayOptions.push(options);
       if (ended) throw new SessionEnded("ended");
+      const failure = opts.failSay?.(options);
+      if (failure) throw failure;
       if (opts.holdSays) {
         await new Promise((_, reject) => events.once("end", () => reject(new SessionEnded())));
       }
@@ -178,6 +187,108 @@ describe("handlePrerecordedCall: script and menu", () => {
     assert.deepEqual(s.calls.slice(-3), ["gather", "say:Hemos registrado su solicitud.", "hangup"]);
     assert.equal(result.outcome, "OPT_OUT");
     assert.equal(result.path, "ENGAGED");
+  });
+});
+
+describe("handlePrerecordedCall: the template's voice", () => {
+  const VOICE = "elevenlabs/v-clara";
+  const withVoice = { interruptible: false, voice: VOICE };
+  const withoutVoice = { interruptible: false };
+  const unknownVoice = () =>
+    new SessionError("invalid_catalog_id", `voice ${VOICE} is not in the catalog`);
+
+  it("goes with every say: script, menu messages, replay and opt-out confirmation", async () => {
+    const s = makeSession({ ...menuMetadata, voice: VOICE }, { gather: ["1", "9"] });
+
+    await handlePrerecordedCall(s.session);
+
+    assert.deepEqual(
+      s.calls.filter((c) => c.startsWith("say:")),
+      [
+        `say:${SCRIPT}`,
+        "say:Presione 1.",
+        "say:Presione 9.",
+        `say:${SCRIPT}`,
+        "say:Hemos registrado su solicitud."
+      ]
+    );
+    assert.deepEqual(s.sayOptions, Array(5).fill(withVoice));
+  });
+
+  it("is omitted from every say when the metadata has none", async () => {
+    const s = makeSession(menuMetadata, { gather: ["1", "9"] });
+
+    await handlePrerecordedCall(s.session);
+
+    assert.equal(s.sayOptions.length, 5);
+    for (const o of s.sayOptions) assert.equal("voice" in (o as object), false);
+  });
+
+  for (const code of ["invalid_catalog_id", "key_unavailable", "provider_unavailable"]) {
+    it(`${code}: repeats the line once in the app's voice and keeps it for the rest of the call`, async () => {
+      const s = makeSession(
+        { ...menuMetadata, voice: VOICE },
+        {
+          gather: ["9"],
+          failSay: ({ voice }) => (voice ? new SessionError(code, "no such voice") : undefined)
+        }
+      );
+
+      const result = await handlePrerecordedCall(s.session);
+
+      assert.deepEqual(s.calls, [
+        `say:${SCRIPT}`,
+        `say:${SCRIPT}`,
+        "say:Presione 1.",
+        "say:Presione 9.",
+        "gather",
+        "say:Hemos registrado su solicitud.",
+        "hangup"
+      ]);
+      assert.deepEqual(s.sayOptions, [withVoice, ...Array(4).fill(withoutVoice)]);
+      assert.equal(result.scriptCompleted, true);
+      assert.equal(result.outcome, "OPT_OUT");
+    });
+  }
+
+  it("falls back only once: a line that also fails in the app's voice rejects", async () => {
+    const s = makeSession(
+      { ...menuMetadata, voice: VOICE },
+      { failSay: () => new SessionError("provider_unavailable", "down") }
+    );
+
+    await assert.rejects(handlePrerecordedCall(s.session), /down/);
+    assert.deepEqual(s.sayOptions, [withVoice, withoutVoice]);
+  });
+
+  it("does not repeat a say that failed because the callee hung up", async () => {
+    const s = makeSession(
+      { ...menuMetadata, voice: VOICE },
+      { failSay: () => new SessionEndedError("caller_hangup") }
+    );
+
+    await assert.rejects(handlePrerecordedCall(s.session), SessionEndedError);
+    assert.deepEqual(s.calls, [`say:${SCRIPT}`]);
+  });
+
+  it("does not repeat a say after a fatal error, which ends the session", async () => {
+    const s = makeSession(
+      { ...menuMetadata, voice: VOICE },
+      { failSay: () => new SessionError("provider_unavailable", "key rejected", true) }
+    );
+
+    await assert.rejects(handlePrerecordedCall(s.session), /key rejected/);
+    assert.deepEqual(s.calls, [`say:${SCRIPT}`]);
+  });
+
+  it("the call hangs up, rather than staying open in silence, when no voice can speak", async () => {
+    const s = makeSession({ ...menuMetadata, voice: VOICE }, { failSay: unknownVoice });
+
+    const result = await runPrerecordedCall(s.session);
+
+    assert.equal(s.calls.at(-1), "hangup");
+    assert.equal(result.scriptCompleted, false);
+    assert.equal(result.path, undefined);
   });
 });
 

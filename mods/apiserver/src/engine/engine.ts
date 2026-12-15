@@ -27,6 +27,7 @@ import {
   type Rates,
   type SmsClient,
   type TickReport,
+  type VoiceCatalogEntry,
   type WhatsAppClient
 } from "@qcobro/common";
 import { getLogger } from "@fonoster/logger";
@@ -73,6 +74,7 @@ export interface EngineTemplate {
   } | null;
   voicePrerecordedConfig: {
     fonosterAppRef: string | null;
+    voice: string;
     script: string;
     repeatDigit: string | null;
     repeatMessage: string | null;
@@ -142,6 +144,8 @@ export interface EngineDeps {
   emailClient?: EmailClient | null;
   emailFrom?: { email: string; name?: string; inboundDomain: string } | null;
   fonosterNumbers: string[];
+  /** The deployment's voice catalog (`fonoster.voices`). */
+  fonosterVoices: VoiceCatalogEntry[];
   twilioFromNumbers: string[];
   fonosterPrerecordedAppRef: string | null;
   clock: Clock;
@@ -198,6 +202,7 @@ export function createEngine(deps: EngineDeps) {
     emailClient: deps.emailClient,
     emailFrom: deps.emailFrom,
     fonosterNumbers: deps.fonosterNumbers,
+    fonosterVoices: deps.fonosterVoices,
     twilioFromNumbers: deps.twilioFromNumbers,
     pickNumber: undefined as undefined
   };
@@ -339,6 +344,7 @@ export function createEngine(deps: EngineDeps) {
       to: acc.phone!,
       context,
       appRef: appRef ?? undefined,
+      voice: t.voicePrerecordedConfig?.voice,
       script: t.voicePrerecordedConfig?.script,
       repeatDigit: t.voicePrerecordedConfig?.repeatDigit ?? undefined,
       repeatMessage: t.voicePrerecordedConfig?.repeatMessage ?? undefined,

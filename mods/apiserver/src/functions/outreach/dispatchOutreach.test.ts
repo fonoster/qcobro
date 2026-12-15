@@ -47,6 +47,9 @@ function makeDeps(overrides: Partial<DispatchDeps> = {}) {
       fetchTemplate: async () => null
     },
     fonosterNumbers: ["+50611111111"],
+    fonosterVoices: [
+      { id: "v-clara", name: "Clara", language: "es", gender: "female", provider: "google" }
+    ],
     twilioFromNumbers: ["+15550001111"],
     // Deterministic selection for assertions.
     pickNumber: (numbers) => numbers[0],
@@ -170,6 +173,27 @@ describe("dispatchOutreach", () => {
     });
     assert.equal(result.channel, "VOICE_PRERECORDED");
     assert.equal(result.renderedBody, "Hola Eva, este es un recordatorio de pago.");
+  });
+
+  it("pre-recorded passes the template's voice as a Fonoster catalog id", async () => {
+    const { deps, calls } = makeDeps();
+    const request = {
+      channel: "VOICE_PRERECORDED" as const,
+      to: "+50670000000",
+      context: {},
+      appRef: "ext-app-1",
+      script: "Hola"
+    };
+    await createDispatchOutreach(deps)({ ...request, voice: "v-clara" });
+    await createDispatchOutreach(deps)({ ...request, voice: "not-in-catalog" });
+
+    assert.deepEqual(
+      calls.voice.map((c) => (c as { metadata: unknown }).metadata),
+      [
+        { message: "Hola", voice: "google/v-clara" },
+        { message: "Hola", voice: "elevenlabs/not-in-catalog" }
+      ]
+    );
   });
 
   it("sends an EMAIL with rendered subject+body and returns the reply-to token", async () => {

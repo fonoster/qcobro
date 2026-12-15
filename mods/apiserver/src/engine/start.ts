@@ -41,6 +41,7 @@ export function startEngine(): EngineRunner | null {
         }
       : null,
     fonosterNumbers: config.fonoster?.numbers ?? [],
+    fonosterVoices: config.fonoster?.voices ?? [],
     twilioFromNumbers: config.twilio?.fromNumbers ?? [],
     fonosterPrerecordedAppRef: config.fonoster?.prerecordedAppRef ?? null,
     clock: { now: () => new Date() },

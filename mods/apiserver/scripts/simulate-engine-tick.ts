@@ -52,6 +52,7 @@ async function main(): Promise<void> {
     emailClient: email,
     // Non-empty pools/identity so readiness passes; the emulator ignores the actual values.
     fonosterNumbers: config.fonoster?.numbers?.length ? config.fonoster.numbers : ["+10000000000"],
+    fonosterVoices: config.fonoster?.voices ?? [],
     twilioFromNumbers: config.twilio?.fromNumbers?.length
       ? config.twilio.fromNumbers
       : ["+10000000001"],

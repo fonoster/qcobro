@@ -5,6 +5,8 @@
  * both the manual outreach flow and the campaigns engine.
  */
 
+import type { VoiceCatalogEntry } from "../config.js";
+
 /** Channels the dispatch layer can trigger. */
 export type DispatchChannel = "VOICE_AI" | "VOICE_PRERECORDED" | "SMS" | "EMAIL" | "WHATSAPP";
 
@@ -266,6 +268,8 @@ export interface DispatchDeps {
   whatsAppClient?: WhatsAppClient | null;
   /** E.164 caller-ID pool for voice. */
   fonosterNumbers: string[];
+  /** The deployment's voice catalog (`fonoster.voices`), which gives each voice's provider. */
+  fonosterVoices: VoiceCatalogEntry[];
   /** E.164 sender pool for SMS. */
   twilioFromNumbers: string[];
   /** Sending identity for email (from `resend` config); null/omitted when unconfigured. */

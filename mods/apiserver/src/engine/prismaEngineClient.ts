@@ -52,6 +52,7 @@ export function createPrismaEngineClient(prisma: PrismaClient): EngineClient {
               voicePrerecordedConfig: c.agentTemplate.voicePrerecordedConfig
                 ? {
                     fonosterAppRef: c.agentTemplate.voicePrerecordedConfig.fonosterAppRef,
+                    voice: c.agentTemplate.voicePrerecordedConfig.voice,
                     script: c.agentTemplate.voicePrerecordedConfig.script,
                     repeatDigit: c.agentTemplate.voicePrerecordedConfig.repeatDigit,
                     repeatMessage: c.agentTemplate.voicePrerecordedConfig.repeatMessage,

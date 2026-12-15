@@ -7,6 +7,7 @@ import {
   renderTemplate,
   renderWhatsAppTemplate,
   toCallMetadata,
+  voiceCatalogIdForVoice,
   withErrorHandlingAndValidation,
   type DispatchDeps,
   type DispatchOutreachInput,
@@ -161,8 +162,8 @@ export function createDispatchOutreach(deps: DispatchDeps) {
 
     const from = params.from ?? pick(deps.fonosterNumbers);
 
-    // Pre-recorded → EXTERNAL VoiceServer: the spoken script (locuted via TTS) is the
-    // only metadata. Voz IA → AUTOPILOT: the system prompt is already stored on the
+    // Pre-recorded → the shared STREAM app (VoiceServer): the spoken script (locuted via
+    // TTS), the template's voice and its call options are the metadata. Voz IA → AUTOPILOT: the system prompt is already stored on the
     // synced Fonoster application, so we never resend it as call metadata — that would
     // duplicate it and pollute the agent's context. We pass the opening line plus the
     // allow-listed account context (`toCallMetadata`) — name, balance, terms, days past
@@ -175,6 +176,11 @@ export function createDispatchOutreach(deps: DispatchDeps) {
     if (params.channel === "VOICE_PRERECORDED") {
       renderedBody = renderTemplate(params.script ?? "", params.context);
       metadata = { message: renderedBody };
+      // Every pre-recorded template shares one Fonoster app, so the voice can't live on the app
+      // as it does for Voz IA: it travels with the call.
+      if (params.voice) {
+        metadata.voice = voiceCatalogIdForVoice(params.voice, deps.fonosterVoices);
+      }
       // Optional DTMF menu: fixed IVR prompts, not rendered against `context` (unlike the
       // script itself). Only included when configured, so the VoiceServer's "no menu
       // configured" path needs no empty-string special-casing.
