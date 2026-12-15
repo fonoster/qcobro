@@ -152,6 +152,9 @@ export const outreachRouter = router({
       include: { portfolio: true }
     });
     if (!account) throw new TRPCError({ code: "NOT_FOUND", message: "Account not found" });
+    // CONFLICT and not BAD_REQUEST: the console tells it apart to skip the account in bulk contact.
+    if (account.archivedAt)
+      throw new TRPCError({ code: "CONFLICT", message: "Account is no longer in its portfolio" });
 
     const template = await ctx.prisma.agentTemplate.findFirst({
       where: { id: input.agentTemplateId, workspaceRef },

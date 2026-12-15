@@ -134,7 +134,8 @@ export function ReachOutModal({
 
   const dispatch = trpc.outreach.dispatch.useMutation({
     onSuccess,
-    onError: (err) => setError(err.message)
+    onError: (err) =>
+      setError(err.data?.code === "CONFLICT" ? t("portfolios.reachOut.removed") : err.message)
   });
 
   function channelLabel(type?: string): string {

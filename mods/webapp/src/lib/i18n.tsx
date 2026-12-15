@@ -596,6 +596,7 @@ export const messages = {
     "portfolios.reachOut.to.call": "outbound call to {to}",
     "portfolios.reachOut.to.message": "message to {to}",
     "portfolios.reachOut.to.email": "email to {to}",
+    "portfolios.reachOut.removed": "This account is no longer in the portfolio.",
     "portfolios.reachOut.noPhone": "This account has no phone number.",
     "portfolios.reachOut.noEmail": "This account has no email address.",
 
@@ -1682,6 +1683,7 @@ export const messages = {
     "portfolios.reachOut.to.call": "llamada saliente a {to}",
     "portfolios.reachOut.to.message": "mensaje a {to}",
     "portfolios.reachOut.to.email": "correo a {to}",
+    "portfolios.reachOut.removed": "Esta cuenta ya no está en la cartera.",
     "portfolios.reachOut.noPhone": "Esta cuenta no tiene teléfono.",
     "portfolios.reachOut.noEmail": "Esta cuenta no tiene correo electrónico.",
 
