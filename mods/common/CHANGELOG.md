@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.3.1](https://github.com/fonoster/qcobro/compare/v4.3.0...v4.3.1) (2026-12-15)
+
+### Bug Fixes
+
+- **voice:** speak pre-recorded calls in the template's voice ([#273](https://github.com/fonoster/qcobro/issues/273)) ([22e350a](https://github.com/fonoster/qcobro/commit/22e350a6d7f3db74ba14c0acd468471632f07d25))
+
 # [4.3.0](https://github.com/fonoster/qcobro/compare/v4.2.1...v4.3.0) (2026-12-11)
 
 ### Features
