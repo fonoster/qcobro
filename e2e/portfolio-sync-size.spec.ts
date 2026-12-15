@@ -1,41 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
-import { newOwner, signUpAndEnter } from "./helpers.js";
+import { test, expect } from "@playwright/test";
+import { authHeaders, createPortfolio, newOwner, postMutation, signUpAndEnter } from "./helpers.js";
 
 const API = "http://localhost:3000";
 const MB = 1024 * 1024;
-
-/** The session's tRPC headers, read from the console's own storage. */
-async function authHeaders(page: Page): Promise<Record<string, string>> {
-  const auth = await page.evaluate(() => ({
-    token: localStorage.getItem("accessToken"),
-    workspace: localStorage.getItem("workspace")
-  }));
-  return { Authorization: `Bearer ${auth.token}`, "x-workspace": auth.workspace ?? "" };
-}
-
-/** Posts one tRPC mutation the way the console's batch link does, and returns the response. */
-async function postMutation(page: Page, path: string, input: unknown) {
-  return page.request.post(`/trpc/${path}?batch=1`, {
-    headers: await authHeaders(page),
-    data: { 0: input },
-    timeout: 90_000
-  });
-}
-
-/** Creates a portfolio from the Carteras page and returns its id. */
-async function createPortfolio(page: Page, name: string, clientId: string): Promise<string> {
-  await page.getByRole("link", { name: "Carteras" }).click();
-  await page
-    .getByRole("button", { name: /Nueva cartera/ })
-    .first()
-    .click();
-  await page.getByLabel("Nombre de la cartera").fill(name);
-  await page.getByLabel("ID del cliente").fill(clientId);
-  await page.getByRole("button", { name: "Crear cartera" }).click();
-  await page.getByText(name).click();
-  await expect(page).toHaveURL(/\/portfolios\/[a-f0-9-]+$/);
-  return page.url().split("/portfolios/")[1];
-}
 
 /** An account row with every terms field, the shape an integrator syncs. */
 function row(i: number) {
