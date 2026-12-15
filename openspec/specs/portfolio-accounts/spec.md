@@ -8,7 +8,12 @@ TBD - created by archiving change portfolio-management. Update Purpose after arc
 
 ### Requirement: Portfolio account listing
 
-The apiserver SHALL expose a paginated listing of accounts within a portfolio. The listing SHALL be scoped to the caller's workspace (the portfolio itself enforces this). Results SHALL be ordered by full name ascending.
+The apiserver SHALL expose a paginated listing of accounts within a portfolio. The listing SHALL be scoped to the caller's workspace (the portfolio itself enforces this). Results SHALL be ordered by full name ascending, then by id.
+
+The listing SHALL accept an optional `search` text, trimmed; a missing or empty one means no filter.
+With it, only active accounts whose `fullName` or `externalId` contains the text, ignoring case and
+accents, SHALL be returned, and the total SHALL count the matches. `phone` SHALL be matched by its
+digits, and only when the whole text is made of phone characters (digits, spaces, `+ - ( ) .`).
 
 #### Scenario: Operator browses accounts in a portfolio
 
@@ -22,15 +27,32 @@ The apiserver SHALL expose a paginated listing of accounts within a portfolio. T
 - **THEN** accounts 51–100 are returned
 - **AND** the total count reports 120
 
+#### Scenario: Search covers the whole portfolio
+
+- **WHEN** an operator searches "perez" in a portfolio where "Ana Pérez" would be on the second page
+- **THEN** "Ana Pérez" is returned
+- **AND** the total is the number of matches
+- **AND** no archived account and no account of another portfolio is returned
+
+#### Scenario: A phone is matched by its digits
+
+- **WHEN** an operator searches "809 555 0123"
+- **THEN** the account whose phone is `+18095550123` is returned
+
+#### Scenario: Digits inside an id don't match phones
+
+- **WHEN** an operator searches "LN-1"
+- **THEN** no account is returned for having a 1 in its phone
+
 ### Requirement: CSV import with configurable sync mode
 
 The apiserver SHALL accept a batch of account rows and a sync mode, then upsert the accounts into the portfolio within a single transaction. The three supported modes are:
 
 - **APPEND_ONLY**: Insert rows whose `loan_id` does not yet exist in the portfolio. Existing accounts are untouched.
-- **UPDATE_EXISTING**: Insert new rows and update all fields of accounts whose `loan_id` already exists. No deletions.
-- **REPLACE**: Insert new rows, update existing rows, and delete any account whose `loan_id` is present in the portfolio but absent from the incoming batch.
+- **UPDATE_EXISTING**: Insert new rows and update all fields of accounts whose `loan_id` already exists, except hand-corrected contact fields (see "A sync keeps contact corrections until the file changes"). No deletions.
+- **REPLACE**: Insert new rows, update existing rows as UPDATE_EXISTING does, and delete any account whose `loan_id` is present in the portfolio but absent from the incoming batch.
 
-After mutating account rows the transaction SHALL recompute and persist `accountCount` and `totalOutstandingBalance` on the parent portfolio, and SHALL stamp the portfolio's `lastSyncedAt` with the completion time.
+After mutating account rows the transaction SHALL recompute and persist `accountCount` and `totalOutstandingBalance` on the parent portfolio, and, when the batch has rows or the mode is REPLACE, SHALL stamp the portfolio's `lastSyncedAt` with the completion time.
 
 #### Scenario: APPEND_ONLY adds new accounts without touching existing ones
 
@@ -43,7 +65,7 @@ After mutating account rows the transaction SHALL recompute and persist `account
 
 - **WHEN** an operator syncs with mode UPDATE_EXISTING and the batch contains rows with both new and existing loan_ids
 - **THEN** rows with new loan_ids are inserted
-- **AND** rows with existing loan_ids have all their fields updated to the incoming values
+- **AND** rows with existing loan_ids have all their fields updated to the incoming values, except hand-corrected contact fields whose correction stays
 - **AND** accounts whose loan_id is absent from the batch remain unchanged
 
 #### Scenario: REPLACE performs a full refresh with soft-archiving
@@ -66,7 +88,7 @@ After mutating account rows the transaction SHALL recompute and persist `account
 - **WHEN** a sync completes successfully
 - **THEN** the response includes the count of created, updated, and archived accounts
 - **AND** the total active account count in the portfolio after the operation
-- **AND** the portfolio's `lastSyncedAt` is updated to the completion time
+- **AND** the portfolio's `lastSyncedAt` is updated to the completion time when the batch has rows or the mode is REPLACE
 
 #### Scenario: Sync runs atomically
 
@@ -105,6 +127,7 @@ Each `PortfolioAccount` record SHALL carry the following fields derived from the
 | `loan_id`             | `externalId`         | yes      | string                                                                 |
 | `full_name`           | `fullName`           | yes      | string                                                                 |
 | `phone_number`        | `phone`              |          | string, normalized to E.164 at write time (see below)                  |
+| `email`               | `email`              |          | string                                                                 |
 | `preferred_language`  | `preferredLanguage`  |          | string (BCP-47, e.g. `es-DO`)                                          |
 | `best_time_to_call`   | `bestTimeToCall`     |          | string                                                                 |
 | `customer_segment`    | `customerSegment`    |          | string                                                                 |
@@ -118,6 +141,8 @@ Each `PortfolioAccount` record SHALL carry the following fields derived from the
 | `last_payment_date`   | `lastPaymentDate`    |          | ISO date                                                               |
 | `last_payment_amount` | `lastPaymentAmount`  |          | decimal                                                                |
 | `negotiation_options` | `negotiationOptions` |          | JSON string — array of `{terms_amount, terms_frequency, terms_length}` |
+
+`fullName`, `phone` and `email` can also be corrected by hand (see "Account contact correction").
 
 `phone`, when present on a row, SHALL be normalized to E.164 (e.g. `+18091234567`) before being
 written to `PortfolioAccount.phone`. A row whose `phone_number` cell cannot be parsed as a valid
@@ -215,3 +240,50 @@ are NOT editable directly by operators through the portfolio account edit flow.
 - **THEN** `lastContactedAt`, `suppressUntil`, and `intentStatus` are NOT overwritten
 - **AND** all other account data fields (outstandingBalance, phone, etc.) are updated
   as defined by the sync mode
+
+### Requirement: Account contact correction
+
+The apiserver SHALL let an operator correct one active account's `fullName`, `phone` or `email`,
+identified by portfolio and `externalId`. An omitted field SHALL stay unchanged and `null` SHALL
+clear `phone` or `email`. `phone` SHALL be validated and stored in E.164. A correction SHALL NOT
+change any other field, the account's `lastSyncedAt`, or its exits and recoveries.
+
+#### Scenario: Phone is corrected
+
+- **WHEN** an operator corrects an account's phone to "+1 (809) 555-0123"
+- **THEN** `+18095550123` is stored
+- **AND** the other fields, `lastSyncedAt` and the recoveries are unchanged
+
+#### Scenario: Unknown or archived account
+
+- **WHEN** the `externalId` has no active account in the portfolio
+- **THEN** the call fails with `BAD_REQUEST` and nothing is written
+
+#### Scenario: Another workspace's portfolio
+
+- **WHEN** the portfolio belongs to another workspace
+- **THEN** the call fails with `NOT_FOUND` and nothing is written
+
+### Requirement: A sync keeps contact corrections until the file changes
+
+For each corrected field the apiserver SHALL record the value it had when it was first corrected. On
+an UPDATE_EXISTING or REPLACE sync, a corrected field SHALL keep its correction while the row's value
+is empty or equal to the recorded one (phones compared in E.164); any other value SHALL be stored and
+SHALL end the correction. The record is internal and SHALL NOT appear in any API response.
+
+#### Scenario: The file still has the old value
+
+- **WHEN** a later UPDATE_EXISTING or REPLACE sync sends the value the field had before the
+  correction, in any format, or none
+- **THEN** the correction stays
+
+#### Scenario: The file brings a new value
+
+- **WHEN** a later UPDATE_EXISTING or REPLACE sync sends any other value
+- **THEN** that value is stored
+- **AND** the syncs after it update the field as usual
+
+#### Scenario: A field is corrected twice
+
+- **WHEN** an operator corrects a field that already has a correction
+- **THEN** the recorded value stays the one from before the first correction
