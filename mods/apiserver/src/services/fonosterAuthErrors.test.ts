@@ -31,6 +31,16 @@ describe("isAuthTokenFailure", () => {
     assert.equal(isAuthTokenFailure({ code: 3, message: "invalid 'to' number" }), false);
   });
 
+  it("is true for a 401 from the HTTP records API, whose `code` is a string", () => {
+    assert.equal(isAuthTokenFailure({ status: 401, code: "unauthenticated" }), true);
+  });
+
+  it("is false for any other HTTP status (403, 404 and 410 are real answers)", () => {
+    for (const status of [403, 404, 410, 500, 503]) {
+      assert.equal(isAuthTokenFailure({ status, code: "error" }), false, `status ${status}`);
+    }
+  });
+
   it("is false for a non-gRPC error (e.g. a timeout Error)", () => {
     assert.equal(isAuthTokenFailure(new Error("Fonoster getCall timed out")), false);
   });
