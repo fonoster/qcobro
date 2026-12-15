@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TRPCClientError } from "@trpc/client";
 import { Bot } from "lucide-react";
 import { trpc } from "../../lib/trpc.js";
 import { useI18n } from "../../lib/i18n.js";
@@ -10,7 +11,8 @@ import { InfoNote } from "./InfoNote.js";
  * Bulk variant of {@link ReachOutModal}: pick one agent template and dispatch it ad-hoc to
  * every selected account (no campaign). Reuses the same `outreach.dispatch` mutation per
  * account — no new backend endpoint — so the bulk flow stays consistent with the
- * single-account flow.
+ * single-account flow. An account that left the portfolio after it was ticked is skipped, so it
+ * doesn't keep the rest from being contacted.
  */
 export function BulkReachOutModal({
   accountIds,
@@ -40,9 +42,16 @@ export function BulkReachOutModal({
     setError(null);
     setSending(true);
     try {
+      let contacted = 0;
       for (const id of accountIds) {
-        await dispatch.mutateAsync({ portfolioAccountId: id, agentTemplateId });
+        try {
+          await dispatch.mutateAsync({ portfolioAccountId: id, agentTemplateId });
+          contacted++;
+        } catch (err) {
+          if (!(err instanceof TRPCClientError && err.data?.code === "CONFLICT")) throw err;
+        }
       }
+      if (contacted === 0) return setError(t("portfolios.reachOut.removed"));
       onSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

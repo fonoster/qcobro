@@ -1,6 +1,7 @@
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
+import { TRPCError } from "@trpc/server";
 import { EmulatedOutboundCallClient } from "../../engine/emulators.js";
 import { appRouter } from "../index.js";
 import type { Context } from "../context.js";
@@ -70,5 +71,44 @@ describe("outreach router (integration)", { skip: !RUN ? "no DATABASE_URL" : fal
     assert.equal(voice.calls.length, 1);
     assert.equal(voice.calls[0].appRef, "app-prerecorded");
     assert.equal(voice.calls[0].metadata?.voice, "google/v-clara");
+  });
+
+  it("doesn't contact an account that left its portfolio", async () => {
+    const template = await prisma.agentTemplate.create({
+      data: {
+        workspaceRef: ws,
+        name: "SMS agent",
+        type: "SMS",
+        smsConfig: { create: { messageBody: "Hola" } }
+      }
+    });
+    const portfolio = await prisma.portfolio.create({
+      data: { workspaceRef: ws, name: "PF archived", clientId: `cli-archived-${ws}` }
+    });
+    const account = await prisma.portfolioAccount.create({
+      data: {
+        portfolioId: portfolio.id,
+        externalId: `B-${ws}`,
+        fullName: "Eva Luna",
+        phone: "+15550100",
+        archivedAt: new Date()
+      }
+    });
+    // No SMS client in the context: reaching the dispatch would fail with another error.
+    const caller = appRouter.createCaller({
+      token: "tkn",
+      user: { ref: "u1", accessKeyId: "us_1" },
+      workspace: { accessKeyId: ws, role: "WORKSPACE_MEMBER" },
+      prisma
+    } as unknown as Context);
+
+    await assert.rejects(
+      caller.outreach.dispatch({ portfolioAccountId: account.id, agentTemplateId: template.id }),
+      (err: unknown) => err instanceof TRPCError && err.code === "CONFLICT"
+    );
+    assert.equal(
+      await prisma.accountContactLog.count({ where: { portfolioAccountId: account.id } }),
+      0
+    );
   });
 });

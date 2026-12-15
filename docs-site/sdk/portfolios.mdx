@@ -100,7 +100,7 @@ await client.portfolios.delete({ id: "f47ac10b-..." });
 página con `limit` (1–200) y `offset`.
 
 ```ts
-const { accounts, total } = await client.portfolios.listAccounts({
+const { items, total } = await client.portfolios.listAccounts({
   portfolioId: "f47ac10b-...",
   limit: 50,
   offset: 0

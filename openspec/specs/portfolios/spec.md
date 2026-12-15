@@ -55,7 +55,7 @@ The apiserver SHALL allow authenticated operators to create, read, update, and d
 
 ### Requirement: Portfolio aggregate stats reflect current account data
 
-The apiserver SHALL maintain `accountCount`, `totalOutstandingBalance`, and `lastSyncedAt` on each portfolio. `accountCount` and `totalOutstandingBalance` SHALL be updated atomically whenever accounts are synced and SHALL reflect the current state of the portfolio's account records at all times. `lastSyncedAt` SHALL be set to the time the sync completed, in the same transaction, and SHALL be `null` for a portfolio that has never been synced.
+The apiserver SHALL maintain `accountCount`, `totalOutstandingBalance`, and `lastSyncedAt` on each portfolio. `accountCount` and `totalOutstandingBalance` SHALL be updated atomically whenever accounts are synced and SHALL reflect the current state of the portfolio's account records at all times. `lastSyncedAt` SHALL be set to the time the sync completed, in the same transaction, when the batch has rows or the mode is REPLACE; a call with only `exits` in another mode SHALL leave it unchanged. It SHALL be `null` for a portfolio that has never been synced.
 
 #### Scenario: Stats reflect account sync
 
@@ -74,6 +74,12 @@ The apiserver SHALL maintain `accountCount`, `totalOutstandingBalance`, and `las
 
 - **WHEN** an operator reads or lists a portfolio that has not had a CSV sync performed
 - **THEN** `lastSyncedAt` is `null`
+
+#### Scenario: Removing an account is not a sync
+
+- **WHEN** a sync call in APPEND_ONLY or UPDATE_EXISTING mode carries `exits` and no rows
+- **THEN** `accountCount` and `totalOutstandingBalance` are updated
+- **AND** `lastSyncedAt` is unchanged
 
 ### Requirement: Workspace contact rate is windowed and counted per account
 
