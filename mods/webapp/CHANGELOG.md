@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.4.0](https://github.com/fonoster/qcobro/compare/v4.3.1...v4.4.0) (2026-12-15)
+
+### Features
+
+- **console:** find, edit or remove one account in a portfolio ([#275](https://github.com/fonoster/qcobro/issues/275)) ([06632f3](https://github.com/fonoster/qcobro/commit/06632f347d0dea0d0e388fee11c4e16ee2c83b77))
+
 ## [4.3.1](https://github.com/fonoster/qcobro/compare/v4.3.0...v4.3.1) (2026-12-15)
 
 **Note:** Version bump only for package @qcobro/webapp
