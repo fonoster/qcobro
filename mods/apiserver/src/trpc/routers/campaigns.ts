@@ -89,7 +89,7 @@ const contactLogRouter = router({
         portfolioAccount: { portfolio: { workspaceRef: ctx.workspace.accessKeyId } }
       },
       include: {
-        portfolioAccount: true,
+        portfolioAccount: { omit: { contactCorrections: true } },
         campaign: { select: { name: true, agentTemplateId: true } },
         paymentPromises: { orderBy: { dueDate: "asc" } }
       }

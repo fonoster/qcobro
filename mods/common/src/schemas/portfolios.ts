@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizePhoneE164 } from "../utils/normalizePhone.js";
 
 export const createPortfolioSchema = z.object({
   name: z.string().min(1).max(120),
@@ -43,6 +44,45 @@ export const accountRowSchema = z.object({
   negotiationOptions: z.string().optional()
 });
 export type AccountRowInput = z.infer<typeof accountRowSchema>;
+
+export const listAccountsInputSchema = z.object({
+  portfolioId: z.string(),
+  limit: z.number().int().min(1).max(200).default(50),
+  offset: z.number().int().min(0).default(0),
+  // Text contained in the name, externalId or phone; "" means no filter.
+  search: z.string().trim().optional()
+});
+export type ListAccountsInput = z.infer<typeof listAccountsInputSchema>;
+
+// Corrects one account's contact fields by hand. An omitted field is unchanged and `null`
+// clears it; balances and terms only change through the sync.
+export const updateAccountInputSchema = z
+  .object({
+    portfolioId: z.string().min(1),
+    externalId: z.string().min(1),
+    fullName: z.string().trim().min(1).optional(),
+    phone: z
+      .string()
+      .trim()
+      .transform((value, ctx) => {
+        const phone = normalizePhoneE164(value);
+        if (phone) return phone;
+        ctx.addIssue({
+          code: "custom",
+          message: "must be a valid phone number with country code, e.g. +18091234567"
+        });
+        return z.NEVER;
+      })
+      .nullable()
+      .optional(),
+    email: z.string().trim().email().nullable().optional()
+  })
+  .superRefine((input, ctx) => {
+    if (input.fullName === undefined && input.phone === undefined && input.email === undefined) {
+      ctx.addIssue({ code: "custom", message: "send at least one of fullName, phone or email" });
+    }
+  });
+export type UpdateAccountInput = z.infer<typeof updateAccountInputSchema>;
 
 export const EXIT_REASONS = ["CAUGHT_UP", "PAID_OFF", "WRITTEN_OFF", "OTHER"] as const;
 export type ExitReasonInput = (typeof EXIT_REASONS)[number];

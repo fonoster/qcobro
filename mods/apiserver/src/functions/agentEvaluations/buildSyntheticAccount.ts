@@ -32,6 +32,7 @@ export function buildSyntheticAccountContext(
     externalId: "eval",
     fullName: account.fullName,
     phone: null,
+    email: null,
     preferredLanguage: account.preferredLanguage ?? null,
     bestTimeToCall: account.bestTimeToCall ?? null,
     customerSegment: account.customerSegment ?? null,

@@ -116,4 +116,18 @@ describe("portfolios router workspace scoping", () => {
     );
     assert.deepEqual(touched, []);
   });
+
+  it("updateAccount returns NOT_FOUND for another workspace's portfolio, writing nothing", async () => {
+    const { prisma, touched } = makePrisma();
+    const caller = appRouter.createCaller(ctx(prisma));
+    await assert.rejects(
+      caller.portfolios.updateAccount({
+        portfolioId: "p-foreign",
+        externalId: "LN-1",
+        fullName: "Ana"
+      }),
+      isNotFound
+    );
+    assert.deepEqual(touched, []);
+  });
 });

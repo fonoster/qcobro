@@ -1,4 +1,5 @@
 import type { ExitReasonInput } from "../schemas/portfolios.js";
+import type { ContactCorrections } from "./portfolios.js";
 
 export type ExitReason = ExitReasonInput | "UNKNOWN";
 export type RecoveryKind = "PARTIAL" | "CAUGHT_UP" | "PAID_OFF";
@@ -42,7 +43,7 @@ export interface SyncResult {
   recoveries: { partial: number; caughtUp: number; paidOff: number; amount: number };
 }
 
-/** The account fields the sync reads to detect recoveries and exits. */
+/** The account fields the sync reads to detect recoveries, exits and hand corrections. */
 export interface SyncAccountState {
   id: string;
   externalId: string;
@@ -51,6 +52,7 @@ export interface SyncAccountState {
   termsAmount: number;
   lastSyncedAt: Date | null;
   createdAt: Date;
+  contactCorrections: ContactCorrections;
 }
 
 export interface AccountExitRecord {

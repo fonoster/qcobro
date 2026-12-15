@@ -1,8 +1,10 @@
 import { z } from "zod";
 import {
   classifyExitsInputSchema,
+  listAccountsInputSchema,
   listExitsInputSchema,
   createPortfolioSchema,
+  updateAccountInputSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
   syncAccountsInputSchema,
@@ -14,6 +16,8 @@ import { createUpdatePortfolio } from "../../functions/portfolios/updatePortfoli
 import { createDeletePortfolio } from "../../functions/portfolios/deletePortfolio.js";
 import { createSyncAccounts } from "../../functions/portfolios/syncAccounts.js";
 import { createContactStats } from "../../functions/portfolios/contactStats.js";
+import { createListAccounts } from "../../functions/portfolios/listAccounts.js";
+import { createUpdateAccount } from "../../functions/portfolios/updateAccount.js";
 import { createListExits } from "../../functions/portfolios/listExits.js";
 import { createClassifyExits } from "../../functions/portfolios/classifyExits.js";
 import { asBadRequest, assertPortfolioInWorkspace } from "../portfolioScope.js";
@@ -65,28 +69,18 @@ export const portfoliosRouter = router({
       createDeletePortfolio(ctx.prisma as never, ctx.workspace.accessKeyId)(input)
     ),
 
-  listAccounts: workspaceProcedure
-    .input(
-      z.object({
-        portfolioId: z.string(),
-        limit: z.number().int().min(1).max(200).default(50),
-        offset: z.number().int().min(0).default(0)
-      })
-    )
-    .query(async ({ input, ctx }) => {
+  listAccounts: workspaceProcedure.input(listAccountsInputSchema).query(async ({ input, ctx }) => {
+    await assertPortfolioInWorkspace(ctx.prisma, input.portfolioId, ctx.workspace.accessKeyId);
+    return createListAccounts(ctx.prisma)(input);
+  }),
+
+  // Corrects one account's name, phone or email by hand; the sync keeps the correction until
+  // the client's file brings a new value.
+  updateAccount: workspaceProcedure
+    .input(updateAccountInputSchema)
+    .mutation(async ({ input, ctx }) => {
       await assertPortfolioInWorkspace(ctx.prisma, input.portfolioId, ctx.workspace.accessKeyId);
-      const [items, total] = await ctx.prisma.$transaction([
-        ctx.prisma.portfolioAccount.findMany({
-          where: { portfolioId: input.portfolioId, archivedAt: null },
-          orderBy: { fullName: "asc" },
-          take: input.limit,
-          skip: input.offset
-        }),
-        ctx.prisma.portfolioAccount.count({
-          where: { portfolioId: input.portfolioId, archivedAt: null }
-        })
-      ]);
-      return { items, total };
+      return asBadRequest(() => createUpdateAccount(ctx.prisma as never)(input));
     }),
 
   syncAccounts: workspaceProcedure

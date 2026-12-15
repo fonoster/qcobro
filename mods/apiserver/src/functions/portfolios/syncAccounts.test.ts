@@ -59,6 +59,7 @@ function account(externalId: string, fields: Row = {}): Row {
     termsAmount: 100,
     missedInstallments: 3,
     archivedAt: null,
+    contactCorrections: {},
     lastSyncedAt: new Date(Date.now() - 7 * DAY),
     createdAt: new Date(Date.now() - 30 * DAY),
     ...fields
@@ -670,6 +671,97 @@ describe("syncAccounts", () => {
       assert.equal(ctx.lastTouch, null);
       assert.equal(ctx.daysSinceLastTouch, null);
       assert.equal(t.db.recoveries[0]!.hasGestion, false);
+    });
+  });
+
+  describe("contact corrections", () => {
+    const FILE_PHONE = "+18095550199";
+    const FIXED_PHONE = "+18095550123";
+    const corrected = () =>
+      makeDb({
+        accounts: [
+          account("A", {
+            phone: FIXED_PHONE,
+            email: "file@email.com",
+            contactCorrections: { phone: FILE_PHONE }
+          })
+        ]
+      });
+
+    for (const mode of ["UPDATE_EXISTING", "REPLACE"]) {
+      for (const [sent, phone] of [
+        ["the value it had before, in any format", "1 (809) 555-0199"],
+        ["no value", undefined]
+      ]) {
+        it(`${mode}: the correction stays when the file sends ${sent}`, async () => {
+          const t = corrected();
+          await sync(t, { mode, rows: [row("A", { phone, email: "new@email.com" })] });
+          const acc = t.db.accounts[0]!;
+          assert.equal(acc.phone, FIXED_PHONE);
+          assert.deepEqual(acc.contactCorrections, { phone: FILE_PHONE });
+          // A field that wasn't corrected follows the file as always.
+          assert.equal(acc.email, "new@email.com");
+        });
+      }
+
+      it(`${mode}: any other value wins and ends the correction`, async () => {
+        const t = corrected();
+        await sync(t, { mode, rows: [row("A", { phone: "+18095550777" })] });
+        assert.equal(t.db.accounts[0]!.phone, "+18095550777");
+        assert.deepEqual(t.db.accounts[0]!.contactCorrections, {});
+
+        await sync(t, { mode, rows: [row("A", { phone: FILE_PHONE })] });
+        assert.equal(t.db.accounts[0]!.phone, FILE_PHONE);
+      });
+    }
+
+    it("compares a recorded phone that isn't stored in E.164", async () => {
+      const t = makeDb({
+        accounts: [
+          account("A", { phone: FIXED_PHONE, contactCorrections: { phone: "1 809 555 0199" } })
+        ]
+      });
+      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { phone: FILE_PHONE })] });
+      assert.equal(t.db.accounts[0]!.phone, FIXED_PHONE);
+    });
+
+    it("a field the file had empty keeps its correction until the file brings a value", async () => {
+      const t = makeDb({
+        accounts: [account("A", { email: "fixed@email.com", contactCorrections: { email: null } })]
+      });
+      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A")] });
+      assert.equal(t.db.accounts[0]!.email, "fixed@email.com");
+
+      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { email: "file@email.com" })] });
+      assert.equal(t.db.accounts[0]!.email, "file@email.com");
+      assert.deepEqual(t.db.accounts[0]!.contactCorrections, {});
+    });
+
+    it("a cleared field stays cleared while the file sends the earlier value", async () => {
+      const t = makeDb({
+        accounts: [account("A", { email: null, contactCorrections: { email: "file@email.com" } })]
+      });
+      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { email: "file@email.com" })] });
+      assert.equal(t.db.accounts[0]!.email, null);
+    });
+  });
+
+  describe("the portfolio's lastSyncedAt", () => {
+    const exits = [{ externalId: "A", reason: "OTHER" }];
+
+    for (const mode of ["APPEND_ONLY", "UPDATE_EXISTING"]) {
+      it(`${mode}: a call with only exits leaves it and still updates the totals`, async () => {
+        const t = makeDb({ accounts: [account("A"), account("B")] });
+        await sync(t, { mode, rows: [], exits });
+        assert.equal("lastSyncedAt" in t.db.portfolioUpdate!, false);
+        assert.equal(t.db.portfolioUpdate?.accountCount, 1);
+      });
+    }
+
+    it("REPLACE sets it even with no rows: an empty file is a snapshot", async () => {
+      const t = makeDb({ accounts: [account("A")] });
+      await sync(t, { mode: "REPLACE", rows: [], exits });
+      assert.ok(t.db.portfolioUpdate?.lastSyncedAt instanceof Date);
     });
   });
 });
