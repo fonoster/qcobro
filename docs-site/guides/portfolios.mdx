@@ -35,8 +35,9 @@ campañas o contacto manual.
 
 Abre una cartera con **Ver detalle**. Arriba verás su nombre, el ID del cliente, cuántas
 cuentas activas tiene y su saldo pendiente, junto al botón **Importar cuentas**. Debajo están
-sus cuentas con **Cuenta**, **Saldo** y **Días de atraso**; búscalas por nombre, ID o
-teléfono. Desde aquí puedes contactar cuentas:
+sus cuentas con **Cuenta**, **Saldo** y **Días de atraso**. La búsqueda por nombre, ID o
+teléfono recorre toda la cartera, no solo la página que ves, y no distingue mayúsculas ni
+acentos: `perez` encuentra a «Pérez». Desde aquí puedes contactar cuentas:
 
 - **Contactar manualmente**: elige un agente para contactar a una sola cuenta. El contacto
   queda registrado como una gestión, sin campaña.
@@ -46,6 +47,38 @@ teléfono. Desde aquí puedes contactar cuentas:
   El contacto necesita que la cuenta tenga el dato del canal correspondiente: un teléfono para
   voz o SMS, un correo para email. La consola te avisa si falta.
 </Note>
+
+### Corrige los datos de contacto
+
+En el menú de la cuenta (**⋯**), usa **Editar contacto** para cambiar su nombre, teléfono o
+correo. El teléfono lleva el código de país. El saldo y los días de atraso no se editan: vienen de
+tu archivo.
+
+La corrección se mantiene en las próximas sincronizaciones mientras el archivo traiga el dato
+anterior, o ninguno. Si trae un dato nuevo, se guarda el del archivo. Corrige también el dato en tu
+sistema de origen para que ambos coincidan.
+
+### Quita una cuenta
+
+En el menú de la cuenta, **Quitar de la cartera** la retira con un motivo. Las campañas dejan de
+contactarla y su historial se conserva.
+
+| Motivo | Cuándo usarlo | Recuperado | Promesas pendientes |
+| --- | --- | --- | --- |
+| **Al día** | Pagó sus cuotas vencidas. | Suma las cuotas pagadas por el monto por cuota. | Pasan a **Cumplida**. |
+| **Saldada** | Pagó toda la deuda. | Suma las cuotas pagadas por el monto por cuota. | Pasan a **Cumplida**. |
+| **Castigada** | El cliente la dio por incobrable. | No cambia. | Pasan a **Expirada**. |
+| **Otro motivo** | Está duplicada, se cargó por error u otra causa. | No cambia. | Pasan a **Expirada**. |
+
+En **Al día** y **Saldada**, revisa las **Cuotas pagadas** y el **Monto por cuota** antes de
+confirmar: **Pago que se registrará** muestra el monto exacto que se suma a
+[Recuperado](/guides/recovery).
+
+<Warning>
+  Quita la cuenta también de tu archivo. Si un próximo archivo la incluye, **Agregar y actualizar**
+  o **Reemplazar todo** la devuelven a la cartera y las campañas pueden contactarla otra vez. El
+  pago ya registrado se conserva.
+</Warning>
 
 ## Recuperación por cartera
 

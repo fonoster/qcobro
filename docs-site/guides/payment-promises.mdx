@@ -17,7 +17,8 @@ propia lista.
 En el menú lateral, entra en **Promesas de pago**. Arriba verás los indicadores del espacio de
 trabajo: **Pendientes**, **Monto pendiente**, **Vencen esta semana** y **Tasa de
 cumplimiento**. La tasa de cumplimiento depende de la sincronización: una promesa solo cuenta
-como cumplida cuando la sincronización muestra la cuenta al día o saldada. La tabla muestra cada promesa con **Cuenta**, **Canal**, **Monto**, **Fecha
+como cumplida cuando la cuenta sale al día o saldada, por una sincronización o al
+[quitarla de la cartera](/guides/portfolios#quita-una-cuenta). La tabla muestra cada promesa con **Cuenta**, **Canal**, **Monto**, **Fecha
 límite** y **Estado**.
 
 ## Estados de una promesa
@@ -26,13 +27,13 @@ límite** y **Estado**.
 | --- | --- |
 | **Pendiente** | Comprometida y aún dentro de plazo. |
 | **Vencida** | Pendiente y pasada su fecha límite. Es un estado derivado, no marcado a mano. |
-| **Cumplida** | Se cumple cuando la sincronización muestra la cuenta al día o saldada. |
+| **Cumplida** | Se cumple cuando la cuenta sale al día o saldada: lo informa la sincronización, o un operador al quitarla de la cartera. |
 | **Cancelada** | Anulada por un operador. |
 | **Expirada** | La fija el sistema cuando la cuenta sale de su cartera. Pasa a **Cumplida** si después se informa por la API que la cuenta salió al día o saldada. |
 
 <Note>
   No existe un estado de "incumplida": una promesa sin pagar permanece en la lista de trabajo
-  hasta que la sincronización la cumple o un operador la cancela.
+  hasta que la cuenta sale de la cartera o un operador la cancela.
 </Note>
 
 ## Trabaja una promesa
@@ -44,8 +45,9 @@ Cada promesa ofrece estas acciones:
 - **Cancelar**: anula la promesa cuando ya no aplica.
 
 <Warning>
-  QCobro marca las promesas como cumplidas a partir de tu sincronización, así que mantenla al
-  día. Consulta [Importar cuentas](/guides/import-accounts).
+  QCobro marca las promesas como cumplidas cuando sabe que la cuenta pagó: mantén al día tu
+  sincronización, o quita la cuenta de la cartera como al día o saldada. Consulta
+  [Importar cuentas](/guides/import-accounts).
 </Warning>
 
 ## Siguientes pasos
