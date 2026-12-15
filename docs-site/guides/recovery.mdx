@@ -56,10 +56,11 @@ sincronizar. Detecta un pago cuando:
 
 - Una cuenta sigue en el archivo con **menos cuotas vencidas** que en la sincronización
   anterior (pago parcial). Esto requiere el modo **Agregar y actualizar** o **Reemplazar todo**.
-- Una cuenta sale de la cartera y se informa que salió **al día** o **saldada**. El motivo de
-  la salida se informa desde el [SDK](/sdk/sync-accounts#informa-las-salidas).
+- Una cuenta sale de la cartera y se informa que salió **al día** o **saldada**. Lo informas al
+  [quitar la cuenta](/guides/portfolios#quita-una-cuenta) desde la consola, o desde el
+  [SDK](/sdk/sync-accounts#informa-las-salidas).
 
-El pago cuenta en el período en que la sincronización lo detectó, no en la fecha en que tu
+El pago cuenta en el período en que se detectó o en que quitaste la cuenta, no en la fecha en que tu
 cliente pagó. Sincroniza con frecuencia para que Recuperado refleje lo más reciente.
 
 <Warning>

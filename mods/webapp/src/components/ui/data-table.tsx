@@ -23,6 +23,14 @@ export interface DataTableProps<T> {
   keyField?: keyof T;
   searchable?: boolean;
   searchPlaceholder?: string;
+  /**
+   * Opts in to a search the page runs itself (on the server): the box shows this text, typing
+   * calls `onSearchChange`, and `data` is shown as it comes, with no filtering in memory.
+   */
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  /** Shown in the table's body when there are no rows; "Sin resultados." by default. */
+  emptyMessage?: React.ReactNode;
   /** Classes for the search box (its width; 320 px by default). */
   searchClassName?: string;
   /** Filter chips (or any control) placed after the search box. */
@@ -105,6 +113,9 @@ export function DataTable<T extends Record<string, unknown>>({
   keyField,
   searchable = true,
   searchPlaceholder,
+  searchValue,
+  onSearchChange,
+  emptyMessage,
   searchClassName,
   filters,
   filterElement,
@@ -142,7 +153,7 @@ export function DataTable<T extends Record<string, unknown>>({
     getRowId ? getRowId(row) : keyField ? String(row[keyField]) : String(index);
 
   const displayData =
-    searchable && searchQuery
+    searchable && searchValue === undefined && searchQuery
       ? data.filter((row) =>
           Object.values(row).some((val) =>
             String(val ?? "")
@@ -222,8 +233,8 @@ export function DataTable<T extends Record<string, unknown>>({
                       placeholder={searchPlaceholder ?? t("table.searchPlaceholder")}
                       aria-label={searchPlaceholder ?? t("table.searchPlaceholder")}
                       className={searchClassName ?? "w-80"}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      value={searchValue ?? searchQuery}
+                      onChange={(e) => (onSearchChange ?? setSearchQuery)(e.target.value)}
                     />
                   ) : null)}
                 {filters}
@@ -277,7 +288,7 @@ export function DataTable<T extends Record<string, unknown>>({
               {displayData.length === 0 ? (
                 <tr className="border-t border-border">
                   <td colSpan={colSpan} className="px-5 py-10 text-center text-sm text-fg-muted">
-                    {t("table.empty")}
+                    {emptyMessage ?? t("table.empty")}
                   </td>
                 </tr>
               ) : (

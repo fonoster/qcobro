@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { createPortal } from "react-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Ellipsis } from "lucide-react";
 import { cn } from "@/lib/utils.js";
 
@@ -27,6 +27,16 @@ export function RowActionsMenu({ items }: { items: RowAction[] }) {
     }
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
+
+  // Opens upward when the rows below don't leave room, so every action can be reached.
+  useLayoutEffect(() => {
+    const button = btnRef.current?.getBoundingClientRect();
+    const height = menuRef.current?.offsetHeight;
+    if (!open || !button || !height) return;
+    if (button.bottom + 4 + height > window.innerHeight) {
+      setPos((p) => ({ ...p, top: Math.max(4, button.top - 4 - height) }));
+    }
   }, [open]);
 
   function handleToggle(e: React.MouseEvent) {
@@ -73,7 +83,14 @@ export function RowActionsMenu({ items }: { items: RowAction[] }) {
                       : "text-fg hover:bg-elevated"
                   )}
                 >
-                  {Icon && <Icon className="h-4 w-4 shrink-0 text-fg-muted" />}
+                  {Icon && (
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        item.variant !== "destructive" && "text-fg-muted"
+                      )}
+                    />
+                  )}
                   {item.label}
                 </button>
               );

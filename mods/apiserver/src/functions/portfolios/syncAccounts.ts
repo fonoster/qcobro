@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import {
   createValidatePhoneE164,
+  normalizePhoneE164,
   syncAccountsInputSchema,
   withErrorHandlingAndValidation,
   type AccountExitRecord,
+  type ContactCorrections,
   type ContactLogTouch,
   type ExitEntryInput,
   type ExitReason,
@@ -24,6 +26,26 @@ import {
 // Large REPLACE syncs exit many accounts in one transaction; Prisma's 5 s default for
 // interactive transactions would roll the whole sync back.
 const SYNC_TIMEOUT_MS = 60_000;
+
+/**
+ * What a row may write over an account's hand-corrected contact fields. A correction stays while
+ * the file sends the value it had before it, or none; any other value wins and ends it.
+ */
+function applyContactCorrections(
+  corrections: ContactCorrections,
+  incoming: { fullName: string; phone: string | null; email: string | null }
+) {
+  const write: ContactCorrections = { ...incoming };
+  const contactCorrections: ContactCorrections = { ...corrections };
+  for (const field of Object.keys(corrections) as (keyof ContactCorrections)[]) {
+    const recorded = corrections[field];
+    const before =
+      field === "phone" && recorded ? (normalizePhoneE164(recorded) ?? recorded) : recorded;
+    if (incoming[field] === null || incoming[field] === before) delete write[field];
+    else delete contactCorrections[field];
+  }
+  return { ...write, contactCorrections };
+}
 
 type NewExit = Omit<AccountExitRecord, "classifiedAt" | "reenteredAt" | "context">;
 
@@ -68,7 +90,8 @@ export function createSyncAccounts(client: SyncAccountsClient) {
             missedInstallments: true,
             termsAmount: true,
             lastSyncedAt: true,
-            createdAt: true
+            createdAt: true,
+            contactCorrections: true
           }
         })) as unknown as SyncAccountState[];
         const byExternalId = new Map(existing.map((a) => [a.externalId, a]));
@@ -116,10 +139,12 @@ export function createSyncAccounts(client: SyncAccountsClient) {
 
         for (const row of rows) {
           const { externalId, lastPaymentDate, termsAmount, missedInstallments, ...rest } = row;
-          const data = {
+          const contact = {
             fullName: rest.fullName,
             phone: normalizedPhones.get(externalId) ?? null,
-            email: rest.email ?? null,
+            email: rest.email ?? null
+          };
+          const fields = {
             preferredLanguage: rest.preferredLanguage ?? null,
             bestTimeToCall: rest.bestTimeToCall ?? null,
             customerSegment: rest.customerSegment ?? null,
@@ -141,7 +166,8 @@ export function createSyncAccounts(client: SyncAccountsClient) {
                 portfolioId,
                 externalId,
                 archivedAt: null,
-                ...data,
+                ...contact,
+                ...fields,
                 termsAmount: termsAmount ?? 0,
                 missedInstallments: missedInstallments ?? 0
               }
@@ -168,7 +194,8 @@ export function createSyncAccounts(client: SyncAccountsClient) {
             await tx.portfolioAccount.update({
               where: { portfolioId_externalId: { portfolioId, externalId } },
               data: {
-                ...data,
+                ...fields,
+                ...applyContactCorrections(account.contactCorrections, contact),
                 ...(termsAmount !== undefined ? { termsAmount } : {}),
                 ...(missedInstallments !== undefined ? { missedInstallments } : {}),
                 archivedAt: null
@@ -371,7 +398,8 @@ export function createSyncAccounts(client: SyncAccountsClient) {
           data: {
             accountCount: total,
             totalOutstandingBalance: balanceAgg._sum.outstandingBalance ?? 0,
-            lastSyncedAt: now
+            // A call with only exits isn't a sync of the client's file: the date stays.
+            ...(rows.length > 0 || mode === "REPLACE" ? { lastSyncedAt: now } : {})
           }
         });
 

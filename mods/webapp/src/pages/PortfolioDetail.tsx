@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Eye, FolderOpen, PhoneOutgoing, Upload } from "lucide-react";
+import { Eye, FolderOpen, Pencil, PhoneOutgoing, Upload, UserMinus } from "lucide-react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { trpc } from "../lib/trpc.js";
 import { useI18n } from "../lib/i18n.js";
 import { formatRelativeDate } from "../lib/relativeDate.js";
 import { formatPhone } from "./gestionFormat.js";
-import { useMoney, useWorkspaceCurrency } from "../lib/useWorkspaceCurrency.js";
+import { useCurrencySymbol, useMoney, useWorkspaceCurrency } from "../lib/useWorkspaceCurrency.js";
 import { DataTable, TableCellStack } from "../components/ui/data-table.js";
 import { Button } from "../components/ui/button.js";
 import { DetailHeader } from "../components/detail-header.js";
@@ -14,10 +15,19 @@ import { Drawer } from "../components/ui/drawer.js";
 import { Accordion } from "../components/ui/accordion.js";
 import { CsvSyncModal } from "../components/portfolios/CsvSyncModal.js";
 import { ReachOutModal } from "../components/portfolios/ReachOutModal.js";
+import {
+  EditContactDrawer,
+  type EditableAccount
+} from "../components/portfolios/EditContactDrawer.js";
+import {
+  RemoveAccountDialog,
+  type RemovableAccount
+} from "../components/portfolios/RemoveAccountDialog.js";
 import { BulkReachOutModal } from "../components/portfolios/BulkReachOutModal.js";
 import { RowActionsMenu, type RowAction } from "../components/ui/row-actions-menu.js";
 
 const PAGE_SIZE = 50;
+const SEARCH_DELAY_MS = 300;
 
 export function PortfolioDetail() {
   const { id } = useParams<{ id: string }>();
@@ -26,24 +36,70 @@ export function PortfolioDetail() {
   // preview below; money() is the shared workspace-locale formatter for this page's tables.
   const wsCurrency = useWorkspaceCurrency();
   const money = useMoney();
+  const currencySymbol = useCurrencySymbol();
   const [page, setPage] = useState(1);
   const [showSync, setShowSync] = useState(false);
   const [reachOut, setReachOut] = useState<Record<string, unknown> | null>(null);
   const [viewDetail, setViewDetail] = useState<Record<string, unknown> | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [editing, setEditing] = useState<EditableAccount | null>(null);
+  const [removing, setRemoving] = useState<(RemovableAccount & { id: string }) | null>(null);
+  // What the box shows, and the text the server was last asked for.
+  const [searchText, setSearchText] = useState("");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const text = searchText.trim();
+    if (text === search) return;
+    const timer = setTimeout(() => {
+      setSearch(text);
+      setPage(1);
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [searchText, search]);
 
   const portfolio = trpc.portfolios.get.useQuery({ id: id! });
-  const accounts = trpc.portfolios.listAccounts.useQuery({
-    portfolioId: id!,
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE
-  });
+  const accounts = trpc.portfolios.listAccounts.useQuery(
+    {
+      portfolioId: id!,
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+      search: search || undefined
+    },
+    { placeholderData: keepPreviousData }
+  );
   const utils = trpc.useUtils();
+
+  const updateAccount = trpc.portfolios.updateAccount.useMutation({
+    onSuccess: (saved) => {
+      setEditing((open) => (open?.externalId === saved.externalId ? null : open));
+      utils.portfolios.listAccounts.invalidate({ portfolioId: id! });
+    }
+  });
+  const removeAccount = trpc.portfolios.syncAccounts.useMutation({
+    onMutate: () => removing?.id,
+    onSuccess: (_result, _input, removedId) => {
+      // Bulk contact doesn't check for archived accounts: a removed one must not stay ticked.
+      setSelected((ids) => ids.filter((accountId) => accountId !== removedId));
+      setRemoving((open) => (open?.id === removedId ? null : open));
+      utils.portfolios.get.invalidate({ id: id! });
+      utils.portfolios.listAccounts.invalidate({ portfolioId: id! });
+      utils.recovery.invalidate();
+    }
+  });
 
   const items = accounts.data?.items ?? [];
   const total = accounts.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const loaded = accounts.isSuccess && !accounts.isPlaceholderData;
+  const noMatch = loaded && total === 0 && search !== "";
+
+  // Removing the last account of the last page leaves it empty: show the one before it.
+  useEffect(() => {
+    if (loaded && page > totalPages) setPage(totalPages);
+  }, [loaded, page, totalPages]);
+
   const count = (key: "activeAccounts" | "accounts", n: number) =>
     t(`portfolios.detail.${key}.${n === 1 ? "one" : "other"}`).replace(
       "{count}",
@@ -95,8 +151,28 @@ export function PortfolioDetail() {
         keyField="id"
         searchable={true}
         searchPlaceholder={t("portfolios.detail.searchPlaceholder")}
+        searchValue={searchText}
+        onSearchChange={setSearchText}
         searchClassName="w-80"
-        toolbarEnd={<span className="text-[13px] text-fg-muted">{count("accounts", total)}</span>}
+        emptyMessage={
+          accounts.isError ? (
+            <div className="flex flex-col items-center gap-3">
+              {t("portfolios.detail.loadError")}
+              <Button variant="outline" onClick={() => accounts.refetch()}>
+                {t("common.retry")}
+              </Button>
+            </div>
+          ) : noMatch ? (
+            t("portfolios.detail.noMatch").replace("{query}", () => search)
+          ) : loaded ? undefined : (
+            t("common.loading")
+          )
+        }
+        toolbarEnd={
+          accounts.data && (
+            <span className="text-[13px] text-fg-muted">{count("accounts", total)}</span>
+          )
+        }
         rowHeight={60}
         pageSize={PAGE_SIZE}
         itemLabel={t("portfolios.detail.itemLabel")}
@@ -111,7 +187,7 @@ export function PortfolioDetail() {
         }
         page={page}
         totalPages={totalPages}
-        totalRecords={total}
+        totalRecords={noMatch || !accounts.data ? undefined : total}
         onPageChange={setPage}
         columns={[
           // `preferredLanguage` is kept on the record as a reserved field for future
@@ -158,6 +234,23 @@ export function PortfolioDetail() {
                   label: t("portfolios.detail.viewDetail"),
                   icon: Eye,
                   onClick: () => setViewDetail(r)
+                },
+                {
+                  label: t("portfolios.contact.edit"),
+                  icon: Pencil,
+                  onClick: () => {
+                    updateAccount.reset();
+                    setEditing(r as unknown as EditableAccount);
+                  }
+                },
+                {
+                  label: t("portfolios.remove.action"),
+                  icon: UserMinus,
+                  variant: "destructive",
+                  onClick: () => {
+                    removeAccount.reset();
+                    setRemoving(r as unknown as RemovableAccount & { id: string });
+                  }
                 }
               ];
               return <RowActionsMenu items={items} />;
@@ -210,6 +303,37 @@ export function PortfolioDetail() {
             ]}
           />
         </Drawer>
+      )}
+
+      {editing && (
+        <EditContactDrawer
+          account={editing}
+          money={money}
+          isPending={updateAccount.isPending}
+          error={updateAccount.isError ? t("portfolios.contact.saveError") : null}
+          onClose={() => setEditing(null)}
+          onSave={(input) => updateAccount.mutate(input)}
+        />
+      )}
+
+      {removing && (
+        <RemoveAccountDialog
+          account={removing}
+          portfolioName={p?.name ?? ""}
+          money={money}
+          currency={currencySymbol}
+          isPending={removeAccount.isPending}
+          error={removeAccount.isError ? t("portfolios.remove.error") : null}
+          onClose={() => setRemoving(null)}
+          onRemove={(exit) =>
+            removeAccount.mutate({
+              portfolioId: id!,
+              mode: "UPDATE_EXISTING",
+              rows: [],
+              exits: [exit]
+            })
+          }
+        />
       )}
 
       {reachOut && portfolio.data && (

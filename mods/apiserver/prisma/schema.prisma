@@ -208,6 +208,10 @@ model PortfolioAccount {
   // The last sync that wrote this account from its rows: the start of the next recovery
   // snapshot range. Null for accounts never written by a sync since recovery tracking began.
   lastSyncedAt       DateTime?
+  // Contact fields corrected by hand, each with the value the client's file had when it was first
+  // corrected: {"phone": "+18095550199", "email": null}. The sync keeps a correction until the
+  // file brings another value. Internal: omit it from every API response.
+  contactCorrections Json                   @default("{}")
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
   portfolio          Portfolio              @relation(fields: [portfolioId], references: [id], onDelete: Cascade)

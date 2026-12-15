@@ -20,6 +20,7 @@ export const SAMPLE_ACCOUNT: PortfolioAccountRecord = {
   externalId: "SAMPLE-0001",
   fullName: "María Rodríguez",
   phone: "+18095550123",
+  email: null,
   preferredLanguage: null,
   bestTimeToCall: null,
   customerSegment: null,

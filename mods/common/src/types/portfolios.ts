@@ -25,6 +25,7 @@ export interface PortfolioAccountRecord {
   externalId: string;
   fullName: string;
   phone: string | null;
+  email: string | null;
   preferredLanguage: string | null;
   bestTimeToCall: string | null;
   customerSegment: string | null;
@@ -43,6 +44,15 @@ export interface PortfolioAccountRecord {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/**
+ * The contact fields corrected by hand, each with the value the client's file had when it was
+ * first corrected. A key that is present marks the correction, even when its value is null (the
+ * file had none). Internal to the API server: never part of a response.
+ */
+export type ContactCorrections = Partial<
+  Pick<PortfolioAccountRecord, "fullName" | "phone" | "email">
+>;
 
 export interface PortfolioClient {
   portfolio: {
@@ -99,7 +109,7 @@ export interface PortfolioClient {
           PortfolioAccountRecord,
           "id" | "portfolioId" | "externalId" | "createdAt" | "updatedAt"
         >
-      >;
+      > & { contactCorrections?: ContactCorrections };
     }): Promise<PortfolioAccountRecord>;
 
     updateMany(args: {
@@ -117,6 +127,28 @@ export type SyncAccountsTx = Omit<PortfolioClient, "$transaction"> & RecoveryTx;
 export interface SyncAccountsClient {
   $transaction<T>(
     fn: (tx: SyncAccountsTx) => Promise<T>,
+    options?: { timeout?: number }
+  ): Promise<T>;
+}
+
+export interface UpdateAccountTx {
+  $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
+  portfolioAccount: {
+    findFirst(args: {
+      where: { portfolioId: string; externalId: string; archivedAt: null };
+    }): Promise<(PortfolioAccountRecord & { contactCorrections: ContactCorrections }) | null>;
+
+    update(args: {
+      where: { id: string };
+      data: ContactCorrections & { contactCorrections: ContactCorrections };
+      omit: { contactCorrections: true };
+    }): Promise<PortfolioAccountRecord>;
+  };
+}
+
+export interface UpdateAccountClient {
+  $transaction<T>(
+    fn: (tx: UpdateAccountTx) => Promise<T>,
     options?: { timeout?: number }
   ): Promise<T>;
 }

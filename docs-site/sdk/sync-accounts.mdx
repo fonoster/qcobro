@@ -114,6 +114,13 @@ por `externalId` dentro de la cartera.
   completa con `REPLACE`: un lote parcial archivará las cuentas que dejaste fuera.
 </Warning>
 
+## Datos corregidos en la consola
+
+Un operador puede [corregir a mano](/guides/portfolios#corrige-los-datos-de-contacto) el nombre, el
+teléfono o el correo de una cuenta. En `UPDATE_EXISTING` y `REPLACE`, esa corrección se mantiene
+mientras la fila envíe en `fullName`, `phone` o `email` el valor que tenía antes, o lo omita.
+Cualquier otro valor se guarda y termina la corrección. Los teléfonos se comparan en formato E.164.
+
 ## Tamaño de un lote
 
 Cada llamada a `syncAccounts` tiene dos límites:

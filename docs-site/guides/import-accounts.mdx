@@ -68,12 +68,24 @@ El modo decide qué pasa con las cuentas existentes al importar.
 <Note>
   Es normal que una cuenta que se puso al día desaparezca de tu exportación de cuentas en mora.
   QCobro la cuenta como recuperada solo cuando se informa el motivo de su salida (al día o
-  saldada). La importación desde la consola no puede informar ese motivo: hazlo con `exits`
-  desde el [SDK](/sdk/sync-accounts#informa-las-salidas), la [CLI](/cli/overview) o el [servidor MCP](/mcp/overview). Una cuenta que
+  saldada). El archivo CSV no lleva ese motivo: antes de importar, quita la cuenta desde la consola
+  con [Quitar de la cartera](/guides/portfolios#quita-una-cuenta), o infórmalo con `exits` desde el [SDK](/sdk/sync-accounts#informa-las-salidas), la [CLI](/cli/overview) o el [servidor MCP](/mcp/overview). Una cuenta que
   sigue en el archivo con menos cuotas vencidas que antes se registra como pago parcial, con
-  **Agregar y actualizar** o **Reemplazar todo**. Si solo importas desde la consola,
-  **Recuperado** cuenta únicamente esos pagos parciales.
+  **Agregar y actualizar** o **Reemplazar todo**.
 </Note>
+
+## Datos corregidos a mano
+
+Si corregiste el nombre, el teléfono o el correo de una cuenta con
+[Editar contacto](/guides/portfolios#corrige-los-datos-de-contacto), **Agregar y actualizar** y
+**Reemplazar todo** comparan el archivo con el dato que traía antes de tu corrección:
+
+| El archivo trae | Qué se guarda |
+| --- | --- |
+| El mismo dato de antes, o la celda vacía | Tu corrección. |
+| Un dato distinto | El del archivo. Desde ahí, el campo vuelve a actualizarse con cada importación. |
+
+Los teléfonos se comparan por su número, sin importar el formato.
 
 ## Si el archivo tiene errores
 
