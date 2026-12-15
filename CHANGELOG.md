@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.4.1](https://github.com/fonoster/qcobro/compare/v4.4.0...v4.4.1) (2026-12-15)
+
+### Bug Fixes
+
+- **outreach:** don't contact an account that left its portfolio ([#276](https://github.com/fonoster/qcobro/issues/276)) ([6c489a8](https://github.com/fonoster/qcobro/commit/6c489a88509e79b620f0e2560fb6c9fab68d43e1))
+
 # [4.4.0](https://github.com/fonoster/qcobro/compare/v4.3.1...v4.4.0) (2026-12-15)
 
 ### Features
