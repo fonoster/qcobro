@@ -8063,31 +8063,54 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "pn005t",
-                          "name": "Panel header",
+                          "id": "pg2811",
+                          "name": "Encabezado",
+                          "layout": "vertical",
                           "width": "fill_container",
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
+                          "gap": 6,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "pn005r",
-                              "name": "Progreso por cartera",
-                              "fill": "$ui:--foreground",
-                              "content": "Progreso por cartera",
-                              "fontFamily": "$ui:--font-secondary",
-                              "fontSize": 14,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "pn005t",
+                              "name": "Panel header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pn005r",
+                                  "name": "Progreso por cartera",
+                                  "fill": "$ui:--foreground",
+                                  "content": "Progreso por cartera",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "pn005s",
+                                  "name": "este mes",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "este mes",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
                             },
                             {
                               "type": "text",
-                              "id": "pn005s",
-                              "name": "este mes",
+                              "id": "pg2812",
+                              "name": "Qué mide el %",
                               "fill": "$ui:--muted-foreground",
-                              "content": "este mes",
+                              "content": "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
                               "fontFamily": "$ui:--font-secondary",
                               "fontSize": 12,
-                              "fontWeight": "normal"
+                              "fontWeight": "normal",
+                              "lineHeight": 1.4
                             }
                           ]
                         },
@@ -8119,9 +8142,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn0054",
-                                  "name": "12% · RD$15,800",
+                                  "name": "4.27% · RD$15,800",
                                   "fill": "$ui:--foreground",
-                                  "content": "12% · RD$15,800",
+                                  "content": "4.27% · RD$15,800",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -8143,7 +8166,7 @@
                                   "name": "Fill",
                                   "fill": "$ui:accent",
                                   "cornerRadius": 3,
-                                  "width": 90,
+                                  "width": 15,
                                   "height": 6
                                 }
                               ]
@@ -8178,9 +8201,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn005a",
-                                  "name": "9% · RD$21,300",
+                                  "name": "3.55% · RD$21,300",
                                   "fill": "$ui:--foreground",
-                                  "content": "9% · RD$21,300",
+                                  "content": "3.55% · RD$21,300",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -8202,7 +8225,7 @@
                                   "name": "Fill",
                                   "fill": "$ui:accent",
                                   "cornerRadius": 3,
-                                  "width": 67,
+                                  "width": 12,
                                   "height": 6
                                 }
                               ]
@@ -8237,9 +8260,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn005g",
-                                  "name": "6% · RD$14,800",
+                                  "name": "— · RD$24,400",
                                   "fill": "$ui:--foreground",
-                                  "content": "6% · RD$14,800",
+                                  "content": "— · RD$24,400",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -8247,24 +8270,17 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "pn005j",
-                              "name": "Track",
+                              "type": "text",
+                              "id": "pg2813",
+                              "name": "Sin capital pendiente",
+                              "fill": "$ui:--muted-foreground",
+                              "content": "Falta el capital pendiente de 12 cuentas activas",
+                              "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "height": 6,
-                              "fill": "$ui:--muted",
-                              "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn005i",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 45,
-                                  "height": 6
-                                }
-                              ]
+                              "fontFamily": "$ui:--font-secondary",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.4
                             }
                           ]
                         },
@@ -8296,9 +8312,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn005m",
-                                  "name": "4% · RD$9,600",
+                                  "name": "0.00% · RD$0",
                                   "fill": "$ui:--foreground",
-                                  "content": "4% · RD$9,600",
+                                  "content": "0.00% · RD$0",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -8313,17 +8329,7 @@
                               "height": 6,
                               "fill": "$ui:--muted",
                               "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn005o",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 30,
-                                  "height": 6
-                                }
-                              ]
+                              "children": []
                             }
                           ]
                         }
@@ -10446,31 +10452,54 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "pn00c2",
-                          "name": "Panel header",
+                          "id": "pg2814",
+                          "name": "Encabezado",
+                          "layout": "vertical",
                           "width": "fill_container",
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
+                          "gap": 6,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "pn00c0",
-                              "name": "Progreso por cartera",
-                              "fill": "$ui:--foreground",
-                              "content": "Progreso por cartera",
-                              "fontFamily": "$ui:--font-secondary",
-                              "fontSize": 14,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "pn00c2",
+                              "name": "Panel header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pn00c0",
+                                  "name": "Progreso por cartera",
+                                  "fill": "$ui:--foreground",
+                                  "content": "Progreso por cartera",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "pn00c1",
+                                  "name": "1 nov – 20 nov",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "1 nov – 20 nov",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
                             },
                             {
                               "type": "text",
-                              "id": "pn00c1",
-                              "name": "1 nov – 20 nov",
+                              "id": "pg2815",
+                              "name": "Qué mide el %",
                               "fill": "$ui:--muted-foreground",
-                              "content": "1 nov – 20 nov",
+                              "content": "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
                               "fontFamily": "$ui:--font-secondary",
                               "fontSize": 12,
-                              "fontWeight": "normal"
+                              "fontWeight": "normal",
+                              "lineHeight": 1.4
                             }
                           ]
                         },
@@ -10502,9 +10531,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn00bd",
-                                  "name": "12% · RD$15,800",
+                                  "name": "4.27% · RD$15,800",
                                   "fill": "$ui:--foreground",
-                                  "content": "12% · RD$15,800",
+                                  "content": "4.27% · RD$15,800",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -10526,7 +10555,7 @@
                                   "name": "Fill",
                                   "fill": "$ui:accent",
                                   "cornerRadius": 3,
-                                  "width": 90,
+                                  "width": 15,
                                   "height": 6
                                 }
                               ]
@@ -10561,9 +10590,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn00bj",
-                                  "name": "9% · RD$21,300",
+                                  "name": "3.55% · RD$21,300",
                                   "fill": "$ui:--foreground",
-                                  "content": "9% · RD$21,300",
+                                  "content": "3.55% · RD$21,300",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -10585,7 +10614,7 @@
                                   "name": "Fill",
                                   "fill": "$ui:accent",
                                   "cornerRadius": 3,
-                                  "width": 67,
+                                  "width": 12,
                                   "height": 6
                                 }
                               ]
@@ -10620,9 +10649,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn00bp",
-                                  "name": "6% · RD$14,800",
+                                  "name": "— · RD$24,400",
                                   "fill": "$ui:--foreground",
-                                  "content": "6% · RD$14,800",
+                                  "content": "— · RD$24,400",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -10630,24 +10659,17 @@
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "pn00bs",
-                              "name": "Track",
+                              "type": "text",
+                              "id": "pg2816",
+                              "name": "Sin capital pendiente",
+                              "fill": "$ui:--muted-foreground",
+                              "content": "Sin datos de capital pendiente en el período",
+                              "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "height": 6,
-                              "fill": "$ui:--muted",
-                              "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn00br",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 45,
-                                  "height": 6
-                                }
-                              ]
+                              "fontFamily": "$ui:--font-secondary",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "lineHeight": 1.4
                             }
                           ]
                         },
@@ -10679,9 +10701,9 @@
                                 {
                                   "type": "text",
                                   "id": "pn00bv",
-                                  "name": "4% · RD$9,600",
+                                  "name": "0.00% · RD$0",
                                   "fill": "$ui:--foreground",
-                                  "content": "4% · RD$9,600",
+                                  "content": "0.00% · RD$0",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -10696,17 +10718,7 @@
                               "height": 6,
                               "fill": "$ui:--muted",
                               "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn00bx",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 30,
-                                  "height": 6
-                                }
-                              ]
+                              "children": []
                             }
                           ]
                         }

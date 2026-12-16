@@ -59,6 +59,11 @@ export const messages = {
     "home.contactRate.window.14d": "14 d",
     "home.contactRate.window.28d": "28 d",
     "home.progressTitle": "Progress by portfolio",
+    "home.progress.caption":
+      "The % is the amount collected in the period, with or without activity, over the average outstanding principal.",
+    "home.progress.missingPrincipal.one": "{count} active account has no outstanding principal",
+    "home.progress.missingPrincipal.other": "{count} active accounts have no outstanding principal",
+    "home.progress.noPrincipal": "No outstanding principal data for this period",
     "home.recent.col.account": "Account",
     "home.recent.col.channel": "Channel",
     "home.recent.col.result": "Result",
@@ -1088,6 +1093,11 @@ export const messages = {
     "home.contactRate.window.14d": "14 d",
     "home.contactRate.window.28d": "28 d",
     "home.progressTitle": "Progreso por cartera",
+    "home.progress.caption":
+      "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
+    "home.progress.missingPrincipal.one": "Falta el capital pendiente de {count} cuenta activa",
+    "home.progress.missingPrincipal.other": "Falta el capital pendiente de {count} cuentas activas",
+    "home.progress.noPrincipal": "Sin datos de capital pendiente en el período",
     "home.recent.col.account": "Cuenta",
     "home.recent.col.channel": "Canal",
     "home.recent.col.result": "Resultado",

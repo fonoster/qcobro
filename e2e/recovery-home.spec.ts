@@ -152,14 +152,18 @@ test.describe("Recuperado by period", () => {
 
     const progress = page.getByRole("region", { name: "Progreso por cartera" });
     await expect(progress.getByText("este mes", { exact: true })).toBeVisible();
-    await expect(progress.getByText(/% · .*6,000/)).toBeVisible();
+    // Both payments count here, with and without gestión; the accounts send no principal.
+    await expect(progress.getByText(/^— · .*9,000$/)).toBeVisible();
+    await expect(
+      progress.getByText("Falta el capital pendiente de 2 cuentas activas", { exact: true })
+    ).toBeVisible();
 
     // --- Hoy and 7 d: today's payments are in both windows -------------------
     for (const option of ["Hoy", "7 d"]) {
       await filter.getByRole("radio", { name: option }).click();
       await expect(card.getByText(/6,000/)).toBeVisible();
       await expect(card.getByText("1 pago con gestión", { exact: true })).toBeVisible();
-      await expect(progress.getByText(/% · .*6,000/)).toBeVisible();
+      await expect(progress.getByText(/^— · .*9,000$/)).toBeVisible();
     }
     await expect(page.getByRole("group", { name: "Contacto · 7 d" })).toBeVisible();
 
@@ -175,7 +179,7 @@ test.describe("Recuperado by period", () => {
     await expect(card.getByText("Sin pagos en el período")).toBeVisible();
     await expect(card.getByText(/Sin gestión reciente/)).toHaveCount(0);
     await expect(progress.getByText(/^1 .* – 20 /)).toBeVisible();
-    await expect(progress.getByText(/% · .*6,000/)).toHaveCount(0);
+    await expect(progress.getByText(/^— · \D*0$/)).toBeVisible();
 
     // --- Carteras: the current month's figure per portfolio ------------------
     await page.getByRole("link", { name: "Carteras" }).click();
@@ -311,6 +315,128 @@ test.describe("Recuperado by period", () => {
     await expect(card.getByText("1 pago con gestión", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Promesas de pago" }).click();
     await expect(page.getByRole("row", { name: /Ana Paga/ }).getByText("Cumplida")).toBeVisible();
+  });
+});
+
+/**
+ * Progreso por cartera: what each portfolio collected in the period, with or without gestión, over
+ * its average outstanding principal.
+ */
+test.describe("Progreso por cartera", () => {
+  const region = (page: Page) => page.getByRole("region", { name: "Progreso por cartera" });
+  /** Any figure or sentence of a row. The caption's lone "%" doesn't match. */
+  const figures = /—|\d\s?%|capital pendiente de \d|Sin datos de capital/;
+
+  /** A new workspace with one portfolio whose accounts owe the given principals. */
+  async function setUp(page: Page, name: string, principals: (number | undefined)[]) {
+    const stamp = Date.now();
+    await signUpAndEnter(page, newOwner(name), `WS ${stamp}`);
+    const portfolioName = `Cartera ${stamp}`;
+    const portfolioId = await createPortfolio(page, portfolioName, `cli-${stamp}`);
+    const sync = (input: object) =>
+      mutate(page, "portfolios.syncAccounts", {
+        portfolioId,
+        mode: "UPDATE_EXISTING",
+        rows: [],
+        ...input
+      });
+    await sync({
+      rows: principals.map((outstandingPrincipal, i) => ({
+        ...row(`PR-${i + 1}`, `Cuenta ${i + 1}`, 3, 2000),
+        outstandingPrincipal
+      }))
+    });
+    const date = await today(page);
+    const pay = (paymentId: string, amount: number) =>
+      sync({ payments: [{ paymentId, externalId: "PR-1", date, amount }] });
+    return { portfolioId, portfolioName, pay };
+  }
+
+  test("progress: rate over average principal", async ({ page }) => {
+    const { portfolioId, portfolioName, pay } = await setUp(page, "progreso", [90_000]);
+    // Whether a payment had a gestión is decided when it is stored, so this one has none.
+    await pay("PG-1", 3000);
+    await logGestion(page, await accountId(page, portfolioId, "PR-1"));
+    await pay("PG-2", 6000);
+
+    await page.getByRole("link", { name: "Panel" }).click();
+    const progress = region(page);
+    await expect(progress.getByText(/^10\.00% · .*9,000$/)).toBeVisible();
+    await expect(
+      progress.getByText(
+        "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expect(progress.getByRole("progressbar", { name: portfolioName })).toBeVisible();
+
+    // --- While a period's figures load, the row is only its name -------------
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/recovery\.summary/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const filter = page.getByRole("radiogroup", { name: "Período" });
+    await filter.getByRole("radio", { name: "Hoy" }).click();
+    await expect(progress.getByText("hoy", { exact: true })).toBeVisible();
+    await expect(progress.getByText(portfolioName)).toBeVisible();
+    await expect(progress.getByText(figures)).toHaveCount(0);
+    await expect(progress.getByRole("progressbar")).toHaveCount(0);
+    release();
+    await expect(progress.getByText(/^10\.00% · .*9,000$/)).toBeVisible();
+
+    // --- A period before the first daily total has no principal to measure by -
+    const now = new Date();
+    const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const ym = lastMonth.toISOString().slice(0, 7);
+    await filter.getByRole("radio", { name: "Personalizado" }).click();
+    await page.getByLabel("Desde").fill(`${ym}-01`);
+    await page.getByLabel("Hasta").fill(`${ym}-20`);
+    await expect(progress.getByText(/^— · \D*0$/)).toBeVisible();
+    await expect(
+      progress.getByText("Sin datos de capital pendiente en el período", { exact: true })
+    ).toBeVisible();
+
+    // --- An invalid range leaves only the name ------------------------------
+    await page.getByLabel("Desde").fill(`${ym}-21`);
+    await expect(progress.getByText(figures)).toHaveCount(0);
+    await expect(progress.getByText(portfolioName)).toBeVisible();
+  });
+
+  test("progress: no principal shows — and the amount", async ({ page }) => {
+    const { pay } = await setUp(page, "progreso-sin", [90_000, undefined]);
+    await pay("PG-1", 9000);
+
+    await page.getByRole("link", { name: "Panel" }).click();
+    const progress = region(page);
+    await expect(progress.getByText(/^— · .*9,000$/)).toBeVisible();
+    await expect(
+      progress.getByText("Falta el capital pendiente de 1 cuenta activa", { exact: true })
+    ).toBeVisible();
+    await expect(progress.getByRole("progressbar")).toHaveCount(0);
+  });
+
+  test("progress: nothing collected shows 0.00%", async ({ page }) => {
+    await setUp(page, "progreso-cero", [90_000]);
+
+    await page.getByRole("link", { name: "Panel" }).click();
+    const progress = region(page);
+    await expect(progress.getByText(/^0\.00% · \D*0$/)).toBeVisible();
+    await expect(progress.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  });
+
+  test("progress: above 100%", async ({ page }) => {
+    const { pay } = await setUp(page, "progreso-mas", [1000]);
+    await pay("PG-1", 2500);
+
+    await page.getByRole("link", { name: "Panel" }).click();
+    const progress = region(page);
+    await expect(progress.getByText(/^250\.00% · .*2,500$/)).toBeVisible();
+    const bar = progress.getByRole("progressbar");
+    const track = await bar.boundingBox();
+    const fill = await bar.locator("div").boundingBox();
+    expect(fill!.width).toBeCloseTo(track!.width, 0);
   });
 });
 

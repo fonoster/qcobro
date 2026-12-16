@@ -1,12 +1,22 @@
 import { useState } from "react";
 import { skipToken } from "@tanstack/react-query";
 import { Activity } from "lucide-react";
-import { localDateString, recoveryPeriodRange, type ContactStatsPeriod } from "@qcobro/common";
+import {
+  localDateString,
+  recoveryPeriodRange,
+  type ContactStatsPeriod,
+  type RecoverySummary
+} from "@qcobro/common";
 import { trpc } from "../lib/trpc.js";
 import { useAuth } from "../lib/auth.js";
 import { deliveryLabel, outcomeLabel } from "../lib/contactAxes.js";
 import { useI18n, type Language, type MessageId } from "../lib/i18n.js";
-import { useCurrencySymbol, useMoney, useWorkspaceTimezone } from "../lib/useWorkspaceCurrency.js";
+import {
+  useCurrencySymbol,
+  useMoney,
+  useRate,
+  useWorkspaceTimezone
+} from "../lib/useWorkspaceCurrency.js";
 import { KpiCard } from "../components/kpi-card.js";
 import { PageHeader } from "../components/page-header.js";
 import { SegmentedControl } from "../components/ui/segmented.js";
@@ -52,10 +62,14 @@ function formatRelative(date: Date | string, language: Language): string {
   return rtf.format(Math.round(diffHr / 24), "day");
 }
 
-/** Real recovery progress for a cartera: recovered / (recovered + outstanding). */
-function recoveryPct(recovered: number, outstanding: number): number {
-  const denom = recovered + outstanding;
-  return denom > 0 ? Math.min(100, Math.round((recovered / denom) * 100)) : 0;
+/**
+ * What a cartera collected in the period, with or without gestión, and that amount over its average
+ * outstanding principal. The rate is null when there is no principal to measure by.
+ */
+function collectionRate(summary: RecoverySummary): { collected: number; rate: number | null } {
+  const collected = summary.recovered + summary.withoutGestion;
+  const principal = summary.averageAssignedPrincipal;
+  return { collected, rate: principal ? collected / principal : null };
 }
 
 /** `YYYY-MM-DD` shifted by `days` (calendar arithmetic, no timezone involved). */
@@ -87,6 +101,7 @@ export function Home() {
   const currencySymbol = useCurrencySymbol();
   const { t, language } = useI18n();
   const money = useMoney();
+  const formatRate = useRate();
   const workspaces = trpc.workspaces.list.useQuery();
   const active =
     workspaces.data?.items.find((w) => w.accessKeyId === workspace) ?? workspaces.data?.items[0];
@@ -360,30 +375,63 @@ export function Home() {
           aria-labelledby="home-progress-by-portfolio"
           className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
         >
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="home-progress-by-portfolio" className="text-sm font-medium text-fg">
-              {t("home.progressTitle")}
-            </h2>
-            <span className="text-xs text-fg-muted">{periodInline}</span>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="home-progress-by-portfolio" className="text-sm font-medium text-fg">
+                {t("home.progressTitle")}
+              </h2>
+              <span className="text-xs text-fg-muted">{periodInline}</span>
+            </div>
+            <p className="text-xs text-fg-muted">{t("home.progress.caption")}</p>
           </div>
           {carteras.length === 0 ? (
             <p className="py-6 text-sm text-fg-muted">{t("home.noPortfolios")}</p>
           ) : (
             <div className="flex flex-col gap-4">
               {carteras.map((p, i) => {
-                const recovered = recoveryByPortfolio[i]?.data?.recovered ?? 0;
-                const pct = recoveryPct(recovered, p.totalOutstandingBalance ?? 0);
+                const summary = recoveryByPortfolio[i]?.data;
+                // Only the name until the figures arrive, or while the custom range is invalid.
+                if (!summary) {
+                  return (
+                    <span key={p.id} className="truncate text-[13px] text-fg-muted">
+                      {p.name}
+                    </span>
+                  );
+                }
+                const { collected, rate } = collectionRate(summary);
+                const barPct = rate === null ? 0 : Math.min(100, rate * 100);
+                const missing = summary.accountsWithoutPrincipal ?? 0;
                 return (
                   <div key={p.id} className="flex flex-col gap-1.5">
                     <div className="flex justify-between gap-3 text-[13px]">
                       <span className="truncate text-fg-muted">{p.name}</span>
                       <span className="shrink-0 font-mono text-xs text-fg">
-                        {pct}% · {money(recovered)}
+                        {rate === null ? "—" : formatRate(rate)} · {money(collected)}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-elevated">
-                      <div className="h-1.5 rounded-full bg-primary" style={{ width: `${pct}%` }} />
-                    </div>
+                    {rate === null ? (
+                      <p className="text-xs text-fg-muted">
+                        {missing > 0
+                          ? t(
+                              `home.progress.missingPrincipal.${missing === 1 ? "one" : "other"}`
+                            ).replace("{count}", missing.toLocaleString())
+                          : t("home.progress.noPrincipal")}
+                      </p>
+                    ) : (
+                      <div
+                        role="progressbar"
+                        aria-label={p.name}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={barPct}
+                        className="h-1.5 w-full rounded-full bg-elevated"
+                      >
+                        <div
+                          className="h-1.5 rounded-full bg-primary"
+                          style={{ width: `${barPct}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 );
               })}
