@@ -32,8 +32,7 @@ const pendingError = (ids: string[]) =>
 
 /**
  * Gives accounts that left a portfolio without a reason (open UNKNOWN exits) their reason.
- * CAUGHT_UP and PAID_OFF record a recovery from the sent installments and amount, on the exit's
- * own date and with the snapshot stored at exit, so a past period's Recuperado can go up.
+ * CAUGHT_UP and PAID_OFF turn MET the payment promises that exit expired.
  * All or nothing: one entry that isn't pending classification fails the whole call.
  */
 export function createClassifyExits(client: ClassifyExitsClient) {
@@ -68,22 +67,14 @@ export function createClassifyExits(client: ClassifyExitsClient) {
       const notPending = input.exits.map((e) => e.externalId).filter((id) => !pending(id));
       if (notPending.length > 0) throw pendingError(notPending);
 
-      const result: ClassifyExitsResult = {
-        classified: 0,
-        recoveries: { caughtUp: 0, paidOff: 0, amount: 0 },
-        promisesMet: 0
-      };
+      const result: ClassifyExitsResult = { classified: 0, promisesMet: 0 };
       for (const entry of input.exits) {
-        const outcome = await classifyOpenExit(tx, pending(entry.externalId)!, entry, now);
+        const exit = pending(entry.externalId)!;
+        const promisesMet = await classifyOpenExit(tx, exit, entry.reason, now);
         // Classified by someone else between the read and the write: fail the whole call.
-        if (outcome === false) throw pendingError([entry.externalId]);
+        if (promisesMet === false) throw pendingError([entry.externalId]);
         result.classified++;
-        result.promisesMet += outcome.promisesMet;
-        if (outcome.recovery) {
-          if (outcome.recovery.kind === "CAUGHT_UP") result.recoveries.caughtUp++;
-          else result.recoveries.paidOff++;
-          result.recoveries.amount += outcome.recovery.amount;
-        }
+        result.promisesMet += promisesMet;
       }
       return result;
     });

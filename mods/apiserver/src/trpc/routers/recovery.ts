@@ -9,8 +9,8 @@ import { createRecoverySummary } from "../../functions/recovery/summary.js";
 import { createRecoveryBreakdown } from "../../functions/recovery/breakdown.js";
 import { createRecoveryList } from "../../functions/recovery/list.js";
 
-// Recuperado for a calendar period (`from`/`to` inclusive, in the workspace's timezone), for the
-// whole workspace or one portfolio.
+// Recuperado, from the payments clients send, for a calendar period (`from`/`to` inclusive), for
+// the whole workspace or one portfolio.
 export const recoveryRouter = router({
   summary: workspaceProcedure.input(recoverySummaryInputSchema).query(async ({ input, ctx }) => {
     if (input.portfolioId) {

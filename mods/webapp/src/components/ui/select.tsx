@@ -1,30 +1,7 @@
 import { forwardRef } from "react";
-import { ChevronDown, ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils.js";
 import { FieldError, FieldLabel, fieldControlClass, fieldErrorClass } from "./field.js";
-
-/** A compact select for toolbars. Prefer FilterChip for list filters. */
-export function FilterSelect({
-  className,
-  children,
-  ...props
-}: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <div className="relative inline-flex">
-      <select
-        className={cn(
-          fieldControlClass,
-          "h-[38px] w-auto cursor-pointer appearance-none border-border bg-surface px-3 pr-8",
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
-    </div>
-  );
-}
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   invalid?: boolean;

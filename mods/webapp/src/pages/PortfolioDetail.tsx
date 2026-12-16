@@ -6,7 +6,12 @@ import { trpc } from "../lib/trpc.js";
 import { useI18n } from "../lib/i18n.js";
 import { formatRelativeDate } from "../lib/relativeDate.js";
 import { formatPhone } from "./gestionFormat.js";
-import { useCurrencySymbol, useMoney, useWorkspaceCurrency } from "../lib/useWorkspaceCurrency.js";
+import {
+  useCurrencySymbol,
+  useMoney,
+  useWorkspaceCurrency,
+  useWorkspaceTimezone
+} from "../lib/useWorkspaceCurrency.js";
 import { DataTable, TableCellStack } from "../components/ui/data-table.js";
 import { Button } from "../components/ui/button.js";
 import { DetailHeader } from "../components/detail-header.js";
@@ -37,6 +42,7 @@ export function PortfolioDetail() {
   const wsCurrency = useWorkspaceCurrency();
   const money = useMoney();
   const currencySymbol = useCurrencySymbol();
+  const timeZone = useWorkspaceTimezone();
   const [page, setPage] = useState(1);
   const [showSync, setShowSync] = useState(false);
   const [reachOut, setReachOut] = useState<Record<string, unknown> | null>(null);
@@ -322,15 +328,17 @@ export function PortfolioDetail() {
           portfolioName={p?.name ?? ""}
           money={money}
           currency={currencySymbol}
+          timeZone={timeZone}
           isPending={removeAccount.isPending}
           error={removeAccount.isError ? t("portfolios.remove.error") : null}
           onClose={() => setRemoving(null)}
-          onRemove={(exit) =>
+          onRemove={({ exit, payment }) =>
             removeAccount.mutate({
               portfolioId: id!,
               mode: "UPDATE_EXISTING",
               rows: [],
-              exits: [exit]
+              exits: [exit],
+              ...(payment ? { payments: [payment] } : {})
             })
           }
         />

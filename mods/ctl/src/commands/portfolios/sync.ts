@@ -17,8 +17,7 @@ export default class Sync extends AuthenticatedCommand<typeof Sync> {
       description: "path to a JSON file containing an array of account rows"
     }),
     exits: Flags.string({
-      description:
-        "path to a JSON file containing an array of { externalId, reason, missedInstallments, termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)"
+      description: "path to a JSON file containing an array of { externalId, reason }"
     }),
     payments: Flags.string({
       description:

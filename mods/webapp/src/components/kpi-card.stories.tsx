@@ -88,15 +88,15 @@ const recoveryPeriod = (value: string) => ({
   options: RECOVERY_PERIOD_OPTIONS
 });
 
-/** Recuperado for the period: recoveries with a gestión, plus the payments that came in
+/** Recuperado for the period: payments with a gestión, plus the ones that came in
  *  without one on their own line. */
 export const RecoveredWithPeriod: StoryObj = {
   render: () => (
     <KpiCard
       label="Recuperado"
       value="RD$ 61,500"
-      subtext="13 cuentas con gestión"
-      detail="Pagos sin gestión reciente: RD$ 9,800 · 3 cuentas"
+      subtext="13 pagos con gestión"
+      detail="Sin gestión reciente: RD$ 9,800 · 3 pagos"
       period={recoveryPeriod("thisMonth")}
     />
   )
@@ -108,20 +108,20 @@ export const RecoveredOnlyWithoutGestion: StoryObj = {
     <KpiCard
       label="Recuperado"
       value="RD$ 0"
-      subtext="0 cuentas con gestión"
-      detail="Pagos sin gestión reciente: RD$ 9,800 · 3 cuentas"
+      subtext="0 pagos con gestión"
+      detail="Sin gestión reciente: RD$ 9,800 · 3 pagos"
       period={recoveryPeriod("thisMonth")}
     />
   )
 };
 
-/** No payments detected in the period: "—", like the contact-rate card. */
+/** No payments in the period: "—", like the contact-rate card. */
 export const RecoveredEmpty: StoryObj = {
   render: () => (
     <KpiCard
       label="Recuperado"
       value="—"
-      subtext="Sin pagos detectados en el período"
+      subtext="Sin pagos en el período"
       period={recoveryPeriod("lastMonth")}
     />
   )
@@ -140,8 +140,8 @@ export const DashboardRowAtNarrowWidth: StoryObj = {
         <KpiCard
           label="Recuperado"
           value="RD$ 61,500"
-          subtext="13 cuentas con gestión"
-          detail="Pagos sin gestión reciente: RD$ 9,800 · 3 cuentas"
+          subtext="13 pagos con gestión"
+          detail="Sin gestión reciente: RD$ 9,800 · 3 pagos"
           period={recoveryPeriod("thisMonth")}
         />
         <KpiCard label="Promesas cumplidas" value="312" subtext="cumplidas" />

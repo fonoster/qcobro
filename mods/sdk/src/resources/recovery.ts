@@ -19,10 +19,9 @@ export type RecoveryListParams = Parameters<Recovery["list"]["query"]>[0];
 type RequestRunner = <T>(fn: () => Promise<T>) => Promise<T>;
 
 /**
- * Recovery (Recuperado) reads.
+ * Recovery (Recuperado) reads: the payments sent to `portfolios.syncAccounts`, by their date.
  *
- * Periods are calendar dates written `YYYY-MM-DD`, both inclusive, in the workspace's
- * timezone. All methods are workspace-scoped, and inputs are validated client-side against the
+ * Periods are calendar dates written `YYYY-MM-DD`, both inclusive. All methods are workspace-scoped, and inputs are validated client-side against the
  * shared `@qcobro/common` schemas: invalid input throws a {@link ValidationError} and never
  * reaches the network.
  *
@@ -54,7 +53,7 @@ export class RecoveryResource {
     return this.#request(() => this.#trpc.recovery.breakdown.query(parsed));
   }
 
-  /** A page of the recoveries detected in a period, with the total count. */
+  /** A page of the payments dated in a period, newest first, with the total count. */
   async list(input: RecoveryListParams) {
     const parsed = parse(recoveryListInputSchema, input) as RecoveryListParams;
     return this.#request(() => this.#trpc.recovery.list.query(parsed));

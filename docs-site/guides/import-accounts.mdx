@@ -8,7 +8,7 @@ Las cuentas de una cartera se cargan desde un **archivo CSV**. Cada importación
 modo que elijas. Así mantienes la cartera al día con tu sistema de origen.
 
 <Frame caption="El importador: elige el archivo CSV y el modo de sincronización.">
-  <img src="/images/guides/import-accounts/modal.png" alt="Modal Importar cuentas: archivo CSV seleccionado, conteo de cuentas listas, el aviso de columna faltante, y los modos Solo agregar nuevas, Agregar y actualizar, y Reemplazar todo." width="480" />
+  <img src="/images/guides/import-accounts/modal.png" alt="Modal Importar cuentas: archivo CSV seleccionado, conteo de cuentas listas y los modos Solo agregar nuevas, Agregar y actualizar, y Reemplazar todo." width="480" />
 </Frame>
 
 ## Importa un CSV
@@ -20,9 +20,7 @@ modo que elijas. Así mantienes la cartera al día con tu sistema de origen.
   </Step>
   <Step title="Selecciona el archivo">
     Pulsa **Seleccionar archivo** y elige tu CSV. La consola valida el archivo y muestra
-    cuántas cuentas están listas para importar. Si el archivo no trae la columna
-    `missed_installments`, verás el aviso **Falta la columna missed_installments: no se
-    detectarán pagos parciales en este archivo.**
+    cuántas cuentas están listas para importar.
 
     <Accordion title="Ver un CSV de ejemplo">
       ¿No tienes un CSV a mano? Copia estas líneas en un archivo `.csv` y úsalo para probar
@@ -44,13 +42,11 @@ modo que elijas. Así mantienes la cartera al día con tu sistema de origen.
   </Step>
   <Step title="Elige el modo de sincronización">
     Selecciona cómo tratar las cuentas existentes (ver la tabla de abajo). **Agregar y
-    actualizar** viene seleccionado. Si eliges **Solo agregar nuevas**, verás el aviso **Este
-    modo no actualiza cuentas existentes: no se detectarán pagos.**
+    actualizar** viene seleccionado.
   </Step>
   <Step title="Importa">
     Pulsa **Importar**. Al terminar verás el resumen: **Agregadas**, **Actualizadas**,
-    **Archivadas** y **Total activas**. Si la importación detectó pagos, una línea más muestra
-    **Pagos detectados** con el monto y el número de cuentas.
+    **Archivadas** y **Total activas**.
   </Step>
 </Steps>
 
@@ -72,12 +68,10 @@ El modo decide qué pasa con las cuentas existentes al importar.
 </Warning>
 
 <Note>
-  Es normal que una cuenta que se puso al día desaparezca de tu exportación de cuentas en mora.
-  QCobro la cuenta como recuperada solo cuando se informa el motivo de su salida (al día o
-  saldada). El archivo CSV no lleva ese motivo: antes de importar, quita la cuenta desde la consola
-  con [Quitar de la cartera](/guides/portfolios#quita-una-cuenta), o infórmalo con `exits` desde el [SDK](/sdk/sync-accounts#informa-las-salidas), la [CLI](/cli/overview) o el [servidor MCP](/mcp/overview). Una cuenta que
-  sigue en el archivo con menos cuotas vencidas que antes se registra como pago parcial, con
-  **Agregar y actualizar** o **Reemplazar todo**.
+  El archivo CSV no lleva ni los motivos de salida ni los pagos. Es normal que una cuenta que se puso
+  al día desaparezca de tu exportación de cuentas en mora: antes de importar, quítala desde la consola
+  con [Quitar de la cartera](/guides/portfolios#quita-una-cuenta), o informa su salida con `exits` desde el [SDK](/sdk/sync-accounts#informa-las-salidas), la [CLI](/cli/overview) o el [servidor MCP](/mcp/overview).
+  Los pagos se envían aparte: consulta [Informa los pagos](/sdk/sync-accounts#informa-los-pagos).
 </Note>
 
 ## Datos corregidos a mano

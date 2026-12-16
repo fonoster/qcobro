@@ -81,27 +81,40 @@ archived), and Eliminar. Eliminar SHALL require a confirmation dialog before exe
 
 ### Requirement: Recovered amount is system-computed, not manually entered
 
-A portfolio's recovered amount (Recuperado) SHALL come only from the `Recovery` rows a sync
-records (installments × `termsAmount`), read through `recovery.summary` for a period. A
-portfolio SHALL store no recovered-amount field, and no form SHALL let the operator enter or
-override a portfolio's recovered amount. The dialog that removes one account as Al día or Saldada
-SHALL take the installments paid and the amount of each, which the sync records as a `Recovery`.
+A portfolio's recovered amount (Recuperado) SHALL come only from its stored payments, by their
+calendar date, read through `recovery.summary` for a period. Lower balances or installments, the
+last payment an account reports and exits SHALL NOT add to it. A portfolio SHALL store no
+recovered-amount field, and no form SHALL let the operator enter or override a portfolio's
+recovered amount. The dialog that removes one account as Al día or Saldada SHALL take the
+installments paid and the amount of each, and send their product as one payment dated today in the
+workspace's timezone, with `console-<date>` as its `paymentId`.
 
 #### Scenario: Edit modal does not expose recovered amount
 
 - **WHEN** an operator opens the edit portfolio modal
 - **THEN** no recovered amount input field is visible
 
-#### Scenario: Recovered amount comes from the sync
+#### Scenario: Recovered amount comes from the payments
 
-- **WHEN** a sync records a `Recovery` for one of the portfolio's accounts
-- **THEN** `recovery.summary` for a period that includes it counts that recovery's amount
+- **WHEN** a sync stores a payment of 1,000 dated October 31 and one of 500 dated November 1
+- **THEN** `recovery.summary` counts 1,000 in October and 500 in November
 - **AND** the operator cannot override this computed value
 
-#### Scenario: Removing an account as paid records a recovery
+#### Scenario: Nothing but a payment adds money
+
+- **WHEN** a sync lowers an account's balance and `missedInstallments`, changes its last payment, or
+  reports its exit as `PAID_OFF`, and sends no payment
+- **THEN** the recovered amount does not change
+
+#### Scenario: Removing an account as paid records its payment
 
 - **WHEN** an operator removes an account as Al día with 3 installments of 4,200
-- **THEN** one `Recovery` of 12,600 is recorded for that account
+- **THEN** the account is archived and one payment of 12,600 dated today is stored for it
+
+#### Scenario: Removing an account for another reason records no payment
+
+- **WHEN** an operator removes an account as Castigada or Otro motivo
+- **THEN** the account is archived and no payment is stored
 
 ### Requirement: Delete action removed from edit modal
 

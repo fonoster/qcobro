@@ -35,8 +35,7 @@ export const accountRowSchema = z.object({
   // Principal still owed. No default: an omitted value means "unknown", never 0.
   outstandingPrincipal: z.number().nonnegative().optional(),
   // termsAmount and missedInstallments have no default: an omitted value means "not sent",
-  // so the sync keeps the stored one instead of overwriting it with 0 (which would read as
-  // every account catching up on all its installments).
+  // so the sync keeps the stored one instead of overwriting it with 0.
   termsAmount: z.number().nonnegative().optional(),
   termsFrequency: z.string().optional(),
   termsLength: z.number().int().nonnegative().default(0),
@@ -91,40 +90,14 @@ export type UpdateAccountInput = z.infer<typeof updateAccountInputSchema>;
 export const EXIT_REASONS = ["CAUGHT_UP", "PAID_OFF", "WRITTEN_OFF", "OTHER"] as const;
 export type ExitReasonInput = (typeof EXIT_REASONS)[number];
 
-// Why an account left a portfolio. CAUGHT_UP and PAID_OFF record a recovery of
-// missedInstallments (the installments that were overdue and are now paid) × termsAmount, so
-// both are required for those reasons; WRITTEN_OFF and OTHER need only the reason. The
-// reason-dependent rules are checked by the enclosing schema so this stays a plain object.
+// Why an account left a portfolio. It never records money: that only comes from `payments`.
 export const exitEntrySchema = z.object({
   externalId: z.string().min(1),
   reason: z.enum(EXIT_REASONS, {
     error: "reason must be one of CAUGHT_UP, PAID_OFF, WRITTEN_OFF, OTHER"
-  }),
-  missedInstallments: z.number().int().optional(),
-  termsAmount: z.number().optional()
+  })
 });
 export type ExitEntryInput = z.infer<typeof exitEntrySchema>;
-
-/** Adds the reason-dependent issues for one exit entry at `path` (shared with classifyExits). */
-export function checkExitEntry(
-  entry: ExitEntryInput,
-  path: (string | number)[],
-  ctx: z.RefinementCtx
-): void {
-  if (entry.reason !== "CAUGHT_UP" && entry.reason !== "PAID_OFF") return;
-  for (const field of ["missedInstallments", "termsAmount"] as const) {
-    const value = entry[field];
-    if (value === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: [...path, field],
-        message: "required when reason is CAUGHT_UP or PAID_OFF"
-      });
-    } else if (value <= 0) {
-      ctx.addIssue({ code: "custom", path: [...path, field], message: "must be greater than 0" });
-    }
-  }
-}
 
 /** Adds an issue for every externalId repeated within `exits`. */
 export function checkUniqueExits(exits: ExitEntryInput[], ctx: z.RefinementCtx): void {
@@ -196,7 +169,6 @@ export const syncAccountsInputSchema = z
           message: `externalId "${exit.externalId}" appears in both rows and exits`
         });
       }
-      checkExitEntry(exit, ["exits", i], ctx);
     });
     checkUniqueExits(input.exits, ctx);
     const paymentKeys = new Set<string>();

@@ -155,17 +155,24 @@ export function Home() {
         .replace("{sends}", String(cs?.totalSends ?? 0));
   const activity = (recent.data?.items ?? []) as RecentGestion[];
 
-  // "—" only when nothing at all was detected in the period; recoveries that came in without a
+  // "—" only when there are no payments at all in the period; the ones that came in without a
   // gestión still show RD$ 0 next to them, so their line has a figure to qualify.
   const rs = recovery.data;
   const recoveredEmpty = !rs || (rs.count === 0 && rs.withoutGestionCount === 0);
   const recoveredValue = recoveredEmpty ? t("home.recovered.emptyValue") : money(rs.recovered);
   const recoveredSubtext = recoveredEmpty
     ? t("home.recovered.empty")
-    : t("home.recovered.subline").replace("{count}", rs.count.toLocaleString());
+    : t(rs.count === 1 ? "home.recovered.subline.one" : "home.recovered.subline.other").replace(
+        "{count}",
+        rs.count.toLocaleString()
+      );
   const recoveredDetail =
     rs && rs.withoutGestionCount > 0
-      ? t("home.recovered.withoutGestion")
+      ? t(
+          rs.withoutGestionCount === 1
+            ? "home.recovered.withoutGestion.one"
+            : "home.recovered.withoutGestion.other"
+        )
           .replace("{amount}", money(rs.withoutGestion))
           .replace("{count}", rs.withoutGestionCount.toLocaleString())
       : undefined;

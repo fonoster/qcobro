@@ -224,8 +224,7 @@ USAGE
   $ qcobro portfolios:classify-exits --portfolio-id <value> --file <value>
 
 FLAGS
-  --file=<value>          (required) path to a JSON file containing an array of { externalId, reason,
-                          missedInstallments, termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)
+  --file=<value>          (required) path to a JSON file containing an array of { externalId, reason }
   --portfolio-id=<value>  (required) the portfolio id
 
 DESCRIPTION
@@ -308,8 +307,7 @@ USAGE
     APPEND_ONLY|UPDATE_EXISTING|REPLACE]
 
 FLAGS
-  --exits=<value>         path to a JSON file containing an array of { externalId, reason, missedInstallments,
-                          termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)
+  --exits=<value>         path to a JSON file containing an array of { externalId, reason }
   --file=<value>          path to a JSON file containing an array of account rows
   --mode=<option>         [default: APPEND_ONLY] merge strategy
                           <options: APPEND_ONLY|UPDATE_EXISTING|REPLACE>
@@ -355,30 +353,28 @@ EXAMPLES
 
 ## `qcobro recovery:list`
 
-list the recoveries detected in a period
+list the payments dated in a period
 
 ```
 USAGE
-  $ qcobro recovery:list --from <value> --to <value> [--portfolio-id <value>] [--kind PARTIAL|CAUGHT_UP|PAID_OFF]
-    [--has-gestion] [--limit <value>] [--offset <value>]
+  $ qcobro recovery:list --from <value> --to <value> [--portfolio-id <value>] [--has-gestion] [--limit <value>]
+    [--offset <value>]
 
 FLAGS
   --from=<value>          (required) start date, inclusive (YYYY-MM-DD)
-  --[no-]has-gestion      only recoveries with (or, with --no-has-gestion, without) a gestión
-  --kind=<option>         only recoveries of this kind
-                          <options: PARTIAL|CAUGHT_UP|PAID_OFF>
+  --[no-]has-gestion      only payments with (or, with --no-has-gestion, without) a gestión
   --limit=<value>         [default: 50] rows per page
   --offset=<value>        rows to skip
   --portfolio-id=<value>  limit to one portfolio
   --to=<value>            (required) end date, inclusive (YYYY-MM-DD)
 
 DESCRIPTION
-  list the recoveries detected in a period
+  list the payments dated in a period
 
 EXAMPLES
   $ qcobro recovery:list --from 2026-10-01 --to 2026-10-31
 
-  $ qcobro recovery:list --from 2026-10-01 --to 2026-10-31 --kind CAUGHT_UP --no-has-gestion
+  $ qcobro recovery:list --from 2026-10-01 --to 2026-10-31 --no-has-gestion
 ```
 
 ## `qcobro recovery:summary`

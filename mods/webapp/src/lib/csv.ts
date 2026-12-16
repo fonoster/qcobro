@@ -17,12 +17,8 @@ function int(v: string): number {
   return isNaN(n) ? 0 : n;
 }
 
-/** The parsed rows, the problems found, and the file's header columns (lowercased). */
-export function parseCsv(text: string): {
-  rows: AccountRowInput[];
-  errors: string[];
-  columns: string[];
-} {
+/** The parsed rows and the problems found. */
+export function parseCsv(text: string): { rows: AccountRowInput[]; errors: string[] } {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -31,8 +27,7 @@ export function parseCsv(text: string): {
   if (lines.length < 2) {
     return {
       rows: [],
-      errors: ["El archivo debe tener encabezado y al menos una fila de datos."],
-      columns: []
+      errors: ["El archivo debe tener encabezado y al menos una fila de datos."]
     };
   }
 
@@ -48,8 +43,7 @@ export function parseCsv(text: string): {
       rows: [],
       errors: [
         `Columnas requeridas faltantes: ${missing.join(", ")}. Se esperaban: loan_id, full_name, outstanding_balance`
-      ],
-      columns: header
+      ]
     };
   }
 
@@ -101,8 +95,7 @@ export function parseCsv(text: string): {
       outstandingPrincipal: c("outstanding_principal")
         ? num(c("outstanding_principal"))
         : undefined,
-      // Sent only when present: an omitted value keeps the stored one, while 0 would read as
-      // every account catching up on all its installments.
+      // Sent only when present: an omitted value keeps the stored one, while 0 overwrites it.
       termsAmount: c("terms_amount") ? num(c("terms_amount")) : undefined,
       termsFrequency: c("terms_frequency") || undefined,
       termsLength: int(c("terms_length")),
@@ -115,7 +108,7 @@ export function parseCsv(text: string): {
     });
   }
 
-  return { rows, errors, columns: header };
+  return { rows, errors };
 }
 
 function splitCsvLine(line: string): string[] {

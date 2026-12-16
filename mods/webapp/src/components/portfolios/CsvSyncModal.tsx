@@ -1,25 +1,14 @@
 import { useRef, useState } from "react";
-import { FileSpreadsheet, TriangleAlert, Upload } from "lucide-react";
+import { FileSpreadsheet, Upload } from "lucide-react";
 import { trpc } from "../../lib/trpc.js";
 import { useI18n } from "../../lib/i18n.js";
 import { parseCsv } from "../../lib/csv.js";
-import { useMoney } from "../../lib/useWorkspaceCurrency.js";
 import { cn } from "../../lib/utils.js";
 import type { AccountRowInput, SyncResult } from "@qcobro/common";
 import { Alert } from "../ui/alert.js";
 import { Button } from "../ui/button.js";
 import { Dialog } from "../ui/dialog.js";
 import { ChoiceCardGroup } from "../ui/choice-cards.js";
-
-/** A muted warning, icon and words, for an import that won't detect what the operator expects. */
-function ImportWarning({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="flex items-start gap-1.5 text-xs text-fg-muted">
-      <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
-      {children}
-    </p>
-  );
-}
 
 type SyncMode = "APPEND_ONLY" | "UPDATE_EXISTING" | "REPLACE";
 
@@ -35,12 +24,10 @@ export function CsvSyncModal({
   onSuccess: () => void;
 }) {
   const { t } = useI18n();
-  const money = useMoney();
-  // UPDATE_EXISTING by default: APPEND_ONLY never updates an account, so it detects no payments.
+  // UPDATE_EXISTING by default: APPEND_ONLY never updates an account.
   const [mode, setMode] = useState<SyncMode>("UPDATE_EXISTING");
   const [rows, setRows] = useState<AccountRowInput[]>([]);
   const [parseErrors, setParseErrors] = useState<string[]>([]);
-  const [columns, setColumns] = useState<string[]>([]);
   const [fileName, setFileName] = useState("");
   const [dragging, setDragging] = useState(false);
   const [result, setResult] = useState<SyncResult | null>(null);
@@ -64,7 +51,6 @@ export function CsvSyncModal({
       const parsed = parseCsv(ev.target?.result as string);
       setRows(parsed.rows);
       setParseErrors(parsed.errors);
-      setColumns(parsed.columns);
     };
     reader.readAsText(file);
   }
@@ -73,11 +59,6 @@ export function CsvSyncModal({
     const file = e.target.files?.[0];
     if (file) readFile(file);
   }
-
-  // Recoveries this import detected; the console shows no exits (classifying them is API-only).
-  const detected = result
-    ? result.recoveries.partial + result.recoveries.caughtUp + result.recoveries.paidOff
-    : 0;
 
   const canSync = rows.length > 0 && parseErrors.length === 0 && !sync.isPending && !result;
   const modeLabel = (m: SyncMode) => t(`portfolios.csv.mode.${m}.label` as Parameters<typeof t>[0]);
@@ -89,24 +70,7 @@ export function CsvSyncModal({
       { label: t("portfolios.csv.archived"), value: result.archived },
       { label: t("portfolios.csv.total"), value: result.total }
     ];
-    // "Pagos detectados" only when the import detected some: no row reads better than RD$0.
     const details: [string, React.ReactNode][] = [
-      ...(detected === 0
-        ? []
-        : [
-            [
-              t("portfolios.csv.paymentsDetected"),
-              <span className="font-mono">
-                {money(result.recoveries.amount)} ·{" "}
-                {detected === 1
-                  ? t("portfolios.recovery.accounts.one")
-                  : t("portfolios.recovery.accounts.other").replace(
-                      "{count}",
-                      detected.toLocaleString()
-                    )}
-              </span>
-            ] as [string, React.ReactNode]
-          ]),
       [t("portfolios.csv.modeRow"), modeLabel(mode)],
       [t("portfolios.csv.fileRow"), <span className="font-mono text-xs">{fileName}</span>]
     ];
@@ -226,31 +190,18 @@ export function CsvSyncModal({
         <Alert variant="error" title={t("portfolios.csv.errors.title")} description={syncError} />
       )}
 
-      {fileOk && !columns.includes("missed_installments") && (
-        <Alert
-          variant="warning"
-          title={t("portfolios.csv.warning.missedInstallments.title")}
-          description={t("portfolios.csv.warning.missedInstallments")}
-        />
-      )}
-
-      <div className="flex flex-col gap-2">
-        <ChoiceCardGroup
-          label={t("portfolios.csv.mode.label")}
-          name="syncMode"
-          vertical
-          value={mode}
-          onChange={setMode}
-          options={SYNC_MODES.map((m) => ({
-            value: m,
-            title: modeLabel(m),
-            description: t(`portfolios.csv.mode.${m}.description` as Parameters<typeof t>[0])
-          }))}
-        />
-        {mode === "APPEND_ONLY" && (
-          <ImportWarning>{t("portfolios.csv.warning.appendOnly")}</ImportWarning>
-        )}
-      </div>
+      <ChoiceCardGroup
+        label={t("portfolios.csv.mode.label")}
+        name="syncMode"
+        vertical
+        value={mode}
+        onChange={setMode}
+        options={SYNC_MODES.map((m) => ({
+          value: m,
+          title: modeLabel(m),
+          description: t(`portfolios.csv.mode.${m}.description` as Parameters<typeof t>[0])
+        }))}
+      />
     </Dialog>
   );
 }

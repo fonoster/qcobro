@@ -15,9 +15,8 @@ the Payment Promises worklist.
 
 A **PaymentPromise** SHALL be the system record of a debtor's commitment to pay a specific
 amount by a specific date. It is the ONLY outcome that QCobro tracks with a lifecycle,
-because a payment is the only commitment QCobro can verify (each portfolio sync records
-the account's installments, and a sync that closes the account's episode as CAUGHT_UP or
-PAID_OFF records a `Recovery`).
+because a payment is the only commitment QCobro can verify (a sync closes the account's
+episode as CAUGHT_UP or PAID_OFF).
 
 A `PaymentPromise` SHALL have:
 
@@ -71,7 +70,7 @@ same exit expired, become `MET`. An operator SHALL NOT be able to mark a promise
 only operator resolution is `CANCELLED` (dismissed), and `paymentPromise.resolve` SHALL
 reject any other status with a validation error. Meeting or cancelling a promise SHALL NOT
 update any portfolio and SHALL NOT require a new gestión entry. Recuperado is read from the
-`Recovery` rows the sync records, not from the promises. There SHALL be no "broken" status:
+payments the sync stores, not from the promises. There SHALL be no "broken" status:
 an unpaid promise stays DUE on the worklist until met, expired or cancelled.
 
 #### Scenario: A sync that closes the episode meets the promise

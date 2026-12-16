@@ -3,58 +3,48 @@ import {
   withErrorHandlingAndValidation,
   type RecoveryListInput,
   type RecoveryListItem,
-  type RecoveryReadClient,
-  type WorkspaceSettingsClient
+  type RecoveryReadClient
 } from "@qcobro/common";
-import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
-import { periodRange, recoveryWhere } from "./period.js";
+import { paymentWhere } from "./period.js";
 
-type RecoveryRow = Omit<RecoveryListItem, "externalId" | "fullName"> & {
+type PaymentRow = Omit<RecoveryListItem, "externalId" | "fullName" | "date"> & {
+  date: Date;
   portfolioAccount: { externalId: string; fullName: string };
 };
 
-/** The recoveries detected in a period, newest first, with the account's id and name. */
+/** The payments dated in a period, newest first, with the account's id and name. */
 export function createRecoveryList(
-  client: RecoveryReadClient & WorkspaceSettingsClient,
+  client: Pick<RecoveryReadClient, "payment">,
   workspaceRef: string
 ) {
-  const getSettings = createGetWorkspaceSettings(client);
-
   const fn = async (
     input: RecoveryListInput
   ): Promise<{ items: RecoveryListItem[]; total: number }> => {
-    const settings = await getSettings(workspaceRef);
     const where = {
-      ...recoveryWhere(
-        workspaceRef,
-        periodRange(input.from, input.to, settings.timezone),
-        input.portfolioId
-      ),
-      ...(input.kind ? { kind: input.kind } : {}),
+      ...paymentWhere(workspaceRef, input),
       ...(input.hasGestion !== undefined ? { hasGestion: input.hasGestion } : {})
     };
     const [rows, total] = await Promise.all([
-      client.recovery.findMany({
+      client.payment.findMany({
         where,
         include: { portfolioAccount: { select: { externalId: true, fullName: true } } },
-        orderBy: { detectedAt: "desc" },
+        // Many payments share a date: the id keeps the pages from repeating or skipping one.
+        orderBy: [{ date: "desc" }, { id: "desc" }],
         take: input.limit,
         skip: input.offset
       }),
-      client.recovery.count({ where })
+      client.payment.count({ where })
     ]);
-    const items = (rows as unknown as RecoveryRow[]).map((r) => ({
-      id: r.id,
-      portfolioId: r.portfolioId,
-      portfolioAccountId: r.portfolioAccountId,
-      externalId: r.portfolioAccount.externalId,
-      fullName: r.portfolioAccount.fullName,
-      kind: r.kind,
-      installments: r.installments,
-      amount: r.amount,
-      detectedAt: r.detectedAt,
-      previousSyncAt: r.previousSyncAt,
-      context: r.context
+    const items = (rows as unknown as PaymentRow[]).map((p) => ({
+      id: p.id,
+      portfolioId: p.portfolioId,
+      portfolioAccountId: p.portfolioAccountId,
+      externalId: p.portfolioAccount.externalId,
+      fullName: p.portfolioAccount.fullName,
+      paymentId: p.paymentId,
+      date: p.date.toISOString().slice(0, 10),
+      amount: p.amount,
+      context: p.context
     }));
     return { items, total };
   };

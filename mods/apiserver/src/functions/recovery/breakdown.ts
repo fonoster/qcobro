@@ -5,11 +5,9 @@ import {
   type RecoveryBreakdownInput,
   type RecoveryBreakdownRow,
   type RecoveryContext,
-  type RecoveryReadClient,
-  type WorkspaceSettingsClient
+  type RecoveryReadClient
 } from "@qcobro/common";
-import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
-import { periodRange, recoveryWhere } from "./period.js";
+import { paymentWhere } from "./period.js";
 
 interface BreakdownSource {
   amount: number;
@@ -19,15 +17,15 @@ interface BreakdownSource {
   context: RecoveryContext;
 }
 
+// A payment's snapshot covers 7 days, so "4-7" is the last bucket.
 function daysBucket(days: number | null): string {
   const d = days ?? 0;
   if (d <= 1) return "0-1";
   if (d <= 3) return "2-3";
-  if (d <= 7) return "4-7";
-  return "8+";
+  return "4-7";
 }
 
-/** The rows a recovery contributes to, by dimension: one each, or one per campaign. */
+/** The rows a payment contributes to, by dimension: one each, or one per campaign. */
 function keysOf(
   by: RecoveryBreakdownInput["by"],
   r: BreakdownSource
@@ -46,20 +44,16 @@ function keysOf(
 
 /**
  * Recuperado for a period broken down by campaign, channel, outcome or days since the last
- * gestión. Same base as `recovered`: only recoveries with a gestión between syncs. CAMPAIGN is
- * not additive, since a recovery counts in full for every campaign active on the account.
+ * gestión. Same base as `recovered`: only payments with a gestión in the 7 days before. CAMPAIGN is
+ * not additive, since a payment counts in full for every campaign active on the account.
  */
 export function createRecoveryBreakdown(
-  client: RecoveryReadClient & WorkspaceSettingsClient,
+  client: Pick<RecoveryReadClient, "payment">,
   workspaceRef: string
 ) {
-  const getSettings = createGetWorkspaceSettings(client);
-
   const fn = async (input: RecoveryBreakdownInput): Promise<RecoveryBreakdown> => {
-    const settings = await getSettings(workspaceRef);
-    const range = periodRange(input.from, input.to, settings.timezone);
-    const rows = (await client.recovery.findMany({
-      where: { ...recoveryWhere(workspaceRef, range, input.portfolioId), hasGestion: true },
+    const rows = (await client.payment.findMany({
+      where: { ...paymentWhere(workspaceRef, input), hasGestion: true },
       select: {
         amount: true,
         lastTouchAgentType: true,

@@ -44,31 +44,30 @@ export function settingsClient(timezone = "America/Santo_Domingo", currency = "D
   };
 }
 
-const byDetectedDesc = (a: Row, b: Row) =>
-  (b.detectedAt as Date).getTime() - (a.detectedAt as Date).getTime();
+const byDateDesc = (a: Row, b: Row) => (b.date as Date).getTime() - (a.date as Date).getTime();
 const byExitedDesc = (a: Row, b: Row) =>
   (b.exitedAt as Date).getTime() - (a.exitedAt as Date).getTime();
 
 const byDay = (a: Row, b: Row) => (a.day as Date).getTime() - (b.day as Date).getTime();
 
-/** A read client over seeded recoveries, exits, accounts and daily principals. */
+/** A read client over seeded payments, exits, accounts and daily principals. */
 export function readClient(seed: {
-  recoveries?: Row[];
+  payments?: Row[];
   exits?: Row[];
   accounts?: Row[];
   dailyPrincipals?: Row[];
 }) {
   const accounts = seed.accounts ?? [];
   const dailyPrincipals = seed.dailyPrincipals ?? [];
-  const recoveries = seed.recoveries ?? [];
+  const payments = seed.payments ?? [];
   const exits = seed.exits ?? [];
   const page = <T>(rows: T[], args: { take?: number; skip?: number }) =>
     rows.slice(args.skip ?? 0, (args.skip ?? 0) + (args.take ?? rows.length));
   return {
-    recovery: {
+    payment: {
       findMany: async (args: { where: Row; take?: number; skip?: number }) =>
-        page(recoveries.filter((r) => matches(r, args.where)).sort(byDetectedDesc), args),
-      count: async (args: { where: Row }) => recoveries.filter((r) => matches(r, args.where)).length
+        page(payments.filter((p) => matches(p, args.where)).sort(byDateDesc), args),
+      count: async (args: { where: Row }) => payments.filter((p) => matches(p, args.where)).length
     },
     accountExit: {
       findMany: async (args: { where: Row; take?: number; skip?: number }) =>
@@ -88,21 +87,18 @@ export function readClient(seed: {
 
 let seq = 0;
 
-/** A Recovery row as Prisma returns it, with the relations the read functions include. */
-export function recovery(fields: Row = {}): Row {
-  const id = `rec-${++seq}`;
+/** A Payment row as Prisma returns it, with the relations the read functions include. */
+export function payment(fields: Row = {}): Row {
+  const id = `pay-${++seq}`;
   return {
     id,
     portfolioId: "p1",
     portfolioAccountId: `acc-${id}`,
     portfolio: { workspaceRef: "ws" },
     portfolioAccount: { externalId: `C-${id}`, fullName: "Ana Pérez" },
-    exitId: null,
-    kind: "CAUGHT_UP",
-    installments: 1,
+    paymentId: `PG-${id}`,
+    date: new Date("2026-10-15T00:00:00Z"),
     amount: 1000,
-    detectedAt: new Date("2026-10-15T15:00:00Z"),
-    previousSyncAt: new Date("2026-10-08T15:00:00Z"),
     hasGestion: true,
     lastTouchAgentType: "VOICE_AI",
     lastTouchOutcome: "PAYMENT_PROMISE",

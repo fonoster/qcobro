@@ -128,7 +128,7 @@ export interface PortfolioClient {
   $transaction<T>(fn: (tx: PortfolioClient) => Promise<T>): Promise<T>;
 }
 
-/** The transaction the sync runs in: portfolios, recoveries, payments, daily principal. */
+/** The transaction the sync runs in: portfolios, exits, payments, daily principal. */
 export type SyncAccountsTx = Omit<PortfolioClient, "$transaction"> &
   RecoveryTx &
   PaymentTx & {

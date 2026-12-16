@@ -22,7 +22,7 @@ const exit = (id: string, fields: Record<string, unknown> = {}) => ({
 });
 
 describe("portfolios.listExits", () => {
-  it("returns only open exits with the requested reason, with amountIfRecovered", async () => {
+  it("returns only open exits with the requested reason, with the account's stored values", async () => {
     const client = readClient({
       exits: [
         exit("e1"),
@@ -45,7 +45,6 @@ describe("portfolios.listExits", () => {
         exitedAt: new Date("2026-11-12T12:00:00Z"),
         missedInstallments: 3,
         termsAmount: 2500,
-        amountIfRecovered: 7500,
         classifiedAt: null
       }
     ]);

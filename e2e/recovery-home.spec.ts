@@ -49,21 +49,68 @@ function row(externalId: string, fullName: string, missedInstallments: number, t
   };
 }
 
+interface AccountRow {
+  id: string;
+  externalId: string;
+}
+
+/** Calls a tRPC query with the console's own session, and returns its data. */
+async function query<T>(page: Page, path: string, input: unknown): Promise<T> {
+  const encoded = encodeURIComponent(JSON.stringify({ 0: input }));
+  const res = await page.request.get(`/trpc/${path}?batch=1&input=${encoded}`, {
+    headers: await authHeaders(page)
+  });
+  expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
+  const data = (await res.json())[0].result.data;
+  return (data.json ?? data) as T;
+}
+
+/** The id of one active account of the portfolio. */
+async function accountId(page: Page, portfolioId: string, externalId: string): Promise<string> {
+  const { items } = await query<{ items: AccountRow[] }>(page, "portfolios.listAccounts", {
+    portfolioId,
+    limit: 50,
+    offset: 0
+  });
+  return items.find((a) => a.externalId === externalId)!.id;
+}
+
+/** Records a Voz IA gestión made now on an account. */
+async function logGestion(page: Page, portfolioAccountId: string, outcome = {}): Promise<void> {
+  const res = await page.request.post(`${API}/api/contact-logs`, {
+    data: {
+      portfolioAccountId,
+      agentType: "VOICE_AI",
+      contactedAt: new Date().toISOString(),
+      delivery: "DELIVERED",
+      path: "ENGAGED",
+      channelData: { to: "+525500000099", providerRef: `call-${portfolioAccountId}` },
+      ...outcome
+    }
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+}
+
+/** Today's date in the workspace's timezone, as the console computes it. */
+async function today(page: Page): Promise<string> {
+  const { timezone } = await query<{ timezone: string }>(page, "workspaceSettings.get", undefined);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
+}
+
 /**
- * Recuperado on Inicio and Carteras reads the recoveries the sync detects, for a period in the
- * workspace's timezone. Seeds two syncs through the API: the first loads the accounts, the
- * second reports them as CAUGHT_UP exits. A gestión between the two syncs makes a recovery count
- * as "con gestión". Assumes the dev stack is running (see playwright.config.ts).
+ * Recuperado on Inicio and Carteras adds up the payments the sync receives, by their date. A
+ * gestión in the 7 days before a payment makes it count as "con gestión". Assumes the dev stack
+ * is running (see playwright.config.ts).
  */
 test.describe("Recuperado by period", () => {
-  test("shows the empty state, then this month's recoveries with and without gestión", async ({
+  test("shows the empty state, then this month's payments with and without gestión", async ({
     page
   }) => {
     const stamp = Date.now();
     const portfolioName = `Cartera ${stamp}`;
     await signUpAndEnter(page, newOwner("recuperado"), `WS ${stamp}`);
 
-    // --- Empty: no recoveries in the period ----------------------------------
+    // --- Empty: no payments in the period ------------------------------------
     const card = page.getByRole("group", { name: "Recuperado" });
     const filter = page.getByRole("radiogroup", { name: "Período" });
     await expect(filter.getByRole("radio", { name: "Este mes" })).toHaveAttribute(
@@ -73,71 +120,50 @@ test.describe("Recuperado by period", () => {
     // The per-card period selects are gone: the page filter drives the KPIs.
     await expect(card.getByRole("combobox")).toHaveCount(0);
     await expect(card.getByText("—", { exact: true })).toBeVisible();
-    await expect(card.getByText("Sin pagos detectados en el período")).toBeVisible();
+    await expect(card.getByText("Sin pagos en el período")).toBeVisible();
     await expect(card.getByText("acumulado")).toHaveCount(0);
 
-    // --- Seed: load two accounts, a gestión on one, then both exit CAUGHT_UP ------
+    // --- Seed: two accounts, a gestión on one, then a payment of each -----------
     const portfolioId = await createPortfolio(page, portfolioName, `cli-${stamp}`);
     await mutate(page, "portfolios.syncAccounts", {
       portfolioId,
       mode: "UPDATE_EXISTING",
       rows: [row("REC-1", "Ana Gestión", 3, 2000), row("REC-2", "Luis Sin Gestión", 2, 1500)]
     });
-    const accounts = (
-      await (
-        await page.request.get(
-          `/trpc/portfolios.listAccounts?batch=1&input=${encodeURIComponent(
-            JSON.stringify({ 0: { portfolioId, limit: 50, offset: 0 } })
-          )}`,
-          { headers: await authHeaders(page) }
-        )
-      ).json()
-    )[0].result.data;
-    const items = (accounts.json ?? accounts).items as { id: string; externalId: string }[];
-    const withGestion = items.find((a) => a.externalId === "REC-1")!.id;
-
-    const log = await page.request.post(`${API}/api/contact-logs`, {
-      data: {
-        portfolioAccountId: withGestion,
-        agentType: "VOICE_AI",
-        contactedAt: new Date().toISOString(),
-        delivery: "DELIVERED",
-        path: "ENGAGED",
-        channelData: { to: "+525500000099", providerRef: `call-${stamp}` }
-      }
-    });
-    expect(log.ok(), await log.text()).toBeTruthy();
-
-    await mutate(page, "portfolios.syncAccounts", {
-      portfolioId,
-      mode: "UPDATE_EXISTING",
-      rows: [],
-      exits: [
-        { externalId: "REC-1", reason: "CAUGHT_UP", missedInstallments: 3, termsAmount: 2000 },
-        { externalId: "REC-2", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 1500 }
-      ]
-    });
+    await logGestion(page, await accountId(page, portfolioId, "REC-1"));
+    const date = await today(page);
+    const pay = (payments: unknown[]) =>
+      mutate(page, "portfolios.syncAccounts", {
+        portfolioId,
+        mode: "UPDATE_EXISTING",
+        rows: [],
+        payments
+      });
+    await pay([
+      { paymentId: "PG-1", externalId: "REC-1", date, amount: 6000 },
+      { paymentId: "PG-2", externalId: "REC-2", date, amount: 3000 }
+    ]);
 
     // --- Inicio: this month's figure, and the line for payments without gestión
     await page.getByRole("link", { name: "Panel" }).click();
     await expect(card.getByText(/6,000/)).toBeVisible();
-    await expect(card.getByText("1 cuentas con gestión")).toBeVisible();
-    await expect(card.getByText(/Pagos sin gestión reciente: .*3,000 · 1 cuentas/)).toBeVisible();
+    await expect(card.getByText("1 pago con gestión", { exact: true })).toBeVisible();
+    await expect(card.getByText(/^Sin gestión reciente: .*3,000 · 1 pago$/)).toBeVisible();
 
     const progress = page.getByRole("region", { name: "Progreso por cartera" });
     await expect(progress.getByText("este mes", { exact: true })).toBeVisible();
     await expect(progress.getByText(/% · .*6,000/)).toBeVisible();
 
-    // --- Hoy and 7 d: today's recoveries are in both windows -----------------
+    // --- Hoy and 7 d: today's payments are in both windows -------------------
     for (const option of ["Hoy", "7 d"]) {
       await filter.getByRole("radio", { name: option }).click();
       await expect(card.getByText(/6,000/)).toBeVisible();
-      await expect(card.getByText("1 cuentas con gestión")).toBeVisible();
+      await expect(card.getByText("1 pago con gestión", { exact: true })).toBeVisible();
       await expect(progress.getByText(/% · .*6,000/)).toBeVisible();
     }
     await expect(page.getByRole("group", { name: "Contacto · 7 d" })).toBeVisible();
 
-    // --- Personalizado, last month: nothing was recovered then ---------------
+    // --- Personalizado, last month: nothing was paid then --------------------
     // Days 1–20 of last month: always before today, whatever the workspace's timezone.
     const now = new Date();
     const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
@@ -146,8 +172,8 @@ test.describe("Recuperado by period", () => {
     await page.getByLabel("Desde").fill(`${ym}-01`);
     await page.getByLabel("Hasta").fill(`${ym}-20`);
     await expect(card.getByText("—", { exact: true })).toBeVisible();
-    await expect(card.getByText("Sin pagos detectados en el período")).toBeVisible();
-    await expect(card.getByText(/Pagos sin gestión reciente/)).toHaveCount(0);
+    await expect(card.getByText("Sin pagos en el período")).toBeVisible();
+    await expect(card.getByText(/Sin gestión reciente/)).toHaveCount(0);
     await expect(progress.getByText(/^1 .* – 20 /)).toBeVisible();
     await expect(progress.getByText(/% · .*6,000/)).toHaveCount(0);
 
@@ -155,32 +181,136 @@ test.describe("Recuperado by period", () => {
     await page.getByRole("link", { name: "Carteras" }).click();
     await expect(page.getByRole("columnheader", { name: "Recuperado · mes" })).toBeVisible();
     await expect(page.getByRole("row", { name: new RegExp(portfolioName) })).toContainText("6,000");
+
+    // --- Two payments of the same account count as two -----------------------
+    await pay([{ paymentId: "PG-3", externalId: "REC-1", date, amount: 500 }]);
+    await page.getByRole("link", { name: "Panel" }).click();
+    await page.reload();
+    await expect(card.getByText(/6,500/)).toBeVisible();
+    await expect(card.getByText("2 pagos con gestión", { exact: true })).toBeVisible();
   });
 
-  test("shows RD$ 0 with gestión when every recovery came without gestión", async ({ page }) => {
+  test("shows RD$ 0 with gestión when every payment came without gestión", async ({ page }) => {
     const stamp = Date.now();
     await signUpAndEnter(page, newOwner("recuperado-sin"), `WS ${stamp}`);
     const portfolioId = await createPortfolio(page, `Cartera ${stamp}`, `cli-${stamp}`);
-
+    const date = await today(page);
     await mutate(page, "portfolios.syncAccounts", {
       portfolioId,
       mode: "UPDATE_EXISTING",
-      rows: [row("REC-3", "Rosa Sin Gestión", 2, 1250)]
-    });
-    await mutate(page, "portfolios.syncAccounts", {
-      portfolioId,
-      mode: "UPDATE_EXISTING",
-      rows: [],
-      exits: [
-        { externalId: "REC-3", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 1250 }
+      rows: [row("REC-3", "Rosa Sin Gestión", 2, 1250)],
+      payments: [
+        { paymentId: "PG-1", externalId: "REC-3", date, amount: 1250 },
+        { paymentId: "PG-2", externalId: "REC-3", date, amount: 1250 }
       ]
     });
 
     await page.getByRole("link", { name: "Panel" }).click();
     const card = page.getByRole("group", { name: "Recuperado" });
     await expect(card.getByText(/^\D*0$/)).toBeVisible();
-    await expect(card.getByText("0 cuentas con gestión")).toBeVisible();
-    await expect(card.getByText(/Pagos sin gestión reciente: .*2,500 · 1 cuentas/)).toBeVisible();
+    await expect(card.getByText("0 pagos con gestión", { exact: true })).toBeVisible();
+    await expect(card.getByText(/^Sin gestión reciente: .*2,500 · 2 pagos$/)).toBeVisible();
+  });
+
+  test("Recuperado adds only payments", async ({ page }) => {
+    const stamp = Date.now();
+    await signUpAndEnter(page, newOwner("solo-pagos"), `WS ${stamp}`);
+    const portfolioId = await createPortfolio(page, `Cartera ${stamp}`, `cli-${stamp}`);
+    const sync = (input: object) =>
+      mutate(page, "portfolios.syncAccounts", {
+        portfolioId,
+        mode: "UPDATE_EXISTING",
+        rows: [],
+        ...input
+      });
+    await sync({ rows: [row("SP-1", "Ana Baja", 3, 2000), row("SP-2", "Luis Sale", 2, 1500)] });
+    await logGestion(page, await accountId(page, portfolioId, "SP-1"));
+    await logGestion(page, await accountId(page, portfolioId, "SP-2"));
+
+    // --- A lower balance, fewer installments, a last payment and an exit add no money ---
+    const date = await today(page);
+    await sync({
+      rows: [
+        { ...row("SP-1", "Ana Baja", 1, 2000), lastPaymentDate: date, lastPaymentAmount: 4000 }
+      ],
+      exits: [{ externalId: "SP-2", reason: "PAID_OFF", missedInstallments: 2, termsAmount: 1500 }]
+    });
+    await page.getByRole("link", { name: "Panel" }).click();
+    const card = page.getByRole("group", { name: "Recuperado" });
+    await expect(card.getByText("Sin pagos en el período")).toBeVisible();
+    await expect(card.getByText("—", { exact: true })).toBeVisible();
+
+    // --- The payment does ---------------------------------------------------------------
+    await sync({ payments: [{ paymentId: "PG-1", externalId: "SP-1", date, amount: 1700 }] });
+    await page.reload();
+    await expect(card.getByText(/1,700/)).toBeVisible();
+    await expect(card.getByText("1 pago con gestión", { exact: true })).toBeVisible();
+  });
+
+  test("removing a paid account records its payment", async ({ page }) => {
+    const stamp = Date.now();
+    await signUpAndEnter(page, newOwner("quitar"), `WS ${stamp}`);
+    const portfolioId = await createPortfolio(page, `Cartera ${stamp}`, `cli-${stamp}`);
+    await mutate(page, "portfolios.syncAccounts", {
+      portfolioId,
+      mode: "UPDATE_EXISTING",
+      rows: [row("QT-1", "Ana Paga", 3, 4200), row("QT-2", "Luis Castigado", 3, 4200)]
+    });
+    const promisedDate = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    await logGestion(page, await accountId(page, portfolioId, "QT-1"), {
+      outcome: "PAYMENT_PROMISE",
+      intentMetadata: { promisedAmount: 12600, promisedDate }
+    });
+    const date = await today(page);
+    await page.reload();
+
+    const remove = async (name: string, reason: RegExp) => {
+      await page.locator("tr", { hasText: name }).getByRole("button", { name: "Acciones" }).click();
+      await page.getByRole("button", { name: "Quitar de la cartera" }).click();
+      const dialog = page.getByRole("dialog", { name: `¿Quitar a ${name}?` });
+      await dialog.getByRole("radio", { name: reason }).check();
+      const [request] = await Promise.all([
+        page.waitForRequest((r) => r.url().includes("portfolios.syncAccounts")),
+        dialog.getByRole("button", { name: "Quitar cuenta" }).click()
+      ]);
+      await expect(dialog).toBeHidden();
+      return request.postDataJSON()["0"];
+    };
+
+    expect(await remove("Ana Paga", /^Al día/)).toEqual({
+      portfolioId,
+      mode: "UPDATE_EXISTING",
+      rows: [],
+      exits: [{ externalId: "QT-1", reason: "CAUGHT_UP" }],
+      payments: [{ paymentId: `console-${date}`, externalId: "QT-1", date, amount: 12600 }]
+    });
+    expect(await remove("Luis Castigado", /^Castigada/)).toEqual({
+      portfolioId,
+      mode: "UPDATE_EXISTING",
+      rows: [],
+      exits: [{ externalId: "QT-2", reason: "WRITTEN_OFF" }]
+    });
+    await expect(page.getByText("0 cuentas activas")).toBeVisible();
+
+    const stored = await query<{ items: object[]; total: number }>(page, "recovery.list", {
+      from: date,
+      to: date,
+      portfolioId
+    });
+    expect(stored.total).toBe(1);
+    expect(stored.items[0]).toMatchObject({
+      paymentId: `console-${date}`,
+      externalId: "QT-1",
+      date,
+      amount: 12600
+    });
+
+    await page.getByRole("link", { name: "Panel" }).click();
+    const card = page.getByRole("group", { name: "Recuperado" });
+    await expect(card.getByText(/12,600/)).toBeVisible();
+    await expect(card.getByText("1 pago con gestión", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Promesas de pago" }).click();
+    await expect(page.getByRole("row", { name: /Ana Paga/ }).getByText("Cumplida")).toBeVisible();
   });
 });
 
@@ -212,15 +342,8 @@ test.describe("payments in the sync", () => {
     return (result as { payments: SyncPayments }).payments;
   }
 
-  async function recovered(page: Page, portfolioId: string): Promise<unknown> {
-    const input = { from: "2026-10-01", to: "2026-10-31", portfolioId };
-    const res = await page.request.get(
-      `/trpc/recovery.summary?batch=1&input=${encodeURIComponent(JSON.stringify({ 0: input }))}`,
-      { headers: await authHeaders(page) }
-    );
-    expect(res.ok(), await res.text()).toBeTruthy();
-    return (await res.json())[0].result.data;
-  }
+  const recovered = (page: Page, portfolioId: string) =>
+    query(page, "recovery.summary", { from: "2026-10-01", to: "2026-10-31", portfolioId });
 
   test("a resent payment is stored once", async ({ page }) => {
     const stamp = Date.now();
@@ -232,10 +355,10 @@ test.describe("payments in the sync", () => {
     const atOnce = await Promise.all([1, 2, 3].map(() => pay(page, portfolioId, 1500)));
     expect(atOnce.map((p) => p.created).sort()).toEqual([0, 0, 1]);
     expect(await pay(page, portfolioId, 1500)).toMatchObject({ created: 0, unchanged: 1 });
-    // Nothing reads the stored payments yet.
-    expect(await recovered(page, portfolioId)).toEqual(before);
+    expect(await recovered(page, portfolioId)).toMatchObject({ withoutGestion: 1500 });
 
     expect(await pay(page, portfolioId, 0)).toMatchObject({ removed: 1 });
+    expect(await recovered(page, portfolioId)).toEqual(before);
     expect(await pay(page, portfolioId, 0)).toMatchObject({ removed: 0, unchanged: 1 });
   });
 

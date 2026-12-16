@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { EXIT_REASONS, type ExitEntryInput, type ExitReasonInput } from "@qcobro/common";
+import {
+  EXIT_REASONS,
+  localDateString,
+  type ExitEntryInput,
+  type ExitReasonInput,
+  type PaymentEntryInput
+} from "@qcobro/common";
 import { useI18n } from "../../lib/i18n.js";
 import { ChoiceCardGroup } from "../ui/choice-cards.js";
 import { Dialog } from "../ui/dialog.js";
@@ -15,13 +21,14 @@ export interface RemovableAccount {
 
 /**
  * Takes one account out of its portfolio with a reason. Al día and Saldada also record a payment
- * of installments × amount, prefilled from the account.
+ * of installments × amount dated today, prefilled from the account.
  */
 export function RemoveAccountDialog({
   account,
   portfolioName,
   money,
   currency,
+  timeZone,
   isPending,
   error,
   onClose,
@@ -32,11 +39,13 @@ export function RemoveAccountDialog({
   /** The workspace's money formatter (`useMoney`) and its symbol (`useCurrencySymbol`). */
   money: (value: number) => string;
   currency: string;
+  /** The workspace's timezone, for the payment's date. Nothing paid can be confirmed without it. */
+  timeZone: string | undefined;
   isPending?: boolean;
   /** The failed removal's message, already translated. */
   error?: string | null;
   onClose: () => void;
-  onRemove: (exit: ExitEntryInput) => void;
+  onRemove: (removal: { exit: ExitEntryInput; payment?: PaymentEntryInput }) => void;
 }) {
   const { t } = useI18n();
   const [reason, setReason] = useState<ExitReasonInput | null>(null);
@@ -54,15 +63,21 @@ export function RemoveAccountDialog({
   function remove() {
     if (!reason || isPending) return;
     setSubmitted(true);
-    if (!paid) return onRemove({ externalId: account.externalId, reason });
-    if (!installmentsOk || !amountOk) return;
-    onRemove({ externalId: account.externalId, reason, missedInstallments, termsAmount });
+    const { externalId } = account;
+    const exit = { externalId, reason };
+    if (!paid) return onRemove({ exit });
+    if (!installmentsOk || !amountOk || !timeZone) return;
+    const date = localDateString(new Date(), timeZone);
+    onRemove({
+      exit,
+      payment: {
+        paymentId: `console-${date}`,
+        externalId,
+        date,
+        amount: missedInstallments * termsAmount
+      }
+    });
   }
-
-  const reasonTitle = (r: ExitReasonInput) =>
-    r === "CAUGHT_UP" || r === "PAID_OFF"
-      ? t(`portfolios.recovery.list.kind.${r}`)
-      : t(`portfolios.remove.reason.${r}`);
 
   return (
     <Dialog
@@ -74,7 +89,7 @@ export function RemoveAccountDialog({
       }
       confirmLabel={isPending ? t("portfolios.remove.removing") : t("portfolios.remove.confirm")}
       confirmVariant="destructive"
-      confirmDisabled={!reason || isPending}
+      confirmDisabled={!reason || isPending || (paid && !timeZone)}
       onSubmit={remove}
       error={error}
     >
@@ -85,7 +100,7 @@ export function RemoveAccountDialog({
         onChange={setReason}
         options={EXIT_REASONS.map((r) => ({
           value: r,
-          title: reasonTitle(r),
+          title: t(`portfolios.remove.reason.${r}`),
           description: t(`portfolios.remove.reason.${r}.description`)
         }))}
       />

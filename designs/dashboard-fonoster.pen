@@ -6090,7 +6090,7 @@
           "content": "/workspaces/:workspaceId"
         },
         "ui:z4SKuT": {
-          "content": "Default. Recuperado counts only recoveries with a gestión in the window."
+          "content": "Default. Recuperado counts only payments with a gestión in the 7 days before."
         }
       }
     },
@@ -6425,9 +6425,9 @@
                         {
                           "type": "text",
                           "id": "pn000p",
-                          "name": "13 cuentas con gestión",
+                          "name": "13 pagos con gestión",
                           "fill": "$ui:--muted-foreground",
-                          "content": "13 cuentas con gestión",
+                          "content": "13 pagos con gestión",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 12,
                           "fontWeight": "normal"
@@ -8857,9 +8857,9 @@
                         {
                           "type": "text",
                           "id": "pn006y",
-                          "name": "13 cuentas con gestión",
+                          "name": "13 pagos con gestión",
                           "fill": "$ui:--muted-foreground",
-                          "content": "13 cuentas con gestión",
+                          "content": "13 pagos con gestión",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 12,
                           "fontWeight": "normal"
@@ -44036,7 +44036,7 @@
           "content": "/carteras/:carteraId"
         },
         "ui:z4SKuT": {
-          "content": "Empty → file ready (missing column warning) → error → done."
+          "content": "Empty → file ready → error → done."
         }
       }
     },
@@ -46643,7 +46643,7 @@
     {
       "type": "frame",
       "id": "ca00wh",
-      "name": "Cartera / Import CSV / Ready with warning",
+      "name": "Cartera / Import CSV / Ready",
       "x": 1540,
       "y": 8420,
       "theme": {
@@ -48961,21 +48961,6 @@
                           }
                         }
                       ]
-                    },
-                    {
-                      "type": "ref",
-                      "id": "ca00vm",
-                      "ref": "ui:vbyqV",
-                      "name": "Alert Falta la columna missed_installments",
-                      "width": "fill_container",
-                      "descendants": {
-                        "ui:TPf8O": {
-                          "content": "Falta la columna missed_installments"
-                        },
-                        "ui:X4L5E": {
-                          "content": "No se detectarán pagos parciales en este archivo."
-                        }
-                      }
                     },
                     {
                       "type": "frame",
@@ -54260,36 +54245,6 @@
                       "width": "fill_container",
                       "gap": 12,
                       "children": [
-                        {
-                          "type": "frame",
-                          "id": "ca018q",
-                          "name": "KV Pagos detectados",
-                          "width": "fill_container",
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "ca018p",
-                              "name": "Pagos detectados",
-                              "fill": "$ui:--muted-foreground",
-                              "content": "Pagos detectados",
-                              "fontFamily": "$ui:--font-secondary",
-                              "fontSize": 13,
-                              "fontWeight": "normal"
-                            },
-                            {
-                              "type": "text",
-                              "id": "ca018n",
-                              "name": "RD$9,600 · 4 cuentas",
-                              "fill": "$ui:--foreground",
-                              "content": "RD$9,600 · 4 cuentas",
-                              "fontFamily": "$ui:--font-primary",
-                              "fontSize": 13,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
                         {
                           "type": "frame",
                           "id": "ca018t",

@@ -1,6 +1,8 @@
 import { describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createSyncAccounts } from "./syncAccounts.js";
+import { readClient } from "../recovery/fakeDb.js";
+import { createRecoverySummary } from "../recovery/summary.js";
 import { ValidationError } from "@qcobro/common";
 import type { SyncAccountsClient, SyncResult } from "@qcobro/common";
 
@@ -113,12 +115,14 @@ async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** An in-memory stand-in for the Prisma transaction, honouring every `where` it receives. */
+/**
+ * An in-memory stand-in for the Prisma transaction, honouring every `where` it receives. It has
+ * no `recovery` table: a sync that writes an estimate fails.
+ */
 function makeDb(seed: Seed = {}) {
   const db = {
     accounts: (seed.accounts ?? []).map((a) => ({ ...a })),
     exits: (seed.exits ?? []).map((e) => ({ ...e })),
-    recoveries: [] as Row[],
     logs: (seed.logs ?? []).map((l) => ({ ...l })),
     promises: (seed.promises ?? []).map((p) => ({ ...p })),
     payments: (seed.payments ?? []).map((p) => ({ ...p })),
@@ -214,17 +218,17 @@ function makeDb(seed: Seed = {}) {
         return { count: hit.length };
       }
     },
-    recovery: {
-      createMany: async (args: { data: Row[] }) => {
-        db.recoveries.push(...args.data);
-        return { count: args.data.length };
-      }
-    },
     accountContactLog: {
       findMany: async (args: { where: Row }) => db.logs.filter((l) => matches(l, args.where))
     },
     payment: {
-      findMany: async (args: { where: Row }) => db.payments.filter((p) => matches(p, args.where)),
+      findMany: async (args: { where: Row }) =>
+        db.payments
+          .filter((p) => matches(p, args.where))
+          .map((p) => ({
+            portfolioAccount: db.accounts.find((a) => a.id === p.portfolioAccountId),
+            ...p
+          })),
       createMany: async (args: { data: Row[] }) => {
         db.paymentWrites++;
         db.payments.push(...args.data.map((p) => ({ id: `pay-${++seq}`, ...p })));
@@ -449,74 +453,32 @@ describe("syncAccounts", () => {
     });
   });
 
-  describe("partial recoveries", () => {
+  describe("installments", () => {
     for (const mode of ["UPDATE_EXISTING", "REPLACE"] as const) {
-      it(`records PARTIAL when missedInstallments drops in ${mode}`, async () => {
+      it(`${mode}: fewer missedInstallments only updates the account`, async () => {
         const t = makeDb({ accounts: [account("A", { missedInstallments: 3, termsAmount: 100 })] });
-        const result = await sync(t, { mode, rows: [row("A", { missedInstallments: 1 })] });
-        assert.equal(t.db.recoveries.length, 1);
-        assert.equal(t.db.recoveries[0]!.kind, "PARTIAL");
-        assert.equal(t.db.recoveries[0]!.installments, 2);
-        assert.equal(t.db.recoveries[0]!.amount, 200);
-        assert.equal(t.db.recoveries[0]!.exitId, null);
-        assert.equal(result.recoveries.partial, 1);
-        assert.equal(result.recoveries.amount, 200);
+        const result = await sync(t, {
+          mode,
+          rows: [row("A", { missedInstallments: 1, termsAmount: 150, lastPaymentAmount: 200 })]
+        });
+        assert.equal(t.db.accounts[0]!.missedInstallments, 1);
+        assert.equal(t.db.accounts[0]!.termsAmount, 150);
+        assert.equal(t.db.payments.length, 0);
+        assert.equal("recoveries" in result, false);
       });
     }
 
-    it("records nothing on an increase, then measures the next drop from the higher value", async () => {
-      const t = makeDb({ accounts: [account("A", { missedInstallments: 1 })] });
-      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 3 })] });
-      assert.equal(t.db.recoveries.length, 0);
-      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 2 })] });
-      assert.equal(t.db.recoveries.length, 1);
-      assert.equal(t.db.recoveries[0]!.installments, 1);
-    });
-
-    it("uses the stored termsAmount and stores the new one for next time", async () => {
-      const t = makeDb({ accounts: [account("A", { missedInstallments: 3, termsAmount: 100 })] });
-      await sync(t, {
-        mode: "UPDATE_EXISTING",
-        rows: [row("A", { missedInstallments: 1, termsAmount: 150 })]
-      });
-      assert.equal(t.db.recoveries[0]!.amount, 200);
-      assert.equal(t.db.accounts[0]!.missedInstallments, 1);
-      assert.equal(t.db.accounts[0]!.termsAmount, 150);
-    });
-
-    it("records the full count when a row drops to 0", async () => {
-      const t = makeDb({ accounts: [account("A", { missedInstallments: 3 })] });
-      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 0 })] });
-      assert.equal(t.db.recoveries[0]!.installments, 3);
-    });
-
-    it("keeps the stored values and records nothing when a row omits missedInstallments", async () => {
+    it("keeps the stored values when a row omits them", async () => {
       const t = makeDb({ accounts: [account("A", { missedInstallments: 3, termsAmount: 100 })] });
       const rest: Row = row("A");
       delete rest.missedInstallments;
       delete rest.termsAmount;
       await sync(t, { mode: "UPDATE_EXISTING", rows: [rest] });
-      assert.equal(t.db.recoveries.length, 0);
       assert.equal(t.db.accounts[0]!.missedInstallments, 3);
       assert.equal(t.db.accounts[0]!.termsAmount, 100);
     });
 
-    it("never compares in APPEND_ONLY", async () => {
-      const t = makeDb({ accounts: [account("A", { missedInstallments: 3 })] });
-      await sync(t, { mode: "APPEND_ONLY", rows: [row("A", { missedInstallments: 1 })] });
-      assert.equal(t.db.recoveries.length, 0);
-    });
-
-    it("uses the backfilled lastSyncedAt on the first sync after deploy", async () => {
-      const backfilled = new Date(Date.now() - 14 * DAY);
-      const t = makeDb({
-        accounts: [account("A", { missedInstallments: 3, lastSyncedAt: backfilled })]
-      });
-      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 1 })] });
-      assert.equal((t.db.recoveries[0]!.previousSyncAt as Date).getTime(), backfilled.getTime());
-    });
-
-    it("starts a new episode, with no PARTIAL, when an exited account comes back", async () => {
+    it("starts a new episode when an exited account comes back", async () => {
       const exitedAt = new Date(Date.now() - 10 * DAY);
       const t = makeDb({
         accounts: [account("A", { missedInstallments: 3, archivedAt: exitedAt })],
@@ -531,74 +493,85 @@ describe("syncAccounts", () => {
         ]
       });
       await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 1 })] });
-      assert.equal(t.db.recoveries.length, 0);
       assert.equal(t.db.accounts[0]!.archivedAt, null);
       assert.ok(t.db.exits[0]!.reenteredAt instanceof Date);
     });
   });
 
   describe("exits", () => {
-    it("records a CAUGHT_UP recovery from the exit's own values and marks PENDING promises MET", async () => {
+    for (const reason of ["CAUGHT_UP", "PAID_OFF"] as const) {
+      for (const [how, numbers] of [
+        ["from externalId and reason alone", {}],
+        ["ignoring the two numbers", { missedInstallments: 4, termsAmount: 150 }]
+      ] as const) {
+        it(`archives a ${reason} exit ${how}, with no money, and meets its promises`, async () => {
+          const t = makeDb({
+            accounts: [account("A", { missedInstallments: 3, termsAmount: 100 }), account("B")],
+            promises: [promise("A"), promise("B")]
+          });
+          const result = await sync(t, {
+            mode: "UPDATE_EXISTING",
+            rows: [],
+            exits: [{ externalId: "A", reason, ...numbers }]
+          });
+          assert.equal(t.db.exits[0]!.reason, reason);
+          assert.equal(t.db.exits[0]!.missedInstallments, 3);
+          assert.equal(t.db.exits[0]!.termsAmount, 100);
+          assert.equal(t.db.promises[0]!.status, "MET");
+          assert.equal(t.db.promises[1]!.status, "PENDING");
+          assert.ok(t.db.accounts[0]!.archivedAt instanceof Date);
+          assert.equal(result.archived, 1);
+          assert.equal(result.exitsByReason[reason], 1);
+          assert.equal(t.db.payments.length, 0);
+        });
+      }
+    }
+
+    it("collects two payments of one installment in their own months, the last with the exit", async () => {
       const t = makeDb({
-        accounts: [account("A", { missedInstallments: 3, termsAmount: 100 }), account("B")],
-        promises: [promise("A"), promise("B")]
+        accounts: [account("A", { missedInstallments: 1, termsAmount: 5000 })],
+        promises: [promise("A")]
       });
-      const result = await sync(t, {
-        mode: "UPDATE_EXISTING",
-        rows: [],
-        exits: [{ externalId: "A", reason: "CAUGHT_UP", missedInstallments: 4, termsAmount: 150 }]
+      const paid = (paymentId: string, date: string, amount: number) => ({
+        paymentId,
+        externalId: "A",
+        date,
+        amount
       });
-      const rec = t.db.recoveries[0]!;
-      assert.equal(rec.kind, "CAUGHT_UP");
-      assert.equal(rec.installments, 4);
-      assert.equal(rec.amount, 600);
-      assert.equal(rec.exitId, t.db.exits[0]!.id);
-      assert.equal(t.db.exits[0]!.missedInstallments, 4);
-      assert.equal(t.db.promises[0]!.status, "MET");
-      assert.equal(t.db.promises[1]!.status, "PENDING");
-      assert.ok(t.db.accounts[0]!.archivedAt instanceof Date);
-      assert.equal(result.archived, 1);
-      assert.equal(result.exitsByReason.CAUGHT_UP, 1);
-      assert.deepEqual(result.recoveries, { partial: 0, caughtUp: 1, paidOff: 0, amount: 600 });
-    });
-
-    it("records PAID_OFF the same way", async () => {
-      const t = makeDb({ accounts: [account("A")] });
-      await sync(t, {
-        mode: "UPDATE_EXISTING",
-        rows: [],
-        exits: [{ externalId: "A", reason: "PAID_OFF", missedInstallments: 4, termsAmount: 150 }]
-      });
-      assert.equal(t.db.recoveries[0]!.kind, "PAID_OFF");
-      assert.equal(t.db.recoveries[0]!.amount, 600);
-    });
-
-    it("counts a partial and a later cure separately, with no double counting", async () => {
-      const t = makeDb({ accounts: [account("A", { missedInstallments: 3, termsAmount: 100 })] });
-      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 1 })] });
-      await sync(t, {
-        mode: "UPDATE_EXISTING",
-        rows: [],
-        exits: [{ externalId: "A", reason: "CAUGHT_UP", missedInstallments: 1, termsAmount: 100 }]
-      });
-      assert.deepEqual(
-        t.db.recoveries.map((r) => [r.kind, r.installments, r.amount]),
-        [
-          ["PARTIAL", 2, 200],
-          ["CAUGHT_UP", 1, 100]
-        ]
+      await at("2026-10-10T15:00:00Z", () =>
+        sync(t, {
+          mode: "UPDATE_EXISTING",
+          rows: [],
+          payments: [paid("PG-1", "2026-10-10", 2000)]
+        })
       );
+      await at("2026-11-05T15:00:00Z", () =>
+        sync(t, {
+          mode: "UPDATE_EXISTING",
+          rows: [],
+          payments: [paid("PG-2", "2026-11-05", 3000)],
+          exits: [{ externalId: "A", reason: "PAID_OFF" }]
+        })
+      );
+      const collected = async (from: string, to: string) => {
+        const payments = t.db.payments.map((p) => ({ ...p, portfolio: { workspaceRef: "ws" } }));
+        const client = readClient({ payments });
+        return (await createRecoverySummary(client as never, "ws")({ from, to })).withoutGestion;
+      };
+      assert.equal(await collected("2026-10-01", "2026-10-31"), 2000);
+      assert.equal(await collected("2026-11-01", "2026-11-30"), 3000);
+      assert.ok(t.db.accounts[0]!.archivedAt instanceof Date);
+      assert.equal(t.db.promises[0]!.status, "MET");
     });
 
     for (const reason of ["WRITTEN_OFF", "OTHER"] as const) {
-      it(`archives a ${reason} exit, records no recovery and expires promises with the exit id`, async () => {
+      it(`archives a ${reason} exit and expires promises with the exit id`, async () => {
         const t = makeDb({ accounts: [account("A")], promises: [promise("A")] });
         const result = await sync(t, {
           mode: "UPDATE_EXISTING",
           rows: [],
           exits: [{ externalId: "A", reason }]
         });
-        assert.equal(t.db.recoveries.length, 0);
         assert.equal(t.db.exits[0]!.reason, reason);
         assert.equal(t.db.exits[0]!.missedInstallments, 3);
         assert.equal(t.db.promises[0]!.status, "EXPIRED");
@@ -606,6 +579,22 @@ describe("syncAccounts", () => {
         assert.equal(result.exitsByReason[reason], 1);
       });
     }
+
+    it("stores an empty context on an exit, which a rollback needs to classify it", async () => {
+      const contactedAt = new Date(Date.now() - DAY);
+      const t = makeDb({
+        accounts: [account("A")],
+        logs: [{ id: "l1", portfolioAccountId: "acc-A", campaignId: null, contactedAt }]
+      });
+      await sync(t, { mode: "REPLACE", rows: [] });
+      assert.deepEqual(t.db.exits[0]!.context, {
+        hasGestion: false,
+        touches: 0,
+        activeCampaigns: [],
+        lastTouch: null,
+        daysSinceLastTouch: null
+      });
+    });
 
     it("leaves UNKNOWN exits for accounts missing from a REPLACE and expires their promises", async () => {
       const t = makeDb({ accounts: [account("A"), account("B")], promises: [promise("B")] });
@@ -616,7 +605,6 @@ describe("syncAccounts", () => {
       assert.equal(t.db.exits.length, 1);
       assert.equal(t.db.exits[0]!.reason, "UNKNOWN");
       assert.equal(t.db.exits[0]!.portfolioAccountId, "acc-B");
-      assert.equal(t.db.recoveries.length, 0);
       assert.equal(t.db.promises[0]!.status, "EXPIRED");
       assert.equal(t.db.promises[0]!.expiredByExitId, t.db.exits[0]!.id);
       assert.equal(result.exitsByReason.UNKNOWN, 1);
@@ -632,7 +620,7 @@ describe("syncAccounts", () => {
         await sync(t, {
           mode,
           rows: [row("A")],
-          exits: [{ externalId: "C", reason: "CAUGHT_UP", missedInstallments: 1, termsAmount: 100 }]
+          exits: [{ externalId: "C", reason: "CAUGHT_UP" }]
         });
         assert.deepEqual(
           t.db.exits.map((e) => [e.portfolioAccountId, e.reason]),
@@ -659,14 +647,13 @@ describe("syncAccounts", () => {
       const result = await sync(t, {
         mode: "UPDATE_EXISTING",
         rows: [],
-        exits: [{ externalId: "B", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 100 }]
+        exits: [{ externalId: "B", reason: "CAUGHT_UP" }]
       });
       assert.equal(t.db.exits.length, 0);
-      assert.equal(t.db.recoveries.length, 0);
       assert.equal(result.exitsByReason.skipped, 1);
     });
 
-    it("classifies an UNKNOWN exit that a later sync lists, on the exit's date", async () => {
+    it("classifies an UNKNOWN exit that a later sync lists, keeping what it stored", async () => {
       const exitedAt = new Date(Date.now() - 20 * DAY);
       const context = {
         hasGestion: true,
@@ -707,22 +694,17 @@ describe("syncAccounts", () => {
       const result = await sync(t, {
         mode: "UPDATE_EXISTING",
         rows: [],
-        exits: [{ externalId: "A", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 100 }]
+        exits: [{ externalId: "A", reason: "CAUGHT_UP" }]
       });
-      const rec = t.db.recoveries[0]!;
-      assert.equal((rec.detectedAt as Date).getTime(), exitedAt.getTime());
-      assert.equal(rec.amount, 200);
-      assert.equal(rec.exitId, "ex-1");
-      assert.deepEqual(rec.context, context);
-      assert.deepEqual(rec.campaignIds, ["c1"]);
       assert.equal(t.db.exits[0]!.reason, "CAUGHT_UP");
-      assert.equal(t.db.exits[0]!.missedInstallments, 2);
+      assert.equal(t.db.exits[0]!.missedInstallments, 3);
+      assert.equal(t.db.exits[0]!.termsAmount, 100);
+      assert.deepEqual(t.db.exits[0]!.context, context);
       assert.ok(t.db.exits[0]!.classifiedAt instanceof Date);
       assert.equal(t.db.promises[0]!.status, "MET");
       assert.equal(t.db.promises[1]!.status, "EXPIRED");
       assert.equal(result.exitsByReason.classified, 1);
       assert.equal(result.exitsByReason.CAUGHT_UP, 0);
-      assert.equal(result.recoveries.caughtUp, 1);
     });
 
     it("is a no-op, counted as skipped, when the same exit is sent again", async () => {
@@ -730,12 +712,11 @@ describe("syncAccounts", () => {
       const input = {
         mode: "UPDATE_EXISTING",
         rows: [],
-        exits: [{ externalId: "A", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 100 }]
+        exits: [{ externalId: "A", reason: "CAUGHT_UP" }]
       };
       await sync(t, input);
       const second = await sync(t, input);
       assert.equal(t.db.exits.length, 1);
-      assert.equal(t.db.recoveries.length, 1);
       assert.equal(second.exitsByReason.skipped, 1);
     });
 
@@ -756,7 +737,6 @@ describe("syncAccounts", () => {
           return true;
         }
       );
-      assert.equal(t.db.recoveries.length, 0);
       assert.equal(t.db.accounts[0]!.missedInstallments, 3);
     });
 
@@ -771,74 +751,6 @@ describe("syncAccounts", () => {
         ValidationError
       );
       assert.equal(t.db.portfolioUpdate, null);
-    });
-  });
-
-  describe("snapshot", () => {
-    const at = (daysAgo: number) => new Date(Date.now() - daysAgo * DAY);
-    const log = (id: string, daysAgo: number, campaignId: string | null, agentType = "SMS") => ({
-      id,
-      portfolioAccountId: "acc-A",
-      campaignId,
-      campaign: campaignId ? { name: `Campaign ${campaignId}` } : null,
-      agentType,
-      delivery: "DELIVERED",
-      path: null,
-      outcome: "PAYMENT_PROMISE",
-      contactedAt: at(daysAgo)
-    });
-
-    it("counts only the gestiones between the previous sync and this one", async () => {
-      const lastSyncedAt = at(7);
-      const t = makeDb({
-        accounts: [account("A", { missedInstallments: 3, lastSyncedAt })],
-        logs: [
-          log("before", 9, "c1"),
-          log("in-1", 5, "c1"),
-          log("in-2", 2, "c2", "VOICE_AI"),
-          log("in-3", 3, "c1"),
-          log("no-campaign", 4, null)
-        ]
-      });
-      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 2 })] });
-      const rec = t.db.recoveries[0]!;
-      const ctx = rec.context as Record<string, unknown>;
-      assert.equal(ctx.touches, 4);
-      assert.equal(ctx.hasGestion, true);
-      assert.equal((ctx.lastTouch as Record<string, unknown>).contactLogId, "in-2");
-      assert.deepEqual(ctx.activeCampaigns, [
-        { id: "c1", name: "Campaign c1" },
-        { id: "c2", name: "Campaign c2" }
-      ]);
-      assert.equal(ctx.daysSinceLastTouch, 2);
-      assert.equal(rec.hasGestion, true);
-      assert.equal(rec.lastTouchAgentType, "VOICE_AI");
-      assert.equal(rec.lastTouchOutcome, "PAYMENT_PROMISE");
-      assert.equal(rec.daysSinceLastTouch, 2);
-      assert.deepEqual(rec.campaignIds, ["c1", "c2"]);
-      assert.equal((rec.previousSyncAt as Date).getTime(), lastSyncedAt.getTime());
-    });
-
-    it("stores the snapshot on an exit, from the account's previous sync", async () => {
-      const lastSyncedAt = at(7);
-      const t = makeDb({
-        accounts: [account("A", { lastSyncedAt })],
-        logs: [log("in-1", 3, "c1")]
-      });
-      await sync(t, { mode: "REPLACE", rows: [] });
-      const ctx = t.db.exits[0]!.context as Record<string, unknown>;
-      assert.equal(ctx.touches, 1);
-      assert.equal((t.db.exits[0]!.previousSyncAt as Date).getTime(), lastSyncedAt.getTime());
-    });
-
-    it("records no gestión when there were none", async () => {
-      const t = makeDb({ accounts: [account("A", { missedInstallments: 3 })] });
-      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A", { missedInstallments: 2 })] });
-      const ctx = t.db.recoveries[0]!.context as Record<string, unknown>;
-      assert.equal(ctx.hasGestion, false);
-      assert.equal(ctx.lastTouch, null);
-      assert.equal(ctx.daysSinceLastTouch, null);
-      assert.equal(t.db.recoveries[0]!.hasGestion, false);
     });
   });
 
@@ -1065,7 +977,6 @@ describe("syncAccounts", () => {
       assert.equal(result.archived, 0);
       assert.equal("lastSyncedAt" in t.db.portfolioUpdate!, false);
       assert.deepEqual({ accounts: t.db.accounts, promises: t.db.promises }, before);
-      assert.equal(t.db.recoveries.length, 0);
     });
 
     it("rejects a date after today in the workspace's timezone, writing nothing", async () => {

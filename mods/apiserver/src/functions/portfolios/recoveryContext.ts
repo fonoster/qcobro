@@ -1,4 +1,4 @@
-import type { ContactLogTouch, RecoveryContext, RecoveryCreate } from "@qcobro/common";
+import type { ContactLogTouch, PaymentCreate, RecoveryContext } from "@qcobro/common";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -16,21 +16,21 @@ export const CONTACT_LOG_TOUCH_SELECT = {
 } as const;
 
 /**
- * What was happening with one account between two syncs: its gestiones with `contactedAt` in
- * `(previousSyncAt, detectedAt]`. `logs` may hold other accounts' or out-of-range gestiones;
+ * What was happening with one account in a range: its gestiones with `contactedAt` in
+ * `(from, to]`. `logs` may hold other accounts' or out-of-range gestiones;
  * they are filtered out here.
  */
 export function buildRecoveryContext(
   logs: ContactLogTouch[],
   portfolioAccountId: string,
-  previousSyncAt: Date,
-  detectedAt: Date
+  from: Date,
+  to: Date
 ): RecoveryContext {
   const touches = logs.filter(
     (l) =>
       l.portfolioAccountId === portfolioAccountId &&
-      l.contactedAt.getTime() > previousSyncAt.getTime() &&
-      l.contactedAt.getTime() <= detectedAt.getTime()
+      l.contactedAt.getTime() > from.getTime() &&
+      l.contactedAt.getTime() <= to.getTime()
   );
   const ordered = [...touches].sort((a, b) => a.contactedAt.getTime() - b.contactedAt.getTime());
   const campaigns = new Map<string, string>();
@@ -55,16 +55,16 @@ export function buildRecoveryContext(
         }
       : null,
     daysSinceLastTouch: last
-      ? Math.floor((detectedAt.getTime() - last.contactedAt.getTime()) / DAY_MS)
+      ? Math.floor((to.getTime() - last.contactedAt.getTime()) / DAY_MS)
       : null
   };
 }
 
-/** The Recovery columns copied from its context, so reports can filter and group on them. */
+/** The Payment columns copied from its context, so reports can filter and group on them. */
 export function contextColumns(
   context: RecoveryContext
 ): Pick<
-  RecoveryCreate,
+  PaymentCreate,
   "hasGestion" | "lastTouchAgentType" | "lastTouchOutcome" | "daysSinceLastTouch" | "campaignIds"
 > {
   return {

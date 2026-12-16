@@ -149,8 +149,8 @@ deploys over SSH to the DigitalOcean droplet with Docker Compose.
 ### database-engineer
 
 - `intentStatus` is a Prisma enum.
-- Recuperado comes from `Recovery` rows the sync records (installments × termsAmount), read
-  through `recovery.summary`.
+- Recuperado comes from `Payment` rows, by calendar date, read through `recovery.summary`. The
+  `Recovery` table keeps old estimates; nothing reads or writes it.
 
 ## Decisions
 
@@ -165,5 +165,7 @@ deploys over SSH to the DigitalOcean droplet with Docker Compose.
 - 2026-08-21: Contact rate is account-level within a window (7 days by default); attempt-level
   was rejected (#110).
 - 2026-08-31: Camino has no "Entregado" stage; for VOICE_PRERECORDED, ENGAGED is labeled "Recibido".
+- 2026-12-16: `payments` is the only source of collected money; balances, installments, last
+  payments and exits never add any (#279).
 - A person/contact identity (normalized phone and email) is deferred, out of campaigns-engine v1
   (`docs/design-notes/contact-identity.md`).

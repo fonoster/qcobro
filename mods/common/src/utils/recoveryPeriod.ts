@@ -1,8 +1,7 @@
 import { localDateString } from "./time.js";
 
-/** The periods Recuperado can be read for. "Este mes" is the default. */
-export const RECOVERY_PERIODS = ["thisMonth", "lastMonth", "thisYear"] as const;
-export type RecoveryPeriod = (typeof RECOVERY_PERIODS)[number];
+/** The periods Recuperado can be read for. */
+export type RecoveryPeriod = "thisMonth" | "lastMonth" | "thisYear";
 
 /**
  * A period as the `from`/`to` dates `recovery.summary` takes (`YYYY-MM-DD`, both inclusive),

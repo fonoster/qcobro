@@ -15,6 +15,7 @@ const meta: Meta<typeof RemoveAccountDialog> = {
     portfolioName: "Fintech S.A.",
     money: (value) => `RD$${value.toLocaleString("en-US")}`,
     currency: "RD$",
+    timeZone: "America/Santo_Domingo",
     onClose: () => {},
     onRemove: () => {}
   }

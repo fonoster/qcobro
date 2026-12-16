@@ -103,15 +103,19 @@ describe("syncAccountsInputSchema", () => {
     });
   }
 
-  it("accepts a CAUGHT_UP exit with missedInstallments and termsAmount", () => {
-    const result = syncAccountsInputSchema.safeParse({
-      portfolioId: "p1",
-      mode: "UPDATE_EXISTING",
-      rows: [],
-      exits: [{ externalId: "C9", reason: "CAUGHT_UP", missedInstallments: 3, termsAmount: 1500 }]
-    });
-    assert.equal(result.success, true);
-  });
+  for (const reason of ["CAUGHT_UP", "PAID_OFF"] as const) {
+    for (const numbers of [{}, { missedInstallments: 0, termsAmount: "1500" }]) {
+      it(`keeps only externalId and reason of a ${reason} exit with ${JSON.stringify(numbers)}`, () => {
+        const result = syncAccountsInputSchema.safeParse({
+          portfolioId: "p1",
+          mode: "UPDATE_EXISTING",
+          rows: [],
+          exits: [{ externalId: "C9", reason, ...numbers }]
+        });
+        assert.deepEqual(result.data?.exits, [{ externalId: "C9", reason }]);
+      });
+    }
+  }
 
   function issuesFor(exits: unknown[], rows: unknown[] = []) {
     const result = syncAccountsInputSchema.safeParse({
@@ -122,28 +126,6 @@ describe("syncAccountsInputSchema", () => {
     });
     assert.equal(result.success, false);
     return result.error!.issues.map((i) => ({ path: i.path.join("."), message: i.message }));
-  }
-
-  for (const reason of ["CAUGHT_UP", "PAID_OFF"] as const) {
-    it(`requires missedInstallments and termsAmount on a ${reason} exit`, () => {
-      assert.deepEqual(issuesFor([{ externalId: "C9", reason }]), [
-        {
-          path: "exits.0.missedInstallments",
-          message: "required when reason is CAUGHT_UP or PAID_OFF"
-        },
-        { path: "exits.0.termsAmount", message: "required when reason is CAUGHT_UP or PAID_OFF" }
-      ]);
-    });
-
-    it(`rejects zero values on a ${reason} exit`, () => {
-      assert.deepEqual(
-        issuesFor([{ externalId: "C9", reason, missedInstallments: 0, termsAmount: 0 }]),
-        [
-          { path: "exits.0.missedInstallments", message: "must be greater than 0" },
-          { path: "exits.0.termsAmount", message: "must be greater than 0" }
-        ]
-      );
-    });
   }
 
   it("rejects an unknown reason, including UNKNOWN", () => {

@@ -2,12 +2,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createRecoveryBreakdown } from "./breakdown.js";
 import { createRecoverySummary } from "./summary.js";
-import { readClient, recovery } from "./fakeDb.js";
+import { payment, readClient } from "./fakeDb.js";
 
 const OCT = { from: "2026-10-01", to: "2026-10-31" };
 
 const withCampaigns = (amount: number, campaigns: { id: string; name: string }[], fields = {}) =>
-  recovery({
+  payment({
     amount,
     campaignIds: campaigns.map((c) => c.id),
     context: {
@@ -24,9 +24,9 @@ describe("recovery.breakdown", () => {
   const mora = { id: "c1", name: "Mora 8-30 · Voz IA" };
   const sms = { id: "c2", name: "Recordatorio SMS" };
 
-  it("credits a recovery in full to every campaign that touched it, and is not additive", async () => {
+  it("credits a payment in full to every campaign that touched it, and is not additive", async () => {
     const client = readClient({
-      recoveries: [withCampaigns(3000, [mora, sms]), withCampaigns(1000, [mora])]
+      payments: [withCampaigns(3000, [mora, sms]), withCampaigns(1000, [mora])]
     });
     const result = await createRecoveryBreakdown(client as never, "ws")({ ...OCT, by: "CAMPAIGN" });
     assert.deepEqual(result, {
@@ -40,9 +40,9 @@ describe("recovery.breakdown", () => {
 
   it("makes CHANNEL, OUTCOME and DAYS_SINCE_TOUCH each add up to summary.recovered", async () => {
     const client = readClient({
-      recoveries: [
-        recovery({ amount: 3000, lastTouchAgentType: "VOICE_AI", daysSinceLastTouch: 0 }),
-        recovery({
+      payments: [
+        payment({ amount: 3000, lastTouchAgentType: "VOICE_AI", daysSinceLastTouch: 0 }),
+        payment({
           amount: 1500,
           lastTouchAgentType: "SMS",
           lastTouchOutcome: null,
@@ -62,8 +62,8 @@ describe("recovery.breakdown", () => {
             }
           }
         }),
-        recovery({ amount: 500, lastTouchAgentType: "VOICE_AI", daysSinceLastTouch: 9 }),
-        recovery({ amount: 800, hasGestion: false, lastTouchAgentType: null })
+        payment({ amount: 500, lastTouchAgentType: "VOICE_AI", daysSinceLastTouch: 6 }),
+        payment({ amount: 800, hasGestion: false, lastTouchAgentType: null })
       ]
     });
     const { recovered } = await createRecoverySummary(client as never, "ws")(OCT);
@@ -88,16 +88,16 @@ describe("recovery.breakdown", () => {
     );
   });
 
-  it("buckets days since the last touch at 1/2, 3/4 and 7/8", async () => {
-    const days = [1, 2, 3, 4, 7, 8];
+  it("buckets days since the last touch at 1/2 and 3/4", async () => {
+    const days = [1, 2, 3, 4, 6];
     const client = readClient({
-      recoveries: days.map((d) => recovery({ amount: d, daysSinceLastTouch: d }))
+      payments: days.map((d) => payment({ amount: d, daysSinceLastTouch: d }))
     });
     const result = await createRecoveryBreakdown(
       client as never,
       "ws"
     )({ ...OCT, by: "DAYS_SINCE_TOUCH" });
     const byKey = Object.fromEntries(result.rows.map((r) => [r.key, r.count]));
-    assert.deepEqual(byKey, { "0-1": 1, "2-3": 2, "4-7": 2, "8+": 1 });
+    assert.deepEqual(byKey, { "0-1": 1, "2-3": 2, "4-7": 2 });
   });
 });

@@ -13,9 +13,9 @@ function makePrisma() {
         args.where.id === "p-own" && args.where.workspaceRef === "ak_ws" ? { id: "p-own" } : null
     },
     workspaceSettings: { findUnique: async () => settings, upsert: async () => settings },
-    recovery: {
+    payment: {
       findMany: async (args: { where: { portfolio: { workspaceRef: string } } }) => {
-        touched.push(`recovery:${args.where.portfolio.workspaceRef}`);
+        touched.push(`payment:${args.where.portfolio.workspaceRef}`);
         return [];
       },
       count: async () => 0
@@ -53,7 +53,7 @@ describe("recovery router", () => {
     const caller = appRouter.createCaller(ctx(prisma));
     const result = await caller.recovery.summary(OCT);
     assert.equal(result.currency, "DOP");
-    assert.deepEqual(touched, ["recovery:ak_ws"]);
+    assert.deepEqual(touched, ["payment:ak_ws"]);
   });
 
   it("rejects a reversed period as BAD_REQUEST", async () => {

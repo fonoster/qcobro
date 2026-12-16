@@ -176,12 +176,7 @@ test.describe("portfolio account details", () => {
       confirm.click()
     ]);
     const result = (await response.json())[0].result.data;
-    expect((result.json ?? result).recoveries).toEqual({
-      partial: 0,
-      caughtUp: 1,
-      paidOff: 0,
-      amount: 12600
-    });
+    expect((result.json ?? result).payments).toMatchObject({ created: 1, amount: 12600 });
     await expect(dialog).toBeHidden();
     await expect(page.getByText("59 cuentas activas")).toBeVisible();
     await expect(page.getByText("1 seleccionados")).toBeHidden();

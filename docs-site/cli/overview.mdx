@@ -90,8 +90,7 @@ acepta [`client.portfolios.syncAccounts`](/sdk/sync-accounts)) y aplica uno de l
 fusión: `APPEND_ONLY`, `UPDATE_EXISTING` o `REPLACE`.
 
 Con `--exits`, `portfolios:sync` informa además las cuentas que salieron de la cartera. El
-archivo es un arreglo JSON de `{ externalId, reason, missedInstallments, termsAmount }`; los dos
-últimos campos solo van en `CAUGHT_UP` y `PAID_OFF`.
+archivo es un arreglo JSON de `{ externalId, reason }`.
 
 ```bash
 # Sincroniza las filas e informa las salidas en el mismo lote.
@@ -123,9 +122,9 @@ En `APPEND_ONLY` y `UPDATE_EXISTING` puedes enviar `--exits`, `--payments` o amb
 
 ## Recuperación
 
-Lee cuánto se recuperó en un período, su desglose y las recuperaciones detectadas. Las fechas
-van en formato `YYYY-MM-DD`, ambas incluidas, en la zona horaria del workspace. Todos los
-comandos aceptan `--portfolio-id` para limitarse a una cartera.
+Lee cuánto se recuperó en un período, su desglose y los pagos que lo componen. Las fechas
+van en formato `YYYY-MM-DD`, ambas incluidas. Todos los comandos aceptan `--portfolio-id` para
+limitarse a una cartera.
 
 ```bash
 # Importe recuperado, con y sin gestión, y las salidas por clasificar.
@@ -134,14 +133,15 @@ qcobro recovery:summary --from 2026-10-01 --to 2026-10-31
 # Desglose por CAMPAIGN, CHANNEL, OUTCOME o DAYS_SINCE_TOUCH.
 qcobro recovery:breakdown --by CHANNEL --from 2026-10-01 --to 2026-10-31
 
-# Recuperaciones detectadas, filtradas por tipo y sin gestión.
-qcobro recovery:list --from 2026-10-01 --to 2026-10-31 --kind CAUGHT_UP --no-has-gestion
+# Pagos del período sin gestión.
+qcobro recovery:list --from 2026-10-01 --to 2026-10-31 --no-has-gestion
 ```
 
 `recovery:breakdown` termina con una fila `TOTAL`, salvo con `--by CAMPAIGN`: cada campaña
-activa en una cuenta recibe el importe completo de su recuperación, así que las filas no se
-suman y la CLI lo indica en lugar del total. `recovery:list` pagina con `--limit` (por defecto
-50, máximo 200) y `--offset`.
+activa en una cuenta recibe el importe completo del pago, así que las filas no se
+suman y la CLI lo indica en lugar del total. `recovery:list` muestra la fecha, el
+`paymentId`, la cuenta, el importe y el canal de la última gestión de cada pago, y pagina con `--limit`
+(por defecto 50, máximo 200) y `--offset`.
 
 Para las cuentas que salieron de una cartera, lista las salidas y da motivo a las que salieron
 sin él:
@@ -154,8 +154,14 @@ qcobro portfolios:list-exits --portfolio-id <id> --reason UNKNOWN
 qcobro portfolios:classify-exits --portfolio-id <id> --file clasificar.json
 ```
 
-El archivo de `portfolios:classify-exits` tiene el mismo formato que el de `--exits`. Consulta
-[Leer la recuperación](/sdk/recovery) para saber qué cuenta como una recuperación.
+El archivo de `portfolios:classify-exits` tiene el mismo formato que el de `--exits`. El comando
+termina con las salidas clasificadas y las promesas cumplidas:
+
+```
+Classified 3; 2 promises met.
+```
+
+Consulta [Leer la recuperación](/sdk/recovery) para saber qué cuenta como una recuperación.
 
 ## Agentes
 

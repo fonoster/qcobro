@@ -222,8 +222,8 @@ model PortfolioAccount {
   suppressUntil      DateTime?
   intentStatus       IntentStatus?
   totalAttempts      Int                    @default(0)
-  // The last sync that wrote this account from its rows: the start of the next recovery
-  // snapshot range. Null for accounts never written by a sync since recovery tracking began.
+  // The last sync that wrote this account from its rows; an exit copies it as previousSyncAt.
+  // Null for accounts never written by a sync since recovery tracking began.
   lastSyncedAt       DateTime?
   // Contact fields corrected by hand, each with the value the client's file had when it was first
   // corrected: {"phone": "+18095550199", "email": null}. The sync keeps a correction until the
@@ -557,10 +557,10 @@ model AccountExit {
   reason             ExitReason
   exitedAt           DateTime
   previousSyncAt     DateTime
-  // Sent values for CAUGHT_UP/PAID_OFF; otherwise the account's values before archiving.
+  // The account's values before archiving.
   missedInstallments Int
   termsAmount        Float
-  // RecoveryContext, computed once at exit and never recomputed.
+  // Unread. New exits store the empty RecoveryContext, which releases before payments need.
   context            Json
   classifiedAt       DateTime?
   reenteredAt        DateTime?
@@ -574,8 +574,8 @@ model AccountExit {
   @@map("account_exits")
 }
 
-// Overdue installments an account caught up on, detected from a sync (PARTIAL) or from a
-// CAUGHT_UP/PAID_OFF exit. The context snapshot is stored once and never recomputed.
+// No longer read or written: collected money comes only from Payment. These are the estimates
+// releases before payments made from syncs and exits.
 model Recovery {
   id                 String           @id @default(uuid())
   portfolioId        String

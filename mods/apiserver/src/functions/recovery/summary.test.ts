@@ -1,19 +1,19 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createRecoverySummary } from "./summary.js";
-import { readClient, recovery } from "./fakeDb.js";
+import { payment, readClient } from "./fakeDb.js";
 
 const OCT = { from: "2026-10-01", to: "2026-10-31" };
 
 describe("recovery.summary", () => {
-  it("splits recoveries in the period by gestión and ignores those outside it", async () => {
+  it("splits payments in the period by gestión and ignores those outside it", async () => {
     const client = readClient({
-      recoveries: [
-        recovery({ amount: 3000 }),
-        recovery({ amount: 1500 }),
-        recovery({ amount: 800, hasGestion: false }),
-        recovery({ amount: 9999, detectedAt: new Date("2026-09-20T12:00:00Z") }),
-        recovery({ amount: 9999, portfolio: { workspaceRef: "other-ws" } })
+      payments: [
+        payment({ amount: 3000 }),
+        payment({ amount: 1500 }),
+        payment({ amount: 800, hasGestion: false }),
+        payment({ amount: 9999, date: new Date("2026-09-20T00:00:00Z") }),
+        payment({ amount: 9999, portfolio: { workspaceRef: "other-ws" } })
       ],
       exits: [
         {
@@ -66,26 +66,30 @@ describe("recovery.summary", () => {
     });
   });
 
-  it("puts 23:30 on Oct 31 in Santo Domingo inside October, not November", async () => {
-    // 2026-10-31T23:30 America/Santo_Domingo (UTC-4) is 2026-11-01T03:30Z.
-    const client = readClient({
-      recoveries: [recovery({ amount: 700, detectedAt: new Date("2026-11-01T03:30:00Z") })]
-    });
-    const october = await createRecoverySummary(client as never, "ws")(OCT);
-    const november = await createRecoverySummary(
-      client as never,
-      "ws"
-    )({
-      from: "2026-11-01",
-      to: "2026-11-30"
-    });
-    assert.equal(october.recovered, 700);
-    assert.equal(november.recovered, 0);
+  it("counts October 31 in October and November 1 in November", async () => {
+    const payments = [
+      payment({ amount: 1000, date: new Date("2026-10-31T00:00:00Z") }),
+      payment({ amount: 500, date: new Date("2026-11-01T00:00:00Z") })
+    ];
+    const summary = createRecoverySummary(readClient({ payments }) as never, "ws");
+    assert.equal((await summary(OCT)).recovered, 1000);
+    assert.equal((await summary({ from: "2026-11-01", to: "2026-11-30" })).recovered, 500);
+  });
+
+  it("ignores the estimates stored in Recovery", async () => {
+    const estimate = payment({ amount: 9999, detectedAt: new Date("2026-10-15T15:00:00Z") });
+    const client = {
+      ...readClient({ payments: [payment({ amount: 100 })] }),
+      recovery: { findMany: async () => [estimate], count: async () => 1 }
+    };
+    const result = await createRecoverySummary(client as never, "ws")(OCT);
+    assert.equal(result.recovered, 100);
+    assert.equal(result.count, 1);
   });
 
   it("filters by portfolio", async () => {
     const client = readClient({
-      recoveries: [recovery({ amount: 100 }), recovery({ amount: 200, portfolioId: "p2" })]
+      payments: [payment({ amount: 100 }), payment({ amount: 200, portfolioId: "p2" })]
     });
     const result = await createRecoverySummary(
       client as never,

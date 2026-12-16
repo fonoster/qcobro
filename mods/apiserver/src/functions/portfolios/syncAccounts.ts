@@ -7,10 +7,8 @@ import {
   withErrorHandlingAndValidation,
   type AccountExitRecord,
   type ContactCorrections,
-  type ContactLogTouch,
-  type ExitEntryInput,
   type ExitReason,
-  type RecoveryCreate,
+  type ExitReasonInput,
   type SyncAccountState,
   type SyncAccountsClient,
   type SyncAccountsInput,
@@ -20,11 +18,7 @@ import { businessError } from "../businessError.js";
 import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
 import { applyPayments, checkPaymentDates, lockPayments } from "./applyPayments.js";
 import { classifyOpenExit } from "./classifyOpenExit.js";
-import {
-  buildRecoveryContext,
-  CONTACT_LOG_TOUCH_SELECT,
-  contextColumns
-} from "./recoveryContext.js";
+import { buildRecoveryContext } from "./recoveryContext.js";
 
 // Large REPLACE syncs exit many accounts in one transaction; Prisma's 5 s default for
 // interactive transactions would roll the whole sync back.
@@ -53,14 +47,12 @@ function applyContactCorrections(
 type NewExit = Omit<AccountExitRecord, "classifiedAt" | "reenteredAt" | "context">;
 
 /**
- * Writes a batch of account rows into a portfolio and records what the batch says about
- * recovery: installments an account caught up on while staying overdue (PARTIAL), and accounts
- * that left with a reason (`exits`, any mode) or without one (missing from a REPLACE batch:
- * UNKNOWN). Every recovery and exit carries a snapshot of the account's gestiones since the
- * previous sync that wrote it. All of it happens in one transaction, with the portfolio row
- * locked, so a failed sync leaves nothing behind and overlapping syncs can't double count.
- * It also stores the payments the client received, and records the portfolio's outstanding
- * principal for the workspace-local day.
+ * Writes a batch of account rows into a portfolio, and the accounts that left with a reason
+ * (`exits`, any mode) or without one (missing from a REPLACE batch: UNKNOWN). It also stores the
+ * payments the client received, the only source of collected money, and records the portfolio's
+ * outstanding principal for the workspace-local day. All of it happens in one transaction, with
+ * the portfolio row locked, so a failed sync leaves nothing behind and overlapping syncs can't
+ * double count.
  */
 export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: string) {
   const validatePhone = createValidatePhoneE164();
@@ -140,14 +132,8 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           }
         }
 
-        // --- Rows: create or update, detect partial recoveries and re-entries.
+        // --- Rows: create or update, detect re-entries.
         const compares = mode === "UPDATE_EXISTING" || mode === "REPLACE";
-        const partials: {
-          account: SyncAccountState;
-          installments: number;
-          amount: number;
-          previousSyncAt: Date;
-        }[] = [];
         const reentered: string[] = [];
         let created = 0;
         let updated = 0;
@@ -194,19 +180,6 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
             if (account.archivedAt !== null) {
               const open = openExits.get(account.id);
               if (open) reentered.push(open.id);
-            } else if (
-              missedInstallments !== undefined &&
-              missedInstallments < account.missedInstallments
-            ) {
-              // The stored values are the ones the last sync that included the account wrote;
-              // the row's own termsAmount only applies from the next sync on.
-              const installments = account.missedInstallments - missedInstallments;
-              partials.push({
-                account,
-                installments,
-                amount: installments * account.termsAmount,
-                previousSyncAt: account.lastSyncedAt ?? account.createdAt
-              });
             }
             await tx.portfolioAccount.update({
               where: { portfolioId_externalId: { portfolioId, externalId } },
@@ -224,15 +197,10 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
 
         // --- Exits: new exits for active accounts, late reasons for open UNKNOWN exits.
         const newExits: NewExit[] = [];
-        const lateClassifications: { exit: AccountExitRecord; entry: ExitEntryInput }[] = [];
+        const lateClassifications: { exit: AccountExitRecord; reason: ExitReasonInput }[] = [];
         let skipped = 0;
 
-        const newExit = (
-          account: SyncAccountState,
-          reason: ExitReason,
-          entry: ExitEntryInput | null
-        ) => {
-          const recovers = reason === "CAUGHT_UP" || reason === "PAID_OFF";
+        const newExit = (account: SyncAccountState, reason: ExitReason) => {
           newExits.push({
             id: randomUUID(),
             portfolioId,
@@ -240,20 +208,20 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
             reason,
             exitedAt: now,
             previousSyncAt: account.lastSyncedAt ?? account.createdAt,
-            missedInstallments: recovers ? entry!.missedInstallments! : account.missedInstallments,
-            termsAmount: recovers ? entry!.termsAmount! : account.termsAmount
+            missedInstallments: account.missedInstallments,
+            termsAmount: account.termsAmount
           });
         };
 
         for (const entry of exits) {
           const account = byExternalId.get(entry.externalId)!;
           if (account.archivedAt === null) {
-            newExit(account, entry.reason, entry);
+            newExit(account, entry.reason);
             continue;
           }
           const open = openExits.get(account.id);
           if (open && open.reason === "UNKNOWN") {
-            lateClassifications.push({ exit: open, entry });
+            lateClassifications.push({ exit: open, reason: entry.reason });
           } else {
             skipped++;
           }
@@ -266,48 +234,12 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           ]);
           for (const account of existing) {
             if (account.archivedAt === null && !listed.has(account.externalId)) {
-              newExit(account, "UNKNOWN", null);
+              newExit(account, "UNKNOWN");
             }
           }
         }
 
-        // --- Snapshots: one query for every account that recovered or left.
-        const snapshotRanges = [
-          ...partials.map((p) => ({ accountId: p.account.id, from: p.previousSyncAt })),
-          ...newExits.map((e) => ({ accountId: e.portfolioAccountId, from: e.previousSyncAt }))
-        ];
-        let logs: ContactLogTouch[] = [];
-        if (snapshotRanges.length > 0) {
-          const earliest = new Date(Math.min(...snapshotRanges.map((r) => r.from.getTime())));
-          logs = await tx.accountContactLog.findMany({
-            where: {
-              portfolioAccountId: { in: [...new Set(snapshotRanges.map((r) => r.accountId))] },
-              contactedAt: { gt: earliest, lte: now }
-            },
-            select: CONTACT_LOG_TOUCH_SELECT
-          });
-        }
-
         // --- Writes.
-        const recoveries: RecoveryCreate[] = [];
-
-        for (const { account, installments, amount, previousSyncAt } of partials) {
-          const context = buildRecoveryContext(logs, account.id, previousSyncAt, now);
-          recoveries.push({
-            id: randomUUID(),
-            portfolioId,
-            portfolioAccountId: account.id,
-            exitId: null,
-            kind: "PARTIAL",
-            installments,
-            amount,
-            detectedAt: now,
-            previousSyncAt,
-            ...contextColumns(context),
-            context
-          });
-        }
-
         if (reentered.length > 0) {
           await tx.accountExit.updateMany({
             where: { id: { in: reentered } },
@@ -325,7 +257,7 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
             previousSyncAt: exit.previousSyncAt,
             missedInstallments: exit.missedInstallments,
             termsAmount: exit.termsAmount,
-            context: buildRecoveryContext(logs, exit.portfolioAccountId, exit.previousSyncAt, now)
+            context: buildRecoveryContext([], exit.portfolioAccountId, now, now)
           }));
           await tx.portfolioAccount.updateMany({
             where: { portfolioId, id: { in: exitRows.map((e) => e.portfolioAccountId) } },
@@ -333,51 +265,32 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           });
           await tx.accountExit.createMany({ data: exitRows });
 
-          const recovered = exitRows.filter(
-            (e) => e.reason === "CAUGHT_UP" || e.reason === "PAID_OFF"
-          );
-          for (const exit of recovered) {
-            recoveries.push({
-              id: randomUUID(),
-              portfolioId,
-              portfolioAccountId: exit.portfolioAccountId,
-              exitId: exit.id,
-              kind: exit.reason as "CAUGHT_UP" | "PAID_OFF",
-              installments: exit.missedInstallments,
-              amount: exit.missedInstallments * exit.termsAmount,
-              detectedAt: now,
-              previousSyncAt: exit.previousSyncAt,
-              ...contextColumns(exit.context),
-              context: exit.context
-            });
-          }
-          if (recovered.length > 0) {
+          const paid = exitRows.filter((e) => e.reason === "CAUGHT_UP" || e.reason === "PAID_OFF");
+          if (paid.length > 0) {
             await tx.paymentPromise.updateMany({
               where: {
-                portfolioAccountId: { in: recovered.map((e) => e.portfolioAccountId) },
+                portfolioAccountId: { in: paid.map((e) => e.portfolioAccountId) },
                 status: "PENDING"
               },
               data: { status: "MET" }
             });
           }
 
-          // Accounts that left without recovering: their PENDING promises expire, tagged with
+          // Accounts that left without paying: their PENDING promises expire, tagged with
           // the exit so a later CAUGHT_UP/PAID_OFF classification can turn exactly these MET.
-          const notRecovered = exitRows.filter(
+          const notPaid = exitRows.filter(
             (e) => e.reason !== "CAUGHT_UP" && e.reason !== "PAID_OFF"
           );
-          if (notRecovered.length > 0) {
+          if (notPaid.length > 0) {
             const withPending = await tx.paymentPromise.findMany({
               where: {
-                portfolioAccountId: { in: notRecovered.map((e) => e.portfolioAccountId) },
+                portfolioAccountId: { in: notPaid.map((e) => e.portfolioAccountId) },
                 status: "PENDING"
               },
               select: { portfolioAccountId: true }
             });
             const pendingAccounts = new Set(withPending.map((p) => p.portfolioAccountId));
-            for (const exit of notRecovered.filter((e) =>
-              pendingAccounts.has(e.portfolioAccountId)
-            )) {
+            for (const exit of notPaid.filter((e) => pendingAccounts.has(e.portfolioAccountId))) {
               await tx.paymentPromise.updateMany({
                 where: { portfolioAccountId: exit.portfolioAccountId, status: "PENDING" },
                 data: { status: "EXPIRED", expiredByExitId: exit.id }
@@ -386,20 +299,10 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           }
         }
 
-        if (recoveries.length > 0) {
-          await tx.recovery.createMany({ data: recoveries });
-        }
-
         let classified = 0;
-        const lateRecoveries: RecoveryCreate[] = [];
-        for (const { exit, entry } of lateClassifications) {
-          const outcome = await classifyOpenExit(tx, exit, entry, now);
-          if (outcome === false) {
-            skipped++;
-            continue;
-          }
-          classified++;
-          if (outcome.recovery) lateRecoveries.push(outcome.recovery);
+        for (const { exit, reason } of lateClassifications) {
+          if ((await classifyOpenExit(tx, exit, reason, now)) === false) skipped++;
+          else classified++;
         }
 
         const paymentsResult = await applyPayments(tx, {
@@ -441,7 +344,6 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           update: { assignedPrincipal }
         });
 
-        const allRecoveries = [...recoveries, ...lateRecoveries];
         const exitsByReason: SyncResult["exitsByReason"] = {
           CAUGHT_UP: 0,
           PAID_OFF: 0,
@@ -459,12 +361,6 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           archived: newExits.length,
           total,
           exitsByReason,
-          recoveries: {
-            partial: allRecoveries.filter((r) => r.kind === "PARTIAL").length,
-            caughtUp: allRecoveries.filter((r) => r.kind === "CAUGHT_UP").length,
-            paidOff: allRecoveries.filter((r) => r.kind === "PAID_OFF").length,
-            amount: allRecoveries.reduce((sum, r) => sum + r.amount, 0)
-          },
           payments: paymentsResult
         };
       },

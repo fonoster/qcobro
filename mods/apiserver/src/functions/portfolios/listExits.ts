@@ -44,7 +44,6 @@ export function createListExits(client: RecoveryReadClient, workspaceRef: string
       exitedAt: e.exitedAt,
       missedInstallments: e.missedInstallments,
       termsAmount: e.termsAmount,
-      amountIfRecovered: e.missedInstallments * e.termsAmount,
       classifiedAt: e.classifiedAt
     }));
     return { items, total };

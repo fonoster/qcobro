@@ -103,7 +103,8 @@ after its rows and exits in the same transaction. `date` is a calendar date in t
 timezone, stored without a timezone shift. A payment SHALL be identified by `externalId` and
 `paymentId` within its portfolio. Payments SHALL NOT change an account's balance, installments,
 promises or archived state, and a call with only payments SHALL archive nothing and leave the
-portfolio's `lastSyncedAt` unchanged. No recovered figure reads the stored payments.
+portfolio's `lastSyncedAt` unchanged. The stored payments SHALL be the only source of every recovered
+figure.
 
 The result SHALL carry `payments`: the `created`, `updated`, `removed` and `unchanged` counts, the
 `amount` of the created and updated ones, `unknownAccounts` and `inOtherPortfolio`.
@@ -304,13 +305,13 @@ are NOT editable directly by operators through the portfolio account edit flow.
 The apiserver SHALL let an operator correct one active account's `fullName`, `phone` or `email`,
 identified by portfolio and `externalId`. An omitted field SHALL stay unchanged and `null` SHALL
 clear `phone` or `email`. `phone` SHALL be validated and stored in E.164. A correction SHALL NOT
-change any other field, the account's `lastSyncedAt`, or its exits and recoveries.
+change any other field, the account's `lastSyncedAt`, or its exits and payments.
 
 #### Scenario: Phone is corrected
 
 - **WHEN** an operator corrects an account's phone to "+1 (809) 555-0123"
 - **THEN** `+18095550123` is stored
-- **AND** the other fields, `lastSyncedAt` and the recoveries are unchanged
+- **AND** the other fields, `lastSyncedAt` and the payments are unchanged
 
 #### Scenario: Unknown or archived account
 

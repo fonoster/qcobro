@@ -71,7 +71,7 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "portfolios_sync_accounts",
-    "Synchronizes a batch of account rows into a portfolio (APPEND_ONLY, UPDATE_EXISTING, or REPLACE mode). Pass exits to record accounts that left, with a reason; CAUGHT_UP and PAID_OFF exits also need missedInstallments and termsAmount. Pass payments to store the payments received (paymentId, externalId, date as YYYY-MM-DD, amount; 0 removes one).",
+    "Synchronizes a batch of account rows into a portfolio (APPEND_ONLY, UPDATE_EXISTING, or REPLACE mode). Pass exits to record accounts that left, with a reason. Pass payments to store the payments received (paymentId, externalId, date as YYYY-MM-DD, amount; 0 removes one): they are the only source of the amount recovered.",
     syncAccountsInputSchema.shape,
     createPortfoliosSyncAccounts(client)
   );
@@ -85,7 +85,7 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "portfolios_classify_exits",
-    "Assigns a reason to exits recorded as UNKNOWN. CAUGHT_UP or PAID_OFF require missedInstallments and termsAmount and record a recovery of their product.",
+    "Assigns a reason to exits recorded as UNKNOWN. CAUGHT_UP and PAID_OFF mark the payment promises that exit expired as met.",
     classifyExitsInputSchema.shape,
     createPortfoliosClassifyExits(client)
   );
@@ -106,7 +106,7 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "recovery_list",
-    "Lists the recoveries detected in a period.",
+    "Lists the payments dated in a period.",
     recoveryListInputSchema.shape,
     createRecoveryList(client)
   );

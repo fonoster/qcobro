@@ -85,7 +85,7 @@ function writeJson(name: string, value: unknown): string {
 }
 
 const exits = [
-  { externalId: "C-0877", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 1500 },
+  { externalId: "C-0877", reason: "CAUGHT_UP" },
   { externalId: "C-0878", reason: "WRITTEN_OFF" }
 ];
 
@@ -187,7 +187,7 @@ test("a sync with payments lists the ones it skipped", async () => {
   ]);
 });
 
-test("a --file-only sync that detects nothing prints only the Synced line", async () => {
+test("a --file-only sync without exits prints only the Synced line", async () => {
   // Arrange
   const rowsFile = writeJson("rows.json", [
     { externalId: "C-1042", fullName: "Ana Pérez", outstandingBalance: 7500 }

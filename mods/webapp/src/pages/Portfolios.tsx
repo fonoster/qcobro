@@ -80,7 +80,7 @@ export function Portfolios() {
   // Nothing to search or filter yet: the empty state stands alone, without the toolbar.
   const noPortfolios = data !== undefined && portfolios.length === 0 && !includeArchived;
 
-  // Recuperado · este mes: each portfolio's recoveries detected since the 1st, in the
+  // Recuperado · este mes: each portfolio's payments with a gestión since the 1st, in the
   // workspace's timezone.
   const timeZone = useWorkspaceTimezone();
   const thisMonth = timeZone ? recoveryPeriodRange("thisMonth", timeZone) : undefined;
@@ -93,7 +93,7 @@ export function Portfolios() {
 
   function invalidate() {
     utils.portfolios.list.invalidate();
-    // A sync can detect recoveries, so this month's column refetches with the list.
+    // Deleting a portfolio deletes its payments, so Recuperado refetches with the list.
     utils.recovery.summary.invalidate();
   }
 
