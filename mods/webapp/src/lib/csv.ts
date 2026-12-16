@@ -97,6 +97,10 @@ export function parseCsv(text: string): {
       bestTimeToCall: c("best_time_to_call") || undefined,
       customerSegment: c("customer_segment") || undefined,
       principalAmount: num(c("principal_amount")),
+      // Sent only when present: 0 would read as a loan with no principal left.
+      outstandingPrincipal: c("outstanding_principal")
+        ? num(c("outstanding_principal"))
+        : undefined,
       // Sent only when present: an omitted value keeps the stored one, while 0 would read as
       // every account catching up on all its installments.
       termsAmount: c("terms_amount") ? num(c("terms_amount")) : undefined,

@@ -175,9 +175,23 @@ model Portfolio {
   accounts                PortfolioAccount[]
   campaignLinks           CampaignPortfolio[]
   recoveries              Recovery[]
+  dailyPrincipals         PortfolioDailyPrincipal[]
 
   @@index([workspaceRef, archivedAt])
   @@map("portfolios")
+}
+
+// The principal assigned on a day. One row per portfolio and workspace-local day; the day's last
+// sync wins. Daily values can't be rebuilt from the accounts, which keep only the latest one.
+model PortfolioDailyPrincipal {
+  portfolioId       String
+  day               DateTime  @db.Date
+  // Null when any active account has no outstandingPrincipal. 0 when none are active.
+  assignedPrincipal Float?
+  portfolio         Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@id([portfolioId, day])
+  @@map("portfolio_daily_principals")
 }
 
 model PortfolioAccount {
@@ -191,6 +205,8 @@ model PortfolioAccount {
   bestTimeToCall     String?
   customerSegment    String?
   principalAmount    Float                  @default(0)
+  // Principal still owed, from the last sync that wrote the account. Null: not sent.
+  outstandingPrincipal Float?
   termsAmount        Float                  @default(0)
   termsFrequency     String?
   termsLength        Int                    @default(0)

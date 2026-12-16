@@ -34,7 +34,10 @@ function mockClient(onUpdate: (data: Record<string, unknown>) => void): Portfoli
     portfolioAccount: {
       findMany: async () => [],
       count: async () => 0,
-      aggregate: async () => ({ _sum: { outstandingBalance: null } }),
+      aggregate: async () => ({
+        _sum: { outstandingBalance: null, outstandingPrincipal: null },
+        _count: { outstandingPrincipal: 0 }
+      }),
       create: async () => ({ id: "a1" }) as never,
       update: async () => ({ id: "a1" }) as never,
       updateMany: async () => ({ count: 0 })

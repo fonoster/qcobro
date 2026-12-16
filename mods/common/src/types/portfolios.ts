@@ -1,4 +1,5 @@
 import type { RecoveryTx } from "./recovery.js";
+import type { WorkspaceSettingsClient } from "./workspaceSettings.js";
 import type {
   AccountRowInput,
   CreatePortfolioInput,
@@ -30,6 +31,8 @@ export interface PortfolioAccountRecord {
   bestTimeToCall: string | null;
   customerSegment: string | null;
   principalAmount: number;
+  /** Principal still owed, from the last sync that wrote the account; null when not sent. */
+  outstandingPrincipal: number | null;
   termsAmount: number;
   termsFrequency: string | null;
   termsLength: number;
@@ -93,8 +96,12 @@ export interface PortfolioClient {
 
     aggregate(args: {
       where: { portfolioId: string; archivedAt?: null };
-      _sum: { outstandingBalance: boolean };
-    }): Promise<{ _sum: { outstandingBalance: number | null } }>;
+      _sum: { outstandingBalance: true; outstandingPrincipal: true };
+      _count: { outstandingPrincipal: true };
+    }): Promise<{
+      _sum: { outstandingBalance: number | null; outstandingPrincipal: number | null };
+      _count: { outstandingPrincipal: number };
+    }>;
 
     create(args: {
       data: Omit<PortfolioAccountRecord, "id" | "archivedAt" | "createdAt" | "updatedAt"> & {
@@ -121,10 +128,19 @@ export interface PortfolioClient {
   $transaction<T>(fn: (tx: PortfolioClient) => Promise<T>): Promise<T>;
 }
 
-/** The transaction the sync runs in: the portfolio surface plus recovery tracking. */
-export type SyncAccountsTx = Omit<PortfolioClient, "$transaction"> & RecoveryTx;
+/** The transaction the sync runs in: portfolios, recovery tracking and the daily principal. */
+export type SyncAccountsTx = Omit<PortfolioClient, "$transaction"> &
+  RecoveryTx & {
+    portfolioDailyPrincipal: {
+      upsert(args: {
+        where: { portfolioId_day: { portfolioId: string; day: Date } };
+        create: { portfolioId: string; day: Date; assignedPrincipal: number | null };
+        update: { assignedPrincipal: number | null };
+      }): Promise<unknown>;
+    };
+  };
 
-export interface SyncAccountsClient {
+export interface SyncAccountsClient extends WorkspaceSettingsClient {
   $transaction<T>(
     fn: (tx: SyncAccountsTx) => Promise<T>,
     options?: { timeout?: number }

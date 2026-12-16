@@ -14,10 +14,11 @@ export function matches(row: Row, where: Row): boolean {
       const c = cond as Row;
       if ("in" in c) return (c.in as unknown[]).includes(value);
       if ("has" in c) return (value as unknown[]).includes(c.has);
-      if ("gte" in c || "lt" in c) {
+      if ("gte" in c || "lt" in c || "lte" in c) {
         const t = (value as Date).getTime();
         if (c.gte && t < (c.gte as Date).getTime()) return false;
         if (c.lt && t >= (c.lt as Date).getTime()) return false;
+        if (c.lte && t > (c.lte as Date).getTime()) return false;
         return true;
       }
       return matches((value ?? {}) as Row, c);
@@ -48,8 +49,17 @@ const byDetectedDesc = (a: Row, b: Row) =>
 const byExitedDesc = (a: Row, b: Row) =>
   (b.exitedAt as Date).getTime() - (a.exitedAt as Date).getTime();
 
-/** A read client over seeded recoveries and exits. */
-export function readClient(seed: { recoveries?: Row[]; exits?: Row[] }) {
+const byDay = (a: Row, b: Row) => (a.day as Date).getTime() - (b.day as Date).getTime();
+
+/** A read client over seeded recoveries, exits, accounts and daily principals. */
+export function readClient(seed: {
+  recoveries?: Row[];
+  exits?: Row[];
+  accounts?: Row[];
+  dailyPrincipals?: Row[];
+}) {
+  const accounts = seed.accounts ?? [];
+  const dailyPrincipals = seed.dailyPrincipals ?? [];
   const recoveries = seed.recoveries ?? [];
   const exits = seed.exits ?? [];
   const page = <T>(rows: T[], args: { take?: number; skip?: number }) =>
@@ -64,6 +74,13 @@ export function readClient(seed: { recoveries?: Row[]; exits?: Row[] }) {
       findMany: async (args: { where: Row; take?: number; skip?: number }) =>
         page(exits.filter((e) => matches(e, args.where)).sort(byExitedDesc), args),
       count: async (args: { where: Row }) => exits.filter((e) => matches(e, args.where)).length
+    },
+    portfolioAccount: {
+      count: async (args: { where: Row }) => accounts.filter((a) => matches(a, args.where)).length
+    },
+    portfolioDailyPrincipal: {
+      findMany: async (args: { where: Row }) =>
+        dailyPrincipals.filter((d) => matches(d, args.where)).sort(byDay)
     },
     ...settingsClient()
   };

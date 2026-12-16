@@ -137,6 +137,13 @@ export interface RecoverySummary {
   /** Open UNKNOWN exits now (not bound to the period), with the same portfolio filter. */
   pendingExits: number;
   currency: string;
+  /**
+   * Mean of the portfolio's daily outstanding principal over the period's days with a known
+   * total. Null without `portfolioId`, or when no day has one.
+   */
+  averageAssignedPrincipal: number | null;
+  /** Active accounts with no stored `outstandingPrincipal` now. Null without `portfolioId`. */
+  accountsWithoutPrincipal: number | null;
 }
 
 export interface RecoveryBreakdownRow {
@@ -208,5 +215,15 @@ export interface RecoveryReadClient {
       skip?: number;
     }): Promise<Record<string, unknown>[]>;
     count(args: { where: Where }): Promise<number>;
+  };
+  portfolioAccount: {
+    count(args: { where: Where }): Promise<number>;
+  };
+  portfolioDailyPrincipal: {
+    findMany(args: {
+      where: Where;
+      select: Where;
+      orderBy: Where;
+    }): Promise<{ day: Date; assignedPrincipal: number | null }[]>;
   };
 }

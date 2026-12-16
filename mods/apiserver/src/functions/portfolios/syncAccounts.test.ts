@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createSyncAccounts } from "./syncAccounts.js";
 import { ValidationError } from "@qcobro/common";
@@ -18,6 +18,8 @@ const BASE_ROW = {
   daysPastDue: 30,
   missedInstallments: 1
 };
+
+const isNumber = (value: unknown): value is number => typeof value === "number";
 
 /** Matches a stored row against the subset of Prisma `where` syntax the sync uses. */
 function matches(row: Row, where: Row): boolean {
@@ -87,6 +89,7 @@ function makeDb(seed: Seed = {}) {
     locks: [] as unknown[],
     created: [] as Row[],
     portfolioUpdate: null as Row | null,
+    dailyPrincipals: new Map<string, number | null>(),
     timeout: undefined as number | undefined
   };
 
@@ -106,15 +109,25 @@ function makeDb(seed: Seed = {}) {
         db.accounts.filter((a) => matches(a, args.where)).map((a) => ({ ...a })),
       count: async (args: { where: Row }) =>
         db.accounts.filter((a) => matches(a, args.where)).length,
-      aggregate: async (args: { where: Row }) => ({
-        _sum: {
-          outstandingBalance: db.accounts
-            .filter((a) => matches(a, args.where))
-            .reduce((s, a) => s + (a.outstandingBalance as number), 0)
-        }
-      }),
+      aggregate: async (args: { where: Row }) => {
+        // Like Prisma: _sum and _count skip nulls, and _sum is null when every value is.
+        const active = db.accounts.filter((a) => matches(a, args.where));
+        const principals = active.map((a) => a.outstandingPrincipal ?? null).filter(isNumber);
+        return {
+          _sum: {
+            outstandingBalance: active.reduce((s, a) => s + (a.outstandingBalance as number), 0),
+            outstandingPrincipal: principals.length ? principals.reduce((s, v) => s + v, 0) : null
+          },
+          _count: { outstandingPrincipal: principals.length }
+        };
+      },
       create: async (args: { data: Row }) => {
-        const acc = { id: `acc-${args.data.externalId}`, createdAt: new Date(), ...args.data };
+        const acc = {
+          id: `acc-${args.data.externalId}`,
+          createdAt: new Date(),
+          contactCorrections: {},
+          ...args.data
+        };
         db.accounts.push(acc);
         db.created.push(args.data);
         return acc;
@@ -133,6 +146,16 @@ function makeDb(seed: Seed = {}) {
         const hit = db.accounts.filter((a) => matches(a, args.where));
         hit.forEach((a) => Object.assign(a, args.data));
         return { count: hit.length };
+      }
+    },
+    portfolioDailyPrincipal: {
+      upsert: async (args: {
+        create: { day: Date; assignedPrincipal: number | null };
+        update: { assignedPrincipal: number | null };
+      }) => {
+        const day = args.create.day.toISOString();
+        const known = db.dailyPrincipals.has(day);
+        db.dailyPrincipals.set(day, (known ? args.update : args.create).assignedPrincipal);
       }
     },
     accountExit: {
@@ -169,17 +192,19 @@ function makeDb(seed: Seed = {}) {
     }
   };
 
-  const client: SyncAccountsClient = {
-    $transaction: async (fn, options) => {
+  const settings = { workspaceRef: "ws", timezone: "America/Santo_Domingo" };
+  const client = {
+    workspaceSettings: { findUnique: async () => settings, upsert: async () => settings },
+    $transaction: async (fn: (t: never) => unknown, options?: { timeout?: number }) => {
       db.timeout = options?.timeout;
       return fn(tx as never);
     }
-  };
+  } as unknown as SyncAccountsClient;
   return { client, db };
 }
 
 function sync(t: ReturnType<typeof makeDb>, input: Row): Promise<SyncResult> {
-  return createSyncAccounts(t.client)({ portfolioId: "p1", ...input });
+  return createSyncAccounts(t.client, "ws")({ portfolioId: "p1", ...input });
 }
 
 const row = (externalId: string, fields: Row = {}) => ({ ...BASE_ROW, externalId, ...fields });
@@ -278,6 +303,100 @@ describe("syncAccounts", () => {
       for (const acc of t.db.accounts) {
         assert.ok(Date.now() - (acc.lastSyncedAt as Date).getTime() < 5_000);
       }
+    });
+  });
+
+  describe("outstanding principal", () => {
+    const totals = (t: ReturnType<typeof makeDb>) => Object.fromEntries(t.db.dailyPrincipals);
+
+    /** Runs `fn` with the clock stopped at `iso`. */
+    async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
+      mock.timers.enable({ apis: ["Date"], now: new Date(iso) });
+      try {
+        return await fn();
+      } finally {
+        mock.timers.reset();
+      }
+    }
+
+    it("stores it and leaves principalAmount alone, on new and existing accounts", async () => {
+      const t = makeDb({ accounts: [account("A")] });
+      await sync(t, {
+        mode: "UPDATE_EXISTING",
+        rows: [row("A", { outstandingPrincipal: 800 }), row("B", { outstandingPrincipal: 0 })]
+      });
+      assert.deepEqual(
+        t.db.accounts.map((a) => [a.outstandingPrincipal, a.principalAmount]),
+        [
+          [800, 1200],
+          [0, 1200]
+        ]
+      );
+    });
+
+    it("clears the stored value when a row omits it, but not on an exits-only call", async () => {
+      const t = makeDb({
+        accounts: [
+          account("A", { outstandingPrincipal: 800 }),
+          account("B", { outstandingPrincipal: 500 }),
+          account("C", { outstandingPrincipal: 100 })
+        ]
+      });
+      await sync(t, {
+        mode: "UPDATE_EXISTING",
+        rows: [],
+        exits: [{ externalId: "C", reason: "OTHER" }]
+      });
+      assert.equal(t.db.accounts[0]!.outstandingPrincipal, 800);
+      await sync(t, { mode: "UPDATE_EXISTING", rows: [row("A")] });
+      assert.equal(t.db.accounts[0]!.outstandingPrincipal, null);
+      assert.equal(t.db.accounts[1]!.outstandingPrincipal, 500);
+    });
+
+    it("keeps one daily row per local day, with the last sync's total", async () => {
+      const t = makeDb();
+      const run = (outstandingPrincipal: number) =>
+        sync(t, { mode: "REPLACE", rows: [row("A", { outstandingPrincipal })] });
+      await at("2026-10-14T12:00:00Z", () => run(900));
+      await at("2026-10-14T20:00:00Z", () => run(700));
+      await at("2026-10-15T12:00:00Z", () => run(600));
+      assert.deepEqual(totals(t), {
+        "2026-10-14T00:00:00.000Z": 700,
+        "2026-10-15T00:00:00.000Z": 600
+      });
+    });
+
+    it("files a sync at 23:30 local on Oct 31 under October", async () => {
+      const t = makeDb();
+      await at("2026-11-01T03:30:00Z", () =>
+        sync(t, { mode: "REPLACE", rows: [row("A", { outstandingPrincipal: 900 })] })
+      );
+      assert.deepEqual(totals(t), { "2026-10-31T00:00:00.000Z": 900 });
+    });
+
+    it("drops the accounts that left from the day's total on an exits-only call", async () => {
+      const t = makeDb({
+        accounts: [
+          account("A", { outstandingPrincipal: 800 }),
+          account("B", { outstandingPrincipal: 500 })
+        ]
+      });
+      const exit = (externalId: string) =>
+        at("2026-10-14T12:00:00Z", () =>
+          sync(t, { mode: "UPDATE_EXISTING", rows: [], exits: [{ externalId, reason: "OTHER" }] })
+        );
+      await exit("B");
+      assert.deepEqual(totals(t), { "2026-10-14T00:00:00.000Z": 800 });
+      await exit("A");
+      assert.deepEqual(totals(t), { "2026-10-14T00:00:00.000Z": 0 });
+    });
+
+    it("stores null for the day when any active account lacks it", async () => {
+      const t = makeDb();
+      await at("2026-10-14T12:00:00Z", () =>
+        sync(t, { mode: "REPLACE", rows: [row("A", { outstandingPrincipal: 900 }), row("B")] })
+      );
+      assert.deepEqual(totals(t), { "2026-10-14T00:00:00.000Z": null });
     });
   });
 

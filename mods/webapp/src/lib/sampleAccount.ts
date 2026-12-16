@@ -25,6 +25,7 @@ export const SAMPLE_ACCOUNT: PortfolioAccountRecord = {
   bestTimeToCall: null,
   customerSegment: null,
   principalAmount: 12000,
+  outstandingPrincipal: 8000,
   termsAmount: 1250,
   termsFrequency: "MONTHLY",
   termsLength: 12,

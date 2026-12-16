@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   createValidatePhoneE164,
+  localDateString,
   normalizePhoneE164,
   syncAccountsInputSchema,
   withErrorHandlingAndValidation,
@@ -16,6 +17,7 @@ import {
   type SyncResult
 } from "@qcobro/common";
 import { businessError } from "../businessError.js";
+import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
 import { classifyOpenExit } from "./classifyOpenExit.js";
 import {
   buildRecoveryContext,
@@ -56,9 +58,11 @@ type NewExit = Omit<AccountExitRecord, "classifiedAt" | "reenteredAt" | "context
  * UNKNOWN). Every recovery and exit carries a snapshot of the account's gestiones since the
  * previous sync that wrote it. All of it happens in one transaction, with the portfolio row
  * locked, so a failed sync leaves nothing behind and overlapping syncs can't double count.
+ * It also records the portfolio's outstanding principal for the workspace-local day.
  */
-export function createSyncAccounts(client: SyncAccountsClient) {
+export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: string) {
   const validatePhone = createValidatePhoneE164();
+  const getSettings = createGetWorkspaceSettings(client);
 
   const fn = async (params: SyncAccountsInput): Promise<SyncResult> => {
     const { portfolioId, mode, rows, exits } = params;
@@ -75,6 +79,10 @@ export function createSyncAccounts(client: SyncAccountsClient) {
         row.phone ? await validatePhone({ phone: row.phone }) : null
       );
     }
+
+    // Read before the transaction: it may insert the settings row, and recovering from a
+    // concurrent insert doesn't work inside a Postgres transaction.
+    const { timezone } = await getSettings(workspaceRef);
 
     return client.$transaction(
       async (tx) => {
@@ -149,6 +157,7 @@ export function createSyncAccounts(client: SyncAccountsClient) {
             bestTimeToCall: rest.bestTimeToCall ?? null,
             customerSegment: rest.customerSegment ?? null,
             principalAmount: rest.principalAmount,
+            outstandingPrincipal: rest.outstandingPrincipal ?? null,
             termsFrequency: rest.termsFrequency ?? null,
             termsLength: rest.termsLength,
             outstandingBalance: rest.outstandingBalance,
@@ -385,11 +394,12 @@ export function createSyncAccounts(client: SyncAccountsClient) {
           if (outcome.recovery) lateRecoveries.push(outcome.recovery);
         }
 
-        const [total, balanceAgg] = await Promise.all([
+        const [total, totals] = await Promise.all([
           tx.portfolioAccount.count({ where: { portfolioId, archivedAt: null } }),
           tx.portfolioAccount.aggregate({
             where: { portfolioId, archivedAt: null },
-            _sum: { outstandingBalance: true }
+            _sum: { outstandingBalance: true, outstandingPrincipal: true },
+            _count: { outstandingPrincipal: true }
           })
         ]);
 
@@ -397,10 +407,22 @@ export function createSyncAccounts(client: SyncAccountsClient) {
           where: { id: portfolioId },
           data: {
             accountCount: total,
-            totalOutstandingBalance: balanceAgg._sum.outstandingBalance ?? 0,
+            totalOutstandingBalance: totals._sum.outstandingBalance ?? 0,
             // A call with only exits isn't a sync of the client's file: the date stays.
             ...(rows.length > 0 || mode === "REPLACE" ? { lastSyncedAt: now } : {})
           }
+        });
+
+        // `_sum` skips nulls, so the total is known only when every active account has a value.
+        const assignedPrincipal =
+          totals._count.outstandingPrincipal === total
+            ? (totals._sum.outstandingPrincipal ?? 0)
+            : null;
+        const day = new Date(`${localDateString(now, timezone)}T00:00:00Z`);
+        await tx.portfolioDailyPrincipal.upsert({
+          where: { portfolioId_day: { portfolioId, day } },
+          create: { portfolioId, day, assignedPrincipal },
+          update: { assignedPrincipal }
         });
 
         const allRecoveries = [...recoveries, ...lateRecoveries];

@@ -92,7 +92,7 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "recovery_summary",
-    "Gets the amount recovered in a period (from/to, YYYY-MM-DD, inclusive), optionally for one portfolio.",
+    "Gets the amount recovered in a period (from/to, YYYY-MM-DD, inclusive), optionally for one portfolio. With portfolioId, also its average assigned principal and how many active accounts have no outstandingPrincipal.",
     recoverySummaryInputSchema.shape,
     createRecoverySummary(client)
   );

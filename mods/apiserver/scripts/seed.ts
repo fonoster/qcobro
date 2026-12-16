@@ -502,7 +502,10 @@ async function main() {
     log(`"${PORTFOLIO.name}" already exists — reusing`);
   }
   const rows: AccountRowInput[] = ACCOUNTS.map((a, i) => ({ ...a, phone: phoneFor(100 + i) }));
-  const sync = await createSyncAccounts(db)({ portfolioId: portfolio.id, mode: "REPLACE", rows });
+  const sync = await createSyncAccounts(
+    db,
+    workspaceRef
+  )({ portfolioId: portfolio.id, mode: "REPLACE", rows });
   log(
     `accounts synced (${FORCE_PHONE ? `all → ${FORCE_PHONE}` : "distinct fictional phones"}): ${JSON.stringify(sync)}`
   );
