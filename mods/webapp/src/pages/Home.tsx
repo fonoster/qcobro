@@ -133,7 +133,7 @@ export function Home() {
   const recoveryByPortfolio = trpc.useQueries((q) =>
     range ? carteras.map((p) => q.recovery.summary({ ...range, portfolioId: p.id })) : []
   );
-  const accountsInManagement = carteras.reduce((sum, p) => sum + p.accountCount, 0);
+  const activeAccounts = carteras.reduce((sum, p) => sum + p.accountCount, 0);
   const outstandingTotal = carteras.reduce((sum, p) => sum + (p.totalOutstandingBalance ?? 0), 0);
   // Promises carry no "met at" date, so this stays the all-time count of kept promises.
   const promisesKept = (promises.data ?? []).filter(
@@ -196,14 +196,12 @@ export function Home() {
     detail?: string;
   }[] = [
     {
-      label: t("home.kpi.accountsInManagement"),
-      value: accountsInManagement.toLocaleString(),
-      meta: t("home.kpi.active")
-    },
-    {
       label: t("home.kpi.pendingBalance"),
       value: money(Math.trunc(outstandingTotal)),
-      meta: t("home.kpi.pendingBalanceMeta")
+      meta: t(`home.kpi.pendingBalanceMeta.${activeAccounts === 1 ? "one" : "other"}`).replace(
+        "{count}",
+        activeAccounts.toLocaleString()
+      )
     },
     {
       label: t("home.kpi.recovered"),
@@ -278,7 +276,7 @@ export function Home() {
         }
       />
 
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-4 gap-4">
         {kpis.map((k) => (
           <KpiCard
             key={k.label}

@@ -148,9 +148,9 @@ the accounts **under management**, and how many of them have been **reached at l
 
 - **Under management** SHALL count every non-archived `PortfolioAccount` belonging to a
   non-archived portfolio in the workspace. The portfolio filter is not cosmetic: the Panel de
-  control's "Cuentas en gestión" KPI sums `portfolios.list`, which hides archived carteras, so
-  counting their accounts here would make two KPIs on the same screen disagree about what is
-  under management.
+  control's "Saldo pendiente" KPI counts its active accounts from `portfolios.list`, which hides
+  archived carteras, so counting their accounts here would make two KPIs on the same screen
+  disagree about what is under management.
 - **Reached** SHALL count those accounts having at least one gestión with `delivery`
   `DELIVERED`.
 

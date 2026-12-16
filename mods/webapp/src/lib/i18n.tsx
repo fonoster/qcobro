@@ -24,13 +24,12 @@ export const messages = {
     "home.subtitle": "Summary of {name} · amounts in {currency}",
     "home.kpi.recovered": "Recovered",
     "home.kpi.pendingBalance": "Pending balance",
-    "home.kpi.pendingBalanceMeta": "outstanding",
+    "home.kpi.pendingBalanceMeta.one": "outstanding from {count} active account",
+    "home.kpi.pendingBalanceMeta.other": "outstanding from {count} active accounts",
     "home.kpi.promisesKept": "Promises kept",
     // Short on purpose: this card's label shares its row with the period control, so it has
     // roughly half the width of the other four. The percentage makes "rate" self-evident.
     "home.kpi.contactRate": "Contact",
-    "home.kpi.accountsInManagement": "Accounts in management",
-    "home.kpi.active": "active",
     "home.kpi.promisesKeptMeta": "kept",
     // Kept short deliberately: the longer "of accounts reached" clips inside the card's
     // content box. The card's own label already establishes this is a contact rate.
@@ -1054,13 +1053,12 @@ export const messages = {
     "home.subtitle": "Resumen de {name} · montos en {currency}",
     "home.kpi.recovered": "Recuperado",
     "home.kpi.pendingBalance": "Saldo pendiente",
-    "home.kpi.pendingBalanceMeta": "por cobrar",
+    "home.kpi.pendingBalanceMeta.one": "por cobrar de {count} cuenta activa",
+    "home.kpi.pendingBalanceMeta.other": "por cobrar de {count} cuentas activas",
     "home.kpi.promisesKept": "Promesas cumplidas",
     // Corto a propósito: la etiqueta comparte fila con el control de período, así que dispone
     // de la mitad del ancho que las otras cuatro. El porcentaje ya deja claro que es una tasa.
     "home.kpi.contactRate": "Contacto",
-    "home.kpi.accountsInManagement": "Cuentas en gestión",
-    "home.kpi.active": "activas",
     "home.kpi.promisesKeptMeta": "cumplidas",
     // Deliberadamente corto: "cuentas alcanzadas" se corta dentro del ancho de la tarjeta.
     // La etiqueta de la tarjeta ya deja claro que esto es una tasa de contacto.
