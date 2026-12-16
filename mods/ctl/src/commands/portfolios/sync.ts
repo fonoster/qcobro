@@ -8,7 +8,8 @@ export default class Sync extends AuthenticatedCommand<typeof Sync> {
     "synchronize a batch of account rows into a portfolio, from a JSON file";
   static override readonly examples = [
     "<%= config.bin %> <%= command.id %> --portfolio-id <id> --file rows.json --mode APPEND_ONLY",
-    "<%= config.bin %> <%= command.id %> --portfolio-id <id> --file rows.json --exits exits.json --mode REPLACE"
+    "<%= config.bin %> <%= command.id %> --portfolio-id <id> --file rows.json --exits exits.json --mode REPLACE",
+    "<%= config.bin %> <%= command.id %> --portfolio-id <id> --payments payments.json --mode UPDATE_EXISTING"
   ];
   static override readonly flags = {
     "portfolio-id": Flags.string({ description: "the portfolio id", required: true }),
@@ -18,6 +19,10 @@ export default class Sync extends AuthenticatedCommand<typeof Sync> {
     exits: Flags.string({
       description:
         "path to a JSON file containing an array of { externalId, reason, missedInstallments, termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)"
+    }),
+    payments: Flags.string({
+      description:
+        "path to a JSON file containing an array of { paymentId, externalId, date, amount } (date as YYYY-MM-DD; amount 0 removes the payment)"
     }),
     mode: Flags.string({
       description: "merge strategy",
@@ -29,8 +34,8 @@ export default class Sync extends AuthenticatedCommand<typeof Sync> {
   public async run(): Promise<void> {
     const { flags } = await this.parse(Sync);
 
-    if (!flags.file && !flags.exits) {
-      this.error("pass --file, --exits or both", { exit: 1 });
+    if (!flags.file && !flags.exits && !flags.payments) {
+      this.error("pass at least one of --file, --exits and --payments", { exit: 1 });
     }
     if (!flags.file && flags.mode === "REPLACE") {
       this.error(
@@ -41,24 +46,40 @@ export default class Sync extends AuthenticatedCommand<typeof Sync> {
 
     const rows = flags.file ? this.readInput(flags.file) : [];
     const exits = flags.exits ? this.readInput(flags.exits) : undefined;
+    const payments = flags.payments ? this.readInput(flags.payments) : undefined;
 
     const client = await this.createSdkClient();
     const result = await client.portfolios.syncAccounts({
       portfolioId: flags["portfolio-id"],
       mode: flags.mode as SyncAccountsInput["mode"],
       rows: rows as SyncAccountsInput["rows"],
-      ...(exits === undefined ? {} : { exits: exits as SyncAccountsInput["exits"] })
+      ...(exits === undefined ? {} : { exits: exits as SyncAccountsInput["exits"] }),
+      ...(payments === undefined ? {} : { payments: payments as SyncAccountsInput["payments"] })
     });
 
     this.log(
       `Synced: ${result.created} created, ${result.updated} updated, ${result.archived} archived (total ${result.total}).`
     );
 
-    const { partial, caughtUp, paidOff, amount } = result.recoveries;
-    if (partial + caughtUp + paidOff > 0) {
+    if (flags.payments) {
+      const { created, updated, removed, unchanged, amount, unknownAccounts, inOtherPortfolio } =
+        result.payments;
       this.log(
-        `Recovered: ${partial} partial, ${caughtUp} caught up, ${paidOff} paid off (amount ${amount}).`
+        `Payments: ${created} created, ${updated} updated, ${removed} removed, ${unchanged} unchanged (amount ${amount}).`
       );
+      if (unknownAccounts.length > 0) {
+        const noun = unknownAccounts.length === 1 ? "account" : "accounts";
+        this.log(
+          `Skipped payments of ${unknownAccounts.length} unknown ${noun}: ${unknownAccounts.join(", ")}.`
+        );
+      }
+      if (inOtherPortfolio.length > 0) {
+        const noun = inOtherPortfolio.length === 1 ? "payment" : "payments";
+        const ids = inOtherPortfolio.map((p) => p.paymentId).join(", ");
+        this.log(
+          `Skipped ${inOtherPortfolio.length} ${noun} already in another portfolio: ${ids}.`
+        );
+      }
     }
 
     const byReason = result.exitsByReason;

@@ -71,7 +71,7 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "portfolios_sync_accounts",
-    "Synchronizes a batch of account rows into a portfolio (APPEND_ONLY, UPDATE_EXISTING, or REPLACE mode). Pass exits to record accounts that left, with a reason; CAUGHT_UP and PAID_OFF exits also need missedInstallments and termsAmount.",
+    "Synchronizes a batch of account rows into a portfolio (APPEND_ONLY, UPDATE_EXISTING, or REPLACE mode). Pass exits to record accounts that left, with a reason; CAUGHT_UP and PAID_OFF exits also need missedInstallments and termsAmount. Pass payments to store the payments received (paymentId, externalId, date as YYYY-MM-DD, amount; 0 removes one).",
     syncAccountsInputSchema.shape,
     createPortfoliosSyncAccounts(client)
   );

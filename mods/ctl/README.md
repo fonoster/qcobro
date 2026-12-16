@@ -304,7 +304,7 @@ synchronize a batch of account rows into a portfolio, from a JSON file
 
 ```
 USAGE
-  $ qcobro portfolios:sync --portfolio-id <value> [--file <value>] [--exits <value>] [--mode
+  $ qcobro portfolios:sync --portfolio-id <value> [--file <value>] [--exits <value>] [--payments <value>] [--mode
     APPEND_ONLY|UPDATE_EXISTING|REPLACE]
 
 FLAGS
@@ -313,6 +313,8 @@ FLAGS
   --file=<value>          path to a JSON file containing an array of account rows
   --mode=<option>         [default: APPEND_ONLY] merge strategy
                           <options: APPEND_ONLY|UPDATE_EXISTING|REPLACE>
+  --payments=<value>      path to a JSON file containing an array of { paymentId, externalId, date, amount } (date as
+                          YYYY-MM-DD; amount 0 removes the payment)
   --portfolio-id=<value>  (required) the portfolio id
 
 DESCRIPTION
@@ -322,6 +324,8 @@ EXAMPLES
   $ qcobro portfolios:sync --portfolio-id <id> --file rows.json --mode APPEND_ONLY
 
   $ qcobro portfolios:sync --portfolio-id <id> --file rows.json --exits exits.json --mode REPLACE
+
+  $ qcobro portfolios:sync --portfolio-id <id> --payments payments.json --mode UPDATE_EXISTING
 ```
 
 ## `qcobro recovery:breakdown`
@@ -481,3 +485,15 @@ EXAMPLES
 ```
 
 <!-- commandsstop -->
+
+## Output of `portfolios:sync`
+
+Prints what changed. The `Payments` line appears with `--payments`, and the `Skipped` lines only when
+a payment was skipped:
+
+```
+Synced: 0 created, 0 updated, 0 archived (total 420).
+Payments: 1 created, 0 updated, 1 removed, 0 unchanged (amount 1500).
+Skipped payments of 2 unknown accounts: LN009, LN010.
+Skipped 1 payment already in another portfolio: PG-88090.
+```

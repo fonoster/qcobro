@@ -24,7 +24,7 @@ describe("syncAccountsInputSchema", () => {
       assert.equal(issue?.code, "too_small");
       assert.equal(
         issue?.message,
-        `rows and exits must not both be empty in ${mode} mode (only REPLACE accepts an empty batch)`
+        `rows, exits and payments must not all be empty in ${mode} mode (only REPLACE accepts an empty batch)`
       );
     });
 
@@ -40,6 +40,7 @@ describe("syncAccountsInputSchema", () => {
     assert.deepEqual(Object.keys(syncAccountsInputSchema.shape).sort(), [
       "exits",
       "mode",
+      "payments",
       "portfolioId",
       "rows"
     ]);
@@ -170,6 +171,80 @@ describe("syncAccountsInputSchema", () => {
       ]),
       [{ path: "exits.1.externalId", message: 'externalId "C9" appears twice in exits' }]
     );
+  });
+
+  describe("payments", () => {
+    const PAYMENT = { paymentId: "PG-1", externalId: "LN001023", date: "2026-10-14", amount: 1500 };
+    const parse = (payments: unknown[], fields: Record<string, unknown> = {}) =>
+      syncAccountsInputSchema.safeParse({
+        portfolioId: "p1",
+        mode: "UPDATE_EXISTING",
+        rows: [ROW],
+        payments,
+        ...fields
+      });
+    const issues = (result: ReturnType<typeof parse>) =>
+      result.error?.issues.map((i) => ({ path: i.path.join("."), message: i.message }));
+
+    it("accepts payments", () => {
+      const payments = [PAYMENT, { ...PAYMENT, paymentId: "PG-2", amount: 0 }];
+      assert.deepEqual(parse(payments).data?.payments, payments);
+    });
+
+    it("defaults to an empty array", () => {
+      assert.deepEqual(
+        syncAccountsInputSchema.parse({ portfolioId: "p1", mode: "REPLACE", rows: [ROW] }).payments,
+        []
+      );
+    });
+
+    it("accepts a payments-only batch outside REPLACE", () => {
+      for (const mode of ["APPEND_ONLY", "UPDATE_EXISTING"]) {
+        assert.equal(parse([PAYMENT], { rows: [], mode }).success, true);
+      }
+    });
+
+    it("rejects a payments-only batch in REPLACE, which would archive every account", () => {
+      assert.deepEqual(issues(parse([PAYMENT], { rows: [], mode: "REPLACE" })), [
+        {
+          path: "payments",
+          message:
+            "REPLACE with payments needs rows or exits (use UPDATE_EXISTING to send only payments)"
+        }
+      ]);
+      const exits = [{ externalId: "C9", reason: "OTHER" }];
+      assert.equal(parse([PAYMENT], { rows: [], exits, mode: "REPLACE" }).success, true);
+    });
+
+    it("rejects a repeated paymentId of one account, but not of two", () => {
+      assert.deepEqual(issues(parse([PAYMENT, { ...PAYMENT, amount: 1 }])), [
+        {
+          path: "payments.1.paymentId",
+          message: 'payment "PG-1" of "LN001023" appears twice in payments'
+        }
+      ]);
+      assert.equal(parse([PAYMENT, { ...PAYMENT, externalId: "LN2" }]).success, true);
+    });
+
+    it("rejects a date that isn't a real calendar date", () => {
+      for (const date of ["2026-13-01", "2026-02-30", "2026-10-14T00:00:00Z"]) {
+        assert.deepEqual(issues(parse([{ ...PAYMENT, date }])), [
+          { path: "payments.0.date", message: `invalid date "${date}" (use YYYY-MM-DD)` }
+        ]);
+      }
+    });
+
+    it("requires the four fields and a non-negative amount", () => {
+      for (const field of ["paymentId", "externalId", "date", "amount"]) {
+        const result = parse([{ ...PAYMENT, [field]: undefined }]);
+        assert.deepEqual(result.error?.issues[0]?.path, ["payments", 0, field]);
+      }
+      assert.deepEqual(parse([{ ...PAYMENT, amount: -1 }]).error?.issues[0]?.path, [
+        "payments",
+        0,
+        "amount"
+      ]);
+    });
   });
 });
 

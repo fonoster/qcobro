@@ -18,6 +18,7 @@ import {
 } from "@qcobro/common";
 import { businessError } from "../businessError.js";
 import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
+import { applyPayments, checkPaymentDates, lockPayments } from "./applyPayments.js";
 import { classifyOpenExit } from "./classifyOpenExit.js";
 import {
   buildRecoveryContext,
@@ -58,14 +59,15 @@ type NewExit = Omit<AccountExitRecord, "classifiedAt" | "reenteredAt" | "context
  * UNKNOWN). Every recovery and exit carries a snapshot of the account's gestiones since the
  * previous sync that wrote it. All of it happens in one transaction, with the portfolio row
  * locked, so a failed sync leaves nothing behind and overlapping syncs can't double count.
- * It also records the portfolio's outstanding principal for the workspace-local day.
+ * It also stores the payments the client received, and records the portfolio's outstanding
+ * principal for the workspace-local day.
  */
 export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: string) {
   const validatePhone = createValidatePhoneE164();
   const getSettings = createGetWorkspaceSettings(client);
 
   const fn = async (params: SyncAccountsInput): Promise<SyncResult> => {
-    const { portfolioId, mode, rows, exits } = params;
+    const { portfolioId, mode, rows, exits, payments } = params;
 
     // Normalize every row's phone to canonical E.164 up front, before any DB write. An
     // unparseable phone fails the whole sync call — same atomicity as every other invalid
@@ -83,9 +85,12 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
     // Read before the transaction: it may insert the settings row, and recovering from a
     // concurrent insert doesn't work inside a Postgres transaction.
     const { timezone } = await getSettings(workspaceRef);
+    checkPaymentDates(payments, timezone);
 
     return client.$transaction(
       async (tx) => {
+        // First statement, before the portfolio row: every sync takes the locks in this order.
+        if (payments.length > 0) await lockPayments(tx, workspaceRef);
         await tx.$queryRaw`SELECT id FROM portfolios WHERE id = ${portfolioId} FOR UPDATE`;
         const now = new Date();
 
@@ -103,6 +108,8 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           }
         })) as unknown as SyncAccountState[];
         const byExternalId = new Map(existing.map((a) => [a.externalId, a]));
+        // Every account of the portfolio, archived and created by this call included.
+        const accountIds = new Map(existing.map((a) => [a.externalId, a.id]));
 
         const unknownIds = exits.map((e) => e.externalId).filter((id) => !byExternalId.has(id));
         if (unknownIds.length > 0) {
@@ -170,7 +177,7 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           const account = byExternalId.get(externalId);
 
           if (!account) {
-            await tx.portfolioAccount.create({
+            const { id } = await tx.portfolioAccount.create({
               data: {
                 portfolioId,
                 externalId,
@@ -181,6 +188,7 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
                 missedInstallments: missedInstallments ?? 0
               }
             });
+            accountIds.set(externalId, id);
             created++;
           } else if (compares) {
             if (account.archivedAt !== null) {
@@ -394,6 +402,14 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           if (outcome.recovery) lateRecoveries.push(outcome.recovery);
         }
 
+        const paymentsResult = await applyPayments(tx, {
+          portfolioId,
+          workspaceRef,
+          timezone,
+          payments,
+          accountIds
+        });
+
         const [total, totals] = await Promise.all([
           tx.portfolioAccount.count({ where: { portfolioId, archivedAt: null } }),
           tx.portfolioAccount.aggregate({
@@ -408,7 +424,7 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           data: {
             accountCount: total,
             totalOutstandingBalance: totals._sum.outstandingBalance ?? 0,
-            // A call with only exits isn't a sync of the client's file: the date stays.
+            // A call without rows isn't a sync of the client's file: the date stays.
             ...(rows.length > 0 || mode === "REPLACE" ? { lastSyncedAt: now } : {})
           }
         });
@@ -448,7 +464,8 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
             caughtUp: allRecoveries.filter((r) => r.kind === "CAUGHT_UP").length,
             paidOff: allRecoveries.filter((r) => r.kind === "PAID_OFF").length,
             amount: allRecoveries.reduce((sum, r) => sum + r.amount, 0)
-          }
+          },
+          payments: paymentsResult
         };
       },
       { timeout: SYNC_TIMEOUT_MS }

@@ -38,7 +38,15 @@ const quietResult = {
     classified: 0,
     skipped: 0
   },
-  recoveries: { partial: 0, caughtUp: 0, paidOff: 0, amount: 0 }
+  payments: {
+    created: 0,
+    updated: 0,
+    removed: 0,
+    unchanged: 0,
+    amount: 0,
+    unknownAccounts: [] as string[],
+    inOtherPortfolio: [] as unknown[]
+  }
 };
 
 before(async () => {
@@ -89,8 +97,7 @@ test("an exits-only sync without --file sends rows: [] and prints the non-zero l
     updated: 0,
     archived: 2,
     total: 413,
-    exitsByReason: { ...quietResult.exitsByReason, CAUGHT_UP: 1, WRITTEN_OFF: 1 },
-    recoveries: { partial: 0, caughtUp: 1, paidOff: 0, amount: 3000 }
+    exitsByReason: { ...quietResult.exitsByReason, CAUGHT_UP: 1, WRITTEN_OFF: 1 }
   };
 
   // Act
@@ -103,7 +110,6 @@ test("an exits-only sync without --file sends rows: [] and prints the non-zero l
   assert.deepEqual(calls, [{ portfolioId: "p1", mode: "UPDATE_EXISTING", rows: [], exits }]);
   assert.deepEqual(lines, [
     "Synced: 0 created, 0 updated, 2 archived (total 413).",
-    "Recovered: 0 partial, 1 caught up, 0 paid off (amount 3000).",
     "Exits: 1 caught up, 0 paid off, 1 written off, 0 other, 0 unknown."
   ]);
 });
@@ -125,6 +131,60 @@ test("the Exits line adds classified and skipped when either is non-zero", async
     "Exits: 0 caught up, 0 paid off, 0 written off, 0 other, 0 unknown, 2 classified, 0 skipped."
   );
   assert.equal(lines.length, 2);
+});
+
+const payments = [
+  { paymentId: "PG-88121", externalId: "LN001023", date: "2026-10-14", amount: 1500 },
+  { paymentId: "PG-88107", externalId: "LN001024", date: "2026-10-12", amount: 0 }
+];
+
+test("a payments-only sync sends rows: [] and prints the payment counts", async () => {
+  // Arrange
+  const paymentsFile = writeJson("payments.json", payments);
+  syncResult = {
+    ...quietResult,
+    created: 0,
+    updated: 0,
+    archived: 0,
+    total: 420,
+    payments: { ...quietResult.payments, created: 1, removed: 1, amount: 1500 }
+  };
+
+  // Act
+  await Sync.run(
+    ["--portfolio-id", "p1", "--payments", paymentsFile, "--mode", "UPDATE_EXISTING"],
+    config
+  );
+
+  // Assert
+  assert.deepEqual(calls, [{ portfolioId: "p1", mode: "UPDATE_EXISTING", rows: [], payments }]);
+  assert.deepEqual(lines, [
+    "Synced: 0 created, 0 updated, 0 archived (total 420).",
+    "Payments: 1 created, 0 updated, 1 removed, 0 unchanged (amount 1500)."
+  ]);
+});
+
+test("a sync with payments lists the ones it skipped", async () => {
+  // Arrange
+  const paymentsFile = writeJson("payments.json", payments);
+  syncResult = {
+    ...quietResult,
+    payments: {
+      ...quietResult.payments,
+      unknownAccounts: ["LN009", "LN010"],
+      inOtherPortfolio: [{ paymentId: "PG-88090", externalId: "LN001025", portfolioId: "p2" }]
+    }
+  };
+
+  // Act
+  await Sync.run(["--portfolio-id", "p1", "--payments", paymentsFile], config);
+
+  // Assert
+  assert.deepEqual(lines.slice(1), [
+    "Payments: 0 created, 0 updated, 0 removed, 0 unchanged (amount 0).",
+    "Skipped payments of 2 unknown accounts: LN009, LN010.",
+    "Skipped 1 payment already in another portfolio: PG-88090."
+  ]);
 });
 
 test("a --file-only sync that detects nothing prints only the Synced line", async () => {
@@ -160,11 +220,11 @@ test("REPLACE without --file fails before calling the API", async () => {
   assert.equal(calls.length, 0);
 });
 
-test("neither --file nor --exits fails before calling the API", async () => {
+test("none of --file, --exits and --payments fails before calling the API", async () => {
   await assert.rejects(
     () => Sync.run(["--portfolio-id", "p1"], config),
     (err: Error & { oclif?: { exit?: number } }) => {
-      assert.equal(err.message, "pass --file, --exits or both");
+      assert.equal(err.message, "pass at least one of --file, --exits and --payments");
       assert.equal(err.oclif?.exit, 1);
       return true;
     }

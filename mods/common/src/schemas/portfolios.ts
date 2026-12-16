@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizePhoneE164 } from "../utils/normalizePhone.js";
+import { dateString } from "./dateString.js";
 
 export const createPortfolioSchema = z.object({
   name: z.string().min(1).max(120),
@@ -140,20 +141,34 @@ export function checkUniqueExits(exits: ExitEntryInput[], ctx: z.RefinementCtx):
   });
 }
 
+// One payment the client received, identified by its account and the client's own receipt or
+// transaction id. `date` is a calendar date in the workspace's timezone; amount 0 removes the
+// payment.
+export const paymentEntrySchema = z.object({
+  paymentId: z.string().min(1),
+  externalId: z.string().min(1),
+  date: dateString,
+  amount: z.number().nonnegative()
+});
+export type PaymentEntryInput = z.infer<typeof paymentEntrySchema>;
+
 // A batch may be empty only in REPLACE mode: a REPLACE batch is a full snapshot of the
 // portfolio, so an empty snapshot legitimately means "this portfolio has no accounts now" and
-// archives every existing one. For APPEND_ONLY and UPDATE_EXISTING a batch with neither rows
-// nor exits changes nothing and is almost certainly a caller bug, so it is rejected; a batch
-// of exits alone is valid in any mode.
+// archives every existing one. For APPEND_ONLY and UPDATE_EXISTING a batch with no rows, exits
+// or payments changes nothing and is almost certainly a caller bug, so it is rejected; a batch
+// of exits alone is valid in any mode. A batch of payments alone is valid except in REPLACE,
+// where it would archive every account.
 export const syncAccountsInputSchema = z
   .object({
     portfolioId: z.string().min(1),
     mode: z.enum(["APPEND_ONLY", "UPDATE_EXISTING", "REPLACE"]),
     rows: z.array(accountRowSchema),
-    exits: z.array(exitEntrySchema).default([])
+    exits: z.array(exitEntrySchema).default([]),
+    payments: z.array(paymentEntrySchema).default([])
   })
   .superRefine((input, ctx) => {
-    if (input.mode !== "REPLACE" && input.rows.length === 0 && input.exits.length === 0) {
+    const noAccounts = input.rows.length === 0 && input.exits.length === 0;
+    if (input.mode !== "REPLACE" && noAccounts && input.payments.length === 0) {
       ctx.addIssue({
         code: "too_small",
         origin: "array",
@@ -161,7 +176,15 @@ export const syncAccountsInputSchema = z
         inclusive: true,
         input: input.rows,
         path: ["rows"],
-        message: `rows and exits must not both be empty in ${input.mode} mode (only REPLACE accepts an empty batch)`
+        message: `rows, exits and payments must not all be empty in ${input.mode} mode (only REPLACE accepts an empty batch)`
+      });
+    }
+    if (input.mode === "REPLACE" && noAccounts && input.payments.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["payments"],
+        message:
+          "REPLACE with payments needs rows or exits (use UPDATE_EXISTING to send only payments)"
       });
     }
     const rowIds = new Set(input.rows.map((r) => r.externalId));
@@ -176,6 +199,18 @@ export const syncAccountsInputSchema = z
       checkExitEntry(exit, ["exits", i], ctx);
     });
     checkUniqueExits(input.exits, ctx);
+    const paymentKeys = new Set<string>();
+    input.payments.forEach(({ externalId, paymentId }, i) => {
+      const key = JSON.stringify([externalId, paymentId]);
+      if (paymentKeys.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["payments", i, "paymentId"],
+          message: `payment "${paymentId}" of "${externalId}" appears twice in payments`
+        });
+      }
+      paymentKeys.add(key);
+    });
   });
 export type SyncAccountsInput = z.infer<typeof syncAccountsInputSchema>;
 

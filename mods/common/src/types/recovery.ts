@@ -41,6 +41,22 @@ export interface SyncResult {
   exitsByReason: Record<ExitReason, number> & { classified: number; skipped: number };
   /** Every Recovery this call created, including those from late classifications. */
   recoveries: { partial: number; caughtUp: number; paidOff: number; amount: number };
+  payments: PaymentsResult;
+}
+
+/** What a sync did with each payment it was sent. */
+export interface PaymentsResult {
+  created: number;
+  updated: number;
+  removed: number;
+  /** Already stored with the same date and amount, or a removal of one that isn't stored. */
+  unchanged: number;
+  /** Sum of the created and updated payments. */
+  amount: number;
+  /** externalIds that were never in the portfolio; their payments are skipped. */
+  unknownAccounts: string[];
+  /** Payments another portfolio of the workspace already has; skipped here. */
+  inOtherPortfolio: { paymentId: string; externalId: string; portfolioId: string }[];
 }
 
 /** The account fields the sync reads to detect recoveries, exits and hand corrections. */
@@ -87,6 +103,34 @@ export interface RecoveryCreate {
   context: RecoveryContext;
 }
 
+export interface PaymentCreate extends Pick<
+  RecoveryCreate,
+  | "hasGestion"
+  | "lastTouchAgentType"
+  | "lastTouchOutcome"
+  | "daysSinceLastTouch"
+  | "campaignIds"
+  | "context"
+> {
+  portfolioId: string;
+  portfolioAccountId: string;
+  paymentId: string;
+  /** UTC midnight of the calendar date. */
+  date: Date;
+  amount: number;
+}
+
+/** A stored payment as the sync compares it, with its account's externalId. */
+export interface StoredPayment {
+  id: string;
+  portfolioId: string;
+  portfolioAccountId: string;
+  paymentId: string;
+  date: Date;
+  amount: number;
+  portfolioAccount: { externalId: string };
+}
+
 /** One gestión as the snapshot reads it. */
 export interface ContactLogTouch {
   id: string;
@@ -125,6 +169,18 @@ export interface RecoveryTx {
   paymentPromise: {
     findMany(args: { where: Where; select: Where }): Promise<{ portfolioAccountId: string }[]>;
     updateMany(args: { where: Where; data: Where }): Promise<{ count: number }>;
+  };
+}
+
+/** What the sync adds to {@link RecoveryTx} to store payments. */
+export interface PaymentTx {
+  /** Advisory lock on the workspace's payments, held until the transaction ends. */
+  $executeRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<number>;
+  payment: {
+    findMany(args: { where: Where; select: Where }): Promise<StoredPayment[]>;
+    createMany(args: { data: PaymentCreate[] }): Promise<{ count: number }>;
+    update(args: { where: { id: string }; data: PaymentCreate }): Promise<unknown>;
+    deleteMany(args: { where: Where }): Promise<{ count: number }>;
   };
 }
 

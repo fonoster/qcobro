@@ -183,3 +183,75 @@ test.describe("Recuperado by period", () => {
     await expect(card.getByText(/Pagos sin gestión reciente: .*2,500 · 1 cuentas/)).toBeVisible();
   });
 });
+
+interface SyncPayments {
+  created: number;
+  removed: number;
+  unchanged: number;
+  inOtherPortfolio: { portfolioId: string }[];
+}
+
+test.describe("payments in the sync", () => {
+  const payment = { paymentId: "PG-1", externalId: "PAY-1", date: "2026-10-14", amount: 1500 };
+
+  const load = (page: Page, portfolioId: string) =>
+    mutate(page, "portfolios.syncAccounts", {
+      portfolioId,
+      mode: "UPDATE_EXISTING",
+      rows: [row("PAY-1", "Ana Pagos", 2, 1500)]
+    });
+
+  async function pay(page: Page, portfolioId: string, amount: number): Promise<SyncPayments> {
+    const input = {
+      portfolioId,
+      mode: "UPDATE_EXISTING",
+      rows: [],
+      payments: [{ ...payment, amount }]
+    };
+    const result = await mutate(page, "portfolios.syncAccounts", input);
+    return (result as { payments: SyncPayments }).payments;
+  }
+
+  async function recovered(page: Page, portfolioId: string): Promise<unknown> {
+    const input = { from: "2026-10-01", to: "2026-10-31", portfolioId };
+    const res = await page.request.get(
+      `/trpc/recovery.summary?batch=1&input=${encodeURIComponent(JSON.stringify({ 0: input }))}`,
+      { headers: await authHeaders(page) }
+    );
+    expect(res.ok(), await res.text()).toBeTruthy();
+    return (await res.json())[0].result.data;
+  }
+
+  test("a resent payment is stored once", async ({ page }) => {
+    const stamp = Date.now();
+    await signUpAndEnter(page, newOwner("pagos"), `WS ${stamp}`);
+    const portfolioId = await createPortfolio(page, `Cartera ${stamp}`, `cli-${stamp}`);
+    await load(page, portfolioId);
+    const before = await recovered(page, portfolioId);
+
+    const atOnce = await Promise.all([1, 2, 3].map(() => pay(page, portfolioId, 1500)));
+    expect(atOnce.map((p) => p.created).sort()).toEqual([0, 0, 1]);
+    expect(await pay(page, portfolioId, 1500)).toMatchObject({ created: 0, unchanged: 1 });
+    // Nothing reads the stored payments yet.
+    expect(await recovered(page, portfolioId)).toEqual(before);
+
+    expect(await pay(page, portfolioId, 0)).toMatchObject({ removed: 1 });
+    expect(await pay(page, portfolioId, 0)).toMatchObject({ removed: 0, unchanged: 1 });
+  });
+
+  test("a payment sent to two portfolios at once is stored in one", async ({ page }) => {
+    const stamp = Date.now();
+    await signUpAndEnter(page, newOwner("pagos-dos"), `WS ${stamp}`);
+    const x = await createPortfolio(page, `Cartera X ${stamp}`, `cli-x-${stamp}`);
+    const y = await createPortfolio(page, `Cartera Y ${stamp}`, `cli-y-${stamp}`);
+    await load(page, x);
+    await load(page, y);
+
+    const [inX, inY] = await Promise.all([pay(page, x, 1500), pay(page, y, 1500)]);
+    expect(inX.created + inY.created).toBe(1);
+    const [skipped, home] = inX.created === 1 ? [inY, x] : [inX, y];
+    expect(skipped.inOtherPortfolio).toEqual([
+      { paymentId: "PG-1", externalId: "PAY-1", portfolioId: home }
+    ]);
+  });
+});

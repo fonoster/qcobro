@@ -98,16 +98,27 @@ archivo es un arreglo JSON de `{ externalId, reason, missedInstallments, termsAm
 qcobro portfolios:sync --portfolio-id <id> --file cuentas.json --exits salidas.json --mode REPLACE
 ```
 
-La salida resume lo que cambió. Las líneas `Recovered` y `Exits` solo aparecen cuando alguna de
-sus cifras no es cero:
+Con `--payments`, `portfolios:sync` guarda los pagos que recibiste. El archivo es un arreglo JSON de
+`{ paymentId, externalId, date, amount }`, con las reglas de
+[Informa los pagos](/sdk/sync-accounts#informa-los-pagos).
+
+```bash
+# Envía solo los pagos: no cambia ni archiva ninguna cuenta.
+qcobro portfolios:sync --portfolio-id <id> --payments pagos.json --mode UPDATE_EXISTING
+```
+
+La salida resume lo que cambió. La línea `Exits` solo aparece cuando alguna de sus cifras no es cero;
+`Payments`, cuando usas `--payments`; y las líneas `Skipped`, cuando se omitió algún pago:
 
 ```
 Synced: 3 created, 412 updated, 21 archived (total 415).
-Recovered: 4 partial, 12 caught up, 1 paid off (amount 61500).
+Payments: 38 created, 2 updated, 1 removed, 210 unchanged (amount 61500).
+Skipped payments of 2 unknown accounts: A-9, A-10.
+Skipped 1 payment already in another portfolio: P-1090.
 Exits: 12 caught up, 1 paid off, 1 written off, 0 other, 7 unknown.
 ```
 
-En `APPEND_ONLY` y `UPDATE_EXISTING` puedes enviar solo `--exits`, sin `--file`. En `REPLACE`,
+En `APPEND_ONLY` y `UPDATE_EXISTING` puedes enviar `--exits`, `--payments` o ambos sin `--file`. En `REPLACE`,
 `--file` es obligatorio: un lote vacío archivaría todas las cuentas.
 
 ## Recuperación

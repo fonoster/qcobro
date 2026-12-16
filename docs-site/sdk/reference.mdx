@@ -81,7 +81,7 @@ acotados al workspace activo y validan su entrada en el cliente.
 | `update` | `({ id, name?, archived? }) => Promise<...>` | Actualiza o archiva/restaura una cartera. |
 | `delete` | `({ id }) => Promise<...>` | Elimina una cartera. |
 | `listAccounts` | `({ portfolioId, limit?, offset? }) => Promise<...>` | Lista una página de cuentas de una cartera. |
-| `syncAccounts` | `({ portfolioId, mode, rows, exits? }) => Promise<SyncResult>` | Sincroniza un lote de cuentas en una cartera e informa las que salieron. |
+| `syncAccounts` | `({ portfolioId, mode, rows, exits?, payments? }) => Promise<SyncResult>` | Sincroniza un lote de cuentas en una cartera, informa las que salieron y guarda los pagos recibidos. |
 | `listExits` | `({ portfolioId, reason?, limit?, offset? }) => Promise<{ items: ExitListItem[]; total }>` | Lista las cuentas que salieron de una cartera y no han vuelto. |
 | `classifyExits` | `({ portfolioId, exits }) => Promise<ClassifyExitsResult>` | Da un motivo a las salidas registradas como `UNKNOWN`. |
 

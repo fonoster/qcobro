@@ -30,8 +30,10 @@ function matches(row: Row, where: Row): boolean {
     if (typeof cond === "object") {
       const c = cond as Row;
       if ("in" in c) return (c.in as unknown[]).includes(value);
-      if ("gt" in c || "lte" in c) {
+      if ("not" in c) return value !== c.not;
+      if ("gt" in c || "gte" in c || "lte" in c) {
         const t = (value as Date).getTime();
+        if (c.gte && !(t >= (c.gte as Date).getTime())) return false;
         if (c.gt && !(t > (c.gt as Date).getTime())) return false;
         if (c.lte && !(t <= (c.lte as Date).getTime())) return false;
         return true;
@@ -47,6 +49,7 @@ interface Seed {
   exits?: Row[];
   logs?: Row[];
   promises?: Row[];
+  payments?: Row[];
 }
 
 let seq = 0;
@@ -78,6 +81,38 @@ function promise(accountExternalId: string, fields: Row = {}): Row {
   };
 }
 
+/** A stored payment, with the relations the sync filters and reads through. */
+function payment(
+  paymentId: string,
+  externalId: string,
+  date: string,
+  amount: number,
+  portfolioId = "p1",
+  workspaceRef = "ws"
+): Row {
+  const home = portfolioId === "p1" ? "acc" : `acc-${portfolioId}`;
+  return {
+    id: `pay-${++seq}`,
+    portfolioId,
+    portfolioAccountId: `${home}-${externalId}`,
+    paymentId,
+    date: new Date(`${date}T00:00:00Z`),
+    amount,
+    portfolio: { workspaceRef },
+    portfolioAccount: { externalId }
+  };
+}
+
+/** Runs `fn` with the clock stopped at `iso`. */
+async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
+  mock.timers.enable({ apis: ["Date"], now: new Date(iso) });
+  try {
+    return await fn();
+  } finally {
+    mock.timers.reset();
+  }
+}
+
 /** An in-memory stand-in for the Prisma transaction, honouring every `where` it receives. */
 function makeDb(seed: Seed = {}) {
   const db = {
@@ -86,6 +121,8 @@ function makeDb(seed: Seed = {}) {
     recoveries: [] as Row[],
     logs: (seed.logs ?? []).map((l) => ({ ...l })),
     promises: (seed.promises ?? []).map((p) => ({ ...p })),
+    payments: (seed.payments ?? []).map((p) => ({ ...p })),
+    paymentWrites: 0,
     locks: [] as unknown[],
     created: [] as Row[],
     portfolioUpdate: null as Row | null,
@@ -94,6 +131,10 @@ function makeDb(seed: Seed = {}) {
   };
 
   const tx = {
+    $executeRaw: async (_q: TemplateStringsArray, ...values: unknown[]) => {
+      db.locks.push(values[0]);
+      return 1;
+    },
     $queryRaw: async (_q: TemplateStringsArray, ...values: unknown[]) => {
       db.locks.push(values[0]);
       return [];
@@ -181,6 +222,24 @@ function makeDb(seed: Seed = {}) {
     },
     accountContactLog: {
       findMany: async (args: { where: Row }) => db.logs.filter((l) => matches(l, args.where))
+    },
+    payment: {
+      findMany: async (args: { where: Row }) => db.payments.filter((p) => matches(p, args.where)),
+      createMany: async (args: { data: Row[] }) => {
+        db.paymentWrites++;
+        db.payments.push(...args.data.map((p) => ({ id: `pay-${++seq}`, ...p })));
+        return { count: args.data.length };
+      },
+      update: async (args: { where: { id: string }; data: Row }) => {
+        db.paymentWrites++;
+        Object.assign(db.payments.find((p) => p.id === args.where.id)!, args.data);
+      },
+      deleteMany: async (args: { where: Row }) => {
+        db.paymentWrites++;
+        const before = db.payments.length;
+        db.payments = db.payments.filter((p) => !matches(p, args.where));
+        return { count: before - db.payments.length };
+      }
     },
     paymentPromise: {
       findMany: async (args: { where: Row }) => db.promises.filter((p) => matches(p, args.where)),
@@ -308,16 +367,6 @@ describe("syncAccounts", () => {
 
   describe("outstanding principal", () => {
     const totals = (t: ReturnType<typeof makeDb>) => Object.fromEntries(t.db.dailyPrincipals);
-
-    /** Runs `fn` with the clock stopped at `iso`. */
-    async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
-      mock.timers.enable({ apis: ["Date"], now: new Date(iso) });
-      try {
-        return await fn();
-      } finally {
-        mock.timers.reset();
-      }
-    }
 
     it("stores it and leaves principalAmount alone, on new and existing accounts", async () => {
       const t = makeDb({ accounts: [account("A")] });
@@ -790,6 +839,268 @@ describe("syncAccounts", () => {
       assert.equal(ctx.lastTouch, null);
       assert.equal(ctx.daysSinceLastTouch, null);
       assert.equal(t.db.recoveries[0]!.hasGestion, false);
+    });
+  });
+
+  describe("payments", () => {
+    const NONE = {
+      created: 0,
+      updated: 0,
+      removed: 0,
+      unchanged: 0,
+      amount: 0,
+      unknownAccounts: [],
+      inOtherPortfolio: []
+    };
+    const sent = (paymentId: string, externalId: string, date: string, amount: number) => ({
+      paymentId,
+      externalId,
+      date,
+      amount
+    });
+    const pay = (t: ReturnType<typeof makeDb>, payments: Row[], fields: Row = {}) =>
+      sync(t, { mode: "UPDATE_EXISTING", rows: [], payments, ...fields });
+    const stored = (t: ReturnType<typeof makeDb>) =>
+      t.db.payments.map((p) => [
+        p.portfolioAccountId,
+        p.paymentId,
+        (p.date as Date).toISOString(),
+        p.amount
+      ]);
+    const OCT_14 = "2026-10-14T00:00:00.000Z";
+
+    it("stores them for an active account, one that left and one created in the call", async () => {
+      const archivedAt = new Date("2026-09-01T00:00:00Z");
+      const t = makeDb({ accounts: [account("A"), account("GONE", { archivedAt })] });
+      const result = await pay(
+        t,
+        ["A", "GONE", "NEW"].map((id) => sent("PG-1", id, "2026-10-14", 500)),
+        { rows: [row("NEW")] }
+      );
+      assert.deepEqual(result.payments, { ...NONE, created: 3, amount: 1500 });
+      assert.deepEqual(stored(t), [
+        ["acc-A", "PG-1", OCT_14, 500],
+        ["acc-GONE", "PG-1", OCT_14, 500],
+        ["acc-NEW", "PG-1", OCT_14, 500]
+      ]);
+      assert.equal(result.archived, 0);
+      assert.deepEqual(
+        t.db.accounts.map((a) => a.archivedAt),
+        [null, archivedAt, null]
+      );
+    });
+
+    it("accepts a payment of an account that exits in the same call", async () => {
+      const t = makeDb({ accounts: [account("A")] });
+      const result = await pay(t, [sent("PG-1", "A", "2026-10-14", 500)], {
+        exits: [{ externalId: "A", reason: "OTHER" }]
+      });
+      assert.equal(result.archived, 1);
+      assert.equal(result.payments.created, 1);
+    });
+
+    it("writes nothing when a payment is resent unchanged", async () => {
+      const t = makeDb({
+        accounts: [account("A")],
+        payments: [payment("PG-1", "A", "2026-10-14", 500)]
+      });
+      const result = await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);
+      assert.deepEqual(result.payments, { ...NONE, unchanged: 1 });
+      assert.equal(t.db.paymentWrites, 0);
+    });
+
+    for (const [change, date, amount] of [
+      ["date", "2026-10-12", 500],
+      ["amount", "2026-10-14", 700]
+    ] as const) {
+      it(`replaces a payment resent with another ${change}, with its snapshot`, async () => {
+        const t = makeDb({
+          accounts: [account("A")],
+          payments: [{ ...payment("PG-1", "A", "2026-10-14", 500), hasGestion: true }]
+        });
+        const result = await pay(t, [sent("PG-1", "A", date, amount)]);
+        assert.deepEqual(result.payments, { ...NONE, updated: 1, amount });
+        assert.deepEqual(stored(t), [["acc-A", "PG-1", `${date}T00:00:00.000Z`, amount]]);
+        assert.equal(t.db.payments[0]!.hasGestion, false);
+      });
+    }
+
+    it("removes a payment resent with 0; with nothing stored it is unchanged", async () => {
+      const t = makeDb({
+        accounts: [account("A")],
+        payments: [payment("PG-1", "A", "2026-10-14", 500)]
+      });
+      const zero = [sent("PG-1", "A", "2026-10-14", 0)];
+      assert.deepEqual((await pay(t, zero)).payments, { ...NONE, removed: 1 });
+      assert.deepEqual(stored(t), []);
+      assert.deepEqual((await pay(t, zero)).payments, { ...NONE, unchanged: 1 });
+      assert.deepEqual(stored(t), []);
+    });
+
+    it("tells payments apart by paymentId and account", async () => {
+      const t = makeDb({ accounts: [account("A"), account("B")] });
+      const result = await pay(t, [
+        sent("PG-1", "A", "2026-10-14", 500),
+        sent("PG-2", "A", "2026-10-14", 500),
+        sent("PG-1", "B", "2026-10-14", 500)
+      ]);
+      assert.equal(result.payments.created, 3);
+      assert.equal(t.db.payments.length, 3);
+    });
+
+    it("skips and lists once an account that was never in the portfolio", async () => {
+      const t = makeDb({ accounts: [account("A")] });
+      const result = await pay(
+        t,
+        [
+          sent("PG-1", "X", "2026-10-14", 500),
+          sent("PG-2", "X", "2026-10-15", 0),
+          sent("PG-3", "A", "2026-10-14", 100)
+        ],
+        { rows: [row("A", { outstandingBalance: 900 })] }
+      );
+      assert.deepEqual(result.payments, {
+        ...NONE,
+        created: 1,
+        amount: 100,
+        unknownAccounts: ["X"]
+      });
+      assert.equal(t.db.accounts[0]!.outstandingBalance, 900);
+    });
+
+    describe("already in another portfolio", () => {
+      const there = () => payment("PG-1", "A", "2026-10-14", 500, "p2");
+      const listed = [{ paymentId: "PG-1", externalId: "A", portfolioId: "p2" }];
+
+      for (const amount of [500, 0]) {
+        it(`lists it, stores nothing and leaves the other row, with amount ${amount}`, async () => {
+          for (const accounts of [[account("A")], []]) {
+            const t = makeDb({ accounts, payments: [there()] });
+            const result = await pay(t, [sent("PG-1", "A", "2026-10-14", amount)]);
+            assert.deepEqual(result.payments, { ...NONE, inOtherPortfolio: listed });
+            assert.deepEqual(stored(t), [["acc-p2-A", "PG-1", OCT_14, 500]]);
+          }
+        });
+      }
+
+      it("deletes the copy this portfolio had", async () => {
+        const t = makeDb({
+          accounts: [account("A")],
+          payments: [payment("PG-1", "A", "2026-10-13", 500), there()]
+        });
+        const result = await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);
+        assert.deepEqual(result.payments, { ...NONE, inOtherPortfolio: listed });
+        assert.deepEqual(stored(t), [["acc-p2-A", "PG-1", OCT_14, 500]]);
+      });
+
+      it("doesn't match another date, paymentId, account or workspace", async () => {
+        const t = makeDb({
+          accounts: [account("A")],
+          payments: [
+            payment("PG-1", "A", "2026-10-13", 500, "p2"),
+            payment("PG-2", "A", "2026-10-14", 500, "p2"),
+            payment("PG-1", "B", "2026-10-14", 500, "p2"),
+            payment("PG-1", "A", "2026-10-14", 500, "p3", "other-ws")
+          ]
+        });
+        const result = await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);
+        assert.deepEqual(result.payments, { ...NONE, created: 1, amount: 500 });
+      });
+    });
+
+    describe("snapshot", () => {
+      const log = (id: string, contactedAt: string, accountId = "acc-A") => ({
+        id,
+        portfolioAccountId: accountId,
+        campaignId: "c1",
+        campaign: { name: "Campaign c1" },
+        agentType: "VOICE_AI",
+        delivery: "DELIVERED",
+        path: "ENGAGED",
+        outcome: "PAYMENT_PROMISE",
+        contactedAt: new Date(contactedAt)
+      });
+
+      // The workspace is at UTC-4: the payment's day ends at 04:00 UTC of the next one.
+      for (const [when, contactedAt, hasGestion, days] of [
+        ["2 days before", "2026-10-12T15:00:00Z", true, 2],
+        ["in the last minute of the payment's day", "2026-10-15T03:59:30Z", true, 0],
+        ["the day after", "2026-10-15T04:00:00Z", false, null],
+        ["on the first of the 7 days", "2026-10-08T04:00:00Z", true, 6],
+        ["8 days before", "2026-10-06T15:00:00Z", false, null]
+      ] as const) {
+        it(`hasGestion is ${hasGestion} for a gestión ${when}`, async () => {
+          const t = makeDb({ accounts: [account("A")], logs: [log("l1", contactedAt)] });
+          await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);
+          const saved = t.db.payments[0]!;
+          assert.equal(saved.hasGestion, hasGestion);
+          assert.equal(saved.daysSinceLastTouch, days);
+          assert.equal((saved.context as Row).hasGestion, hasGestion);
+        });
+      }
+
+      it("stores the last touch and the campaigns of its own account only", async () => {
+        const t = makeDb({
+          accounts: [account("A"), account("B")],
+          logs: [log("l1", "2026-10-13T15:00:00Z"), log("l2", "2026-10-13T16:00:00Z", "acc-B")]
+        });
+        await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);
+        const saved = t.db.payments[0]!;
+        const context = saved.context as { touches: number; lastTouch: Row };
+        assert.equal(saved.lastTouchAgentType, "VOICE_AI");
+        assert.equal(saved.lastTouchOutcome, "PAYMENT_PROMISE");
+        assert.deepEqual(saved.campaignIds, ["c1"]);
+        assert.equal(context.touches, 1);
+        assert.equal(context.lastTouch.contactLogId, "l1");
+      });
+    });
+
+    it("archives nothing, keeps lastSyncedAt and leaves accounts and promises alone", async () => {
+      const t = makeDb({
+        accounts: [account("A"), account("B")],
+        promises: [promise("A")]
+      });
+      const before = structuredClone({ accounts: t.db.accounts, promises: t.db.promises });
+      const result = await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);
+      assert.equal(result.archived, 0);
+      assert.equal("lastSyncedAt" in t.db.portfolioUpdate!, false);
+      assert.deepEqual({ accounts: t.db.accounts, promises: t.db.promises }, before);
+      assert.equal(t.db.recoveries.length, 0);
+    });
+
+    it("rejects a date after today in the workspace's timezone, writing nothing", async () => {
+      const t = makeDb({ accounts: [account("A")] });
+      // 22:00 on October 31 in the workspace, already November 1 in UTC.
+      await at("2026-11-01T02:00:00Z", async () => {
+        await assert.rejects(
+          pay(t, [sent("PG-1", "A", "2026-11-01", 500)], { rows: [row("B")] }),
+          (err: unknown) => {
+            assert.ok(err instanceof ValidationError);
+            assert.equal(
+              err.fieldErrors[0]?.message,
+              'payment "PG-1" has a future date (2026-11-01)'
+            );
+            return true;
+          }
+        );
+        assert.equal(t.db.accounts.length, 1);
+        assert.equal(t.db.payments.length, 0);
+        assert.equal(t.db.portfolioUpdate, null);
+
+        const today = await pay(t, [sent("PG-1", "A", "2026-10-31", 500)]);
+        assert.equal(today.payments.created, 1);
+      });
+    });
+
+    it("locks the workspace's payments before the portfolio", async () => {
+      const t = makeDb({ accounts: [account("A")] });
+      await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);
+      assert.deepEqual(t.db.locks, ["payments:ws", "p1"]);
+    });
+
+    it("returns zeros when the call has none", async () => {
+      const result = await sync(makeDb(), { mode: "APPEND_ONLY", rows: [row("A")] });
+      assert.deepEqual(result.payments, NONE);
     });
   });
 

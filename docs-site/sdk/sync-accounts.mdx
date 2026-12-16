@@ -32,8 +32,8 @@ elegiste.
 
   </Step>
   <Step title="Envía las filas">
-    Pasa el `portfolioId`, un `mode` y al menos una fila o una salida (solo `REPLACE` acepta
-    un lote vacío). Cada fila necesita un `externalId`, un `fullName` y un
+    Pasa el `portfolioId`, un `mode` y al menos una fila, una salida o un pago (solo `REPLACE`
+    acepta un lote vacío). Cada fila necesita un `externalId`, un `fullName` y un
     `outstandingBalance`.
 
     ```ts
@@ -50,14 +50,16 @@ elegiste.
   </Step>
   <Step title="Lee los conteos">
     La llamada devuelve cuántas cuentas se crearon, actualizaron y archivaron, el nuevo total
-    activo de la cartera, las salidas por motivo y las recuperaciones detectadas.
+    activo de la cartera, las salidas por motivo, las recuperaciones detectadas y qué pasó con
+    los pagos que enviaste.
 
     ```ts
     console.log(result);
     // {
     //   created: 2, updated: 0, archived: 0, total: 2,
     //   exitsByReason: { CAUGHT_UP: 0, PAID_OFF: 0, WRITTEN_OFF: 0, OTHER: 0, UNKNOWN: 0, classified: 0, skipped: 0 },
-    //   recoveries: { partial: 0, caughtUp: 0, paidOff: 0, amount: 0 }
+    //   recoveries: { partial: 0, caughtUp: 0, paidOff: 0, amount: 0 },
+    //   payments: { created: 0, updated: 0, removed: 0, unchanged: 0, amount: 0, unknownAccounts: [], inOtherPortfolio: [] }
     // }
     ```
 
@@ -175,6 +177,48 @@ cuenta en la fecha en que salió, así que la cifra de un período ya cerrado pu
 promesas que esa salida había expirado pasan a **Cumplida**. Enviar de nuevo una salida que ya
 tiene motivo no cambia nada (`exitsByReason.skipped`), así que puedes reintentar una
 sincronización sin duplicar nada.
+
+## Informa los pagos
+
+Envía en `payments` cada pago que recibes. Por ahora QCobro los guarda, pero **Recuperado** todavía no
+los usa.
+
+```ts
+await client.portfolios.syncAccounts({
+  portfolioId: "f47ac10b-...",
+  mode: "UPDATE_EXISTING",
+  rows: [],
+  payments: [
+    { paymentId: "P-1001", externalId: "A-1", date: "2026-10-05", amount: 500 },
+    { paymentId: "P-1002", externalId: "A-2", date: "2026-10-07", amount: 845 }
+  ]
+});
+```
+
+| Campo        | Qué lleva                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `paymentId`  | El número de recibo o transacción de tu sistema. Debe ser único por cuenta y no cambiar entre envíos. |
+| `externalId` | La cuenta que pagó.                                                                                   |
+| `date`       | El día del pago (`YYYY-MM-DD`), en la zona horaria del workspace. No puede ser futuro.                |
+| `amount`     | El importe pagado. `0` elimina un pago que ya enviaste.                                               |
+
+Los cuatro campos son obligatorios. Puedes enviar `payments` junto a `rows` y `exits`, o solos, salvo
+en `REPLACE`, que no acepta pagos solos.
+
+- **Reenviar es seguro.** Si repites un `paymentId` en la misma cuenta, no se suma otra vez; si cambió su
+  fecha o su importe, se corrige. Envía siempre el valor actual: la última llamada gana.
+- **No generes un `paymentId` nuevo en cada envío**: el pago se contaría dos veces.
+- **Si un pago era de otra cuenta**, envíalo en la cuenta correcta y con `amount: 0` en la equivocada.
+- **Envía cada pago a una sola cartera**, aquella en la que estaba la cuenta cuando pagó, y sus
+  correcciones también. Si ya está en otra cartera del workspace, se omite y vuelve en
+  `payments.inOtherPortfolio`.
+- **Puedes cargar meses anteriores**, incluso de cuentas que ya salieron. Esas cuentas no vuelven a la
+  cartera.
+- **Los pagos de cuentas que nunca estuvieron en la cartera se omiten.** Sus `externalId` vuelven en
+  `payments.unknownAccounts`. Sincroniza esas cuentas y reenvía los pagos.
+
+Actualiza antes `@qcobro/sdk`, `@qcobro/ctl` o `@qcobro/mcp` a la última versión: una versión que no
+conoce `payments` lo descarta sin avisar.
 
 ## Cómo se detectan los pagos parciales
 
@@ -307,6 +351,13 @@ lote. Los demás son opcionales, pero cada uno alimenta algo. Usa esta tabla par
   Recuperaciones registradas por esta llamada: `partial`, `caughtUp`, `paidOff`, y `amount`, la suma
   de sus importes.
 </ResponseField>
+<ResponseField name="payments" type="object">
+  Qué pasó con los pagos de `payments`: `created`, `updated`, `removed` y `unchanged` (ya estaban
+  guardados con la misma fecha e importe, o enviaste `0` y no había nada que eliminar). `amount` es
+  la suma de los creados y actualizados. `unknownAccounts` lista los `externalId` que nunca
+  estuvieron en la cartera, e `inOtherPortfolio` los pagos que ya están en otra cartera del
+  workspace: `{ paymentId, externalId, portfolioId }`.
+</ResponseField>
 
 ## Maneja los errores de validación
 
@@ -314,15 +365,20 @@ Las filas se validan **en el cliente** contra el esquema compartido de QCobro an
 cualquier petición. Estos casos lanzan un `ValidationError` con detalle por campo y no hacen
 ninguna llamada de red:
 
-- un lote sin filas ni salidas en `APPEND_ONLY` o `UPDATE_EXISTING`: `rows and exits must not both be empty in APPEND_ONLY mode (only REPLACE accepts an empty batch)`;
+- un lote sin filas, salidas ni pagos en `APPEND_ONLY` o `UPDATE_EXISTING`: `rows, exits and payments must not all be empty in APPEND_ONLY mode (only REPLACE accepts an empty batch)`;
 - un `mode` desconocido o un `email` malformado;
 - un `externalId` en `rows` y en `exits`: `externalId "A-1" appears in both rows and exits`;
 - un `externalId` repetido en `exits`: `externalId "A-1" appears twice in exits`;
 - un `reason` desconocido: `reason must be one of CAUGHT_UP, PAID_OFF, WRITTEN_OFF, OTHER`;
-- una salida `CAUGHT_UP` o `PAID_OFF` sin `missedInstallments` o `termsAmount` (`required when reason is CAUGHT_UP or PAID_OFF`), o con valores de 0 o menos (`must be greater than 0`).
+- una salida `CAUGHT_UP` o `PAID_OFF` sin `missedInstallments` o `termsAmount` (`required when reason is CAUGHT_UP or PAID_OFF`), o con valores de 0 o menos (`must be greater than 0`);
+- un pago repetido en la misma cuenta: `payment "P-1001" of "A-1" appears twice in payments`;
+- una fecha de pago que no existe o con otro formato: `invalid date "2026-13-01" (use YYYY-MM-DD)`;
+- pagos solos en `REPLACE`: `REPLACE with payments needs rows or exits (use UPDATE_EXISTING to send only payments)`.
 
-El servidor rechaza además, sin escribir nada, una salida cuyo `externalId` no existe en la
-cartera (`externalId(s) not in this portfolio: A-9`).
+El servidor rechaza además, sin escribir nada:
+
+- una salida cuyo `externalId` no existe en la cartera (`externalId(s) not in this portfolio: A-9`);
+- un pago con fecha futura (`payment "P-1001" has a future date (2026-12-31)`).
 
 ```ts
 import { ValidationError } from "@qcobro/sdk";
@@ -331,7 +387,7 @@ try {
   await client.portfolios.syncAccounts({
     portfolioId: "f47ac10b-...",
     mode: "APPEND_ONLY",
-    rows: [] // un lote sin filas ni salidas se rechaza fuera de REPLACE
+    rows: [] // un lote sin filas, salidas ni pagos se rechaza fuera de REPLACE
   });
 } catch (err) {
   if (err instanceof ValidationError) {

@@ -96,6 +96,63 @@ After mutating account rows the transaction SHALL recompute and persist `account
 - **THEN** the entire operation is rolled back
 - **AND** the portfolio's accounts, aggregate stats, and `lastSyncedAt` remain unchanged from before the sync
 
+### Requirement: Payments in the sync
+
+A sync SHALL accept an optional `payments` list of `{ paymentId, externalId, date, amount }`, applied
+after its rows and exits in the same transaction. `date` is a calendar date in the workspace's
+timezone, stored without a timezone shift. A payment SHALL be identified by `externalId` and
+`paymentId` within its portfolio. Payments SHALL NOT change an account's balance, installments,
+promises or archived state, and a call with only payments SHALL archive nothing and leave the
+portfolio's `lastSyncedAt` unchanged. No recovered figure reads the stored payments.
+
+The result SHALL carry `payments`: the `created`, `updated`, `removed` and `unchanged` counts, the
+`amount` of the created and updated ones, `unknownAccounts` and `inOtherPortfolio`.
+
+Each payment SHALL store a snapshot of the account's gestiones in the 7 calendar days ending on the
+payment's day, in the workspace's timezone, rebuilt only when the payment is created or updated.
+
+#### Scenario: Payments of active, archived and new accounts
+
+- **WHEN** a sync sends payments for an active account, one that left and one its rows create
+- **THEN** the three are stored
+- **AND** no account is archived or restored by them
+
+#### Scenario: A payment is resent
+
+- **WHEN** a stored payment is sent again
+- **THEN** it counts as `unchanged` and nothing is written when its date and amount are the same
+- **AND** it is replaced and counts as `updated` when either differs
+- **AND** it is deleted and counts as `removed` when the amount is 0, or as `unchanged` when nothing
+  was stored
+
+#### Scenario: Another portfolio already has the payment
+
+- **WHEN** another portfolio of the workspace holds the same `externalId`, `paymentId` and date,
+  including when both syncs run at once
+- **THEN** the payment is not stored here, any copy already here is deleted, and it is listed only in
+  `inOtherPortfolio`
+- **AND** the other portfolio's payment is unchanged
+
+#### Scenario: The account was never in the portfolio
+
+- **WHEN** a payment's `externalId` was never in the portfolio
+- **THEN** the payment is skipped, its `externalId` is listed once in `unknownAccounts`, and the rest
+  of the call is applied
+
+#### Scenario: Gestión before the payment
+
+- **WHEN** the account had a gestión 2 days before the payment
+- **THEN** the payment has gestión
+- **AND** a gestión only the day after, or only 8 days before, does not count
+
+#### Scenario: Invalid payments reject the whole call
+
+- **WHEN** a payment repeats a `paymentId` of the same account, or its date is not a real calendar
+  date or is after today in the workspace's timezone
+- **THEN** the call fails with a validation error and nothing is written
+- **AND** so does a REPLACE call with payments but no rows or exits, or a call in another mode with
+  no rows, exits or payments
+
 ### Requirement: CSV column validation
 
 The webapp CSV parser SHALL validate that required columns are present and that required fields in each row are non-empty before submitting rows to the API. Invalid files SHALL surface structured errors to the operator before any API call is made.

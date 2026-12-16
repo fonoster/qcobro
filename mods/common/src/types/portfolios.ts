@@ -1,4 +1,4 @@
-import type { RecoveryTx } from "./recovery.js";
+import type { PaymentTx, RecoveryTx } from "./recovery.js";
 import type { WorkspaceSettingsClient } from "./workspaceSettings.js";
 import type {
   AccountRowInput,
@@ -128,9 +128,10 @@ export interface PortfolioClient {
   $transaction<T>(fn: (tx: PortfolioClient) => Promise<T>): Promise<T>;
 }
 
-/** The transaction the sync runs in: portfolios, recovery tracking and the daily principal. */
+/** The transaction the sync runs in: portfolios, recoveries, payments, daily principal. */
 export type SyncAccountsTx = Omit<PortfolioClient, "$transaction"> &
-  RecoveryTx & {
+  RecoveryTx &
+  PaymentTx & {
     portfolioDailyPrincipal: {
       upsert(args: {
         where: { portfolioId_day: { portfolioId: string; day: Date } };

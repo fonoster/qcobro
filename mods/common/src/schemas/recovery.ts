@@ -1,16 +1,6 @@
 import { z } from "zod";
+import { dateString, isCalendarDate } from "./dateString.js";
 import { checkExitEntry, checkUniqueExits, EXIT_REASONS, exitEntrySchema } from "./portfolios.js";
-
-/** True for a real calendar date written as YYYY-MM-DD (rejects 2026-13-01 and 2026-02-30). */
-function isCalendarDate(v: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const time = Date.parse(`${v}T00:00:00Z`);
-  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(v);
-}
-
-const dateString = z.string().refine(isCalendarDate, {
-  error: (issue) => `invalid date "${String(issue.input)}" (use YYYY-MM-DD)`
-});
 
 // A calendar period: both dates inclusive, resolved in the workspace's timezone.
 const period = { from: dateString, to: dateString };

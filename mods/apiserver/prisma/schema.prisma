@@ -176,6 +176,7 @@ model Portfolio {
   campaignLinks           CampaignPortfolio[]
   recoveries              Recovery[]
   dailyPrincipals         PortfolioDailyPrincipal[]
+  payments                Payment[]
 
   @@index([workspaceRef, archivedAt])
   @@map("portfolios")
@@ -236,6 +237,7 @@ model PortfolioAccount {
   paymentPromises    PaymentPromise[]
   exits              AccountExit[]
   recoveries         Recovery[]
+  payments           Payment[]
 
   @@unique([portfolioId, externalId])
   @@index([portfolioId, archivedAt])
@@ -597,6 +599,32 @@ model Recovery {
 
   @@index([portfolioId, detectedAt])
   @@map("recoveries")
+}
+
+// A payment the client received and sent in the sync's `payments`. `paymentId` is the client's own
+// receipt or transaction id, unique per account. The snapshot is rebuilt only when the payment
+// changes.
+model Payment {
+  id                 String           @id @default(uuid())
+  portfolioId        String
+  portfolioAccountId String
+  paymentId          String
+  date               DateTime         @db.Date
+  amount             Float
+  // Gestiones in the 7 days up to the end of the payment's day.
+  hasGestion         Boolean
+  lastTouchAgentType AgentType?
+  lastTouchOutcome   Outcome?
+  daysSinceLastTouch Int?
+  campaignIds        String[]
+  context            Json
+  createdAt          DateTime         @default(now())
+  portfolio          Portfolio        @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  portfolioAccount   PortfolioAccount @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioAccountId, paymentId])
+  @@index([portfolioId, date])
+  @@map("payments")
 }
 
 enum EngineEventKind {
