@@ -112,6 +112,29 @@ test.describe("outstanding principal", () => {
     expect(summary.accountsWithoutPrincipal).toBe(0);
   });
 
+  test("an outstanding_principal cell that isn't a number stores null", async ({ page }) => {
+    const cells = ["N/A", "-", "pendiente", "0", '"8,000"'];
+    const portfolioId = await importPrincipals(page, cells);
+    const { items } = await query(page, "portfolios.listAccounts", {
+      portfolioId,
+      limit: 50,
+      offset: 0
+    });
+    const stored = Object.fromEntries(
+      items.map((a: { externalId: string; outstandingPrincipal: number | null }) => [
+        a.externalId,
+        a.outstandingPrincipal
+      ])
+    );
+    expect(stored).toEqual({
+      "FT-PRI-1": null,
+      "FT-PRI-2": null,
+      "FT-PRI-3": null,
+      "FT-PRI-4": 0,
+      "FT-PRI-5": 8000
+    });
+  });
+
   test("an empty outstanding_principal cell stores null", async ({ page }) => {
     const portfolioId = await importPrincipals(page, ["8000", ""]);
     const { items } = await query(page, "portfolios.listAccounts", {

@@ -31,8 +31,20 @@ const STORED_PAYMENT_SELECT = {
 const paymentKey = (p: { externalId: string; paymentId: string }) =>
   JSON.stringify([p.externalId, p.paymentId]);
 
-/** Rejects the call when a payment is dated after today in the workspace's timezone. */
+// Any older payment date is a typo, such as year 0026.
+const OLDEST_PAYMENT_DATE = "2000-01-01";
+
+/**
+ * Rejects the call when a payment is dated before 2000, or after today in the workspace's timezone.
+ */
 export function checkPaymentDates(payments: PaymentEntryInput[], timezone: string): void {
+  const tooOld = payments.find((p) => p.date < OLDEST_PAYMENT_DATE);
+  if (tooOld) {
+    throw businessError(
+      "payments",
+      `payment "${tooOld.paymentId}" has a date before 2000 (${tooOld.date})`
+    );
+  }
   const today = localDateString(new Date(), timezone);
   const future = payments.find((p) => p.date > today);
   if (future) {

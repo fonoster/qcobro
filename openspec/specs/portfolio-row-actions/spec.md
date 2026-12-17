@@ -87,7 +87,8 @@ last payment an account reports and exits SHALL NOT add to it. A portfolio SHALL
 recovered-amount field, and no form SHALL let the operator enter or override a portfolio's
 recovered amount. The dialog that removes one account as Al día or Saldada SHALL take the
 installments paid and the amount of each, and send their product as one payment dated today in the
-workspace's timezone, with `console-<date>` as its `paymentId`.
+workspace's timezone. Its `paymentId` SHALL be `console-<uuid>`, new each time the dialog opens and
+the same when the operator retries a failed removal.
 
 #### Scenario: Edit modal does not expose recovered amount
 
@@ -110,6 +111,12 @@ workspace's timezone, with `console-<date>` as its `paymentId`.
 
 - **WHEN** an operator removes an account as Al día with 3 installments of 4,200
 - **THEN** the account is archived and one payment of 12,600 dated today is stored for it
+
+#### Scenario: Two removals on the same day keep both payments
+
+- **WHEN** an operator removes as Al día two accounts with the same `externalId` in two portfolios, or
+  one account that was imported again after its first removal, all on the same day
+- **THEN** every payment is stored
 
 #### Scenario: Removing an account for another reason records no payment
 

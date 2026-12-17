@@ -1003,6 +1003,27 @@ describe("syncAccounts", () => {
       });
     });
 
+    it("rejects a mistyped year, naming the payment and writing nothing", async () => {
+      const t = makeDb({ accounts: [account("A")] });
+      for (const date of ["0026-10-05", "1999-12-31"]) {
+        await assert.rejects(
+          pay(t, [sent("PG-1", "A", "2026-10-14", 500), sent("PG-2", "A", date, 500)]),
+          (err: unknown) => {
+            assert.ok(err instanceof ValidationError, String(err));
+            assert.equal(
+              err.fieldErrors[0]?.message,
+              `payment "PG-2" has a date before 2000 (${date})`
+            );
+            return true;
+          }
+        );
+      }
+      assert.equal(t.db.payments.length, 0);
+
+      const oldest = await pay(t, [sent("PG-1", "A", "2000-01-01", 500)]);
+      assert.equal(oldest.payments.created, 1);
+    });
+
     it("locks the workspace's payments before the portfolio", async () => {
       const t = makeDb({ accounts: [account("A")] });
       await pay(t, [sent("PG-1", "A", "2026-10-14", 500)]);

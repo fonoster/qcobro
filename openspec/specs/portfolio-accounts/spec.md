@@ -149,7 +149,7 @@ payment's day, in the workspace's timezone, rebuilt only when the payment is cre
 #### Scenario: Invalid payments reject the whole call
 
 - **WHEN** a payment repeats a `paymentId` of the same account, or its date is not a real calendar
-  date or is after today in the workspace's timezone
+  date, is before 2000 or is after today in the workspace's timezone
 - **THEN** the call fails with a validation error and nothing is written
 - **AND** so does a REPLACE call with payments but no rows or exits, or a call in another mode with
   no rows, exits or payments
@@ -190,7 +190,7 @@ Each `PortfolioAccount` record SHALL carry the following fields derived from the
 | `best_time_to_call`     | `bestTimeToCall`       |          | string                                                                 |
 | `customer_segment`      | `customerSegment`      |          | string                                                                 |
 | `principal_amount`      | `principalAmount`      |          | decimal, the original loan amount                                      |
-| `outstanding_principal` | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell is empty             |
+| `outstanding_principal` | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell isn't a number       |
 | `terms_amount`          | `termsAmount`          |          | decimal                                                                |
 | `terms_frequency`       | `termsFrequency`       |          | string                                                                 |
 | `terms_length`          | `termsLength`          |          | integer                                                                |
