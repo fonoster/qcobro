@@ -378,7 +378,8 @@ ninguna llamada de red:
 El servidor rechaza además, sin escribir nada:
 
 - una salida cuyo `externalId` no existe en la cartera (`externalId(s) not in this portfolio: A-9`);
-- un pago con fecha futura (`payment "P-1001" has a future date (2026-12-31)`).
+- un pago con fecha futura (`payment "P-1001" has a future date (2026-12-31)`);
+- un pago con fecha anterior al año 2000, casi siempre un error al escribir el año (`payment "P-1001" has a date before 2000 (0026-10-05)`).
 
 ```ts
 import { ValidationError } from "@qcobro/sdk";
