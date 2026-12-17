@@ -189,7 +189,7 @@ Each `PortfolioAccount` record SHALL carry the following fields derived from the
 | `best_time_to_call`     | `bestTimeToCall`       |          | string                                                                 |
 | `customer_segment`      | `customerSegment`      |          | string                                                                 |
 | `principal_amount`      | `principalAmount`      |          | decimal, the original loan amount                                      |
-| `outstanding_principal` | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell is empty             |
+| `outstanding_principal` | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell isn't a number       |
 | `terms_amount`          | `termsAmount`          |          | decimal                                                                |
 | `terms_frequency`       | `termsFrequency`       |          | string                                                                 |
 | `terms_length`          | `termsLength`          |          | integer                                                                |
