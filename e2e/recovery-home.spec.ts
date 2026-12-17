@@ -49,6 +49,10 @@ function row(externalId: string, fullName: string, missedInstallments: number, t
   };
 }
 
+/** The id the console gives a removal's payment: random, so no other removal can share it. */
+const CONSOLE_PAYMENT_ID =
+  /^console-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 interface AccountRow {
   id: string;
   externalId: string;
@@ -277,12 +281,20 @@ test.describe("Recuperado by period", () => {
       return request.postDataJSON()["0"];
     };
 
-    expect(await remove("Ana Paga", /^Al día/)).toEqual({
+    const paid = await remove("Ana Paga", /^Al día/);
+    expect(paid).toEqual({
       portfolioId,
       mode: "UPDATE_EXISTING",
       rows: [],
       exits: [{ externalId: "QT-1", reason: "CAUGHT_UP" }],
-      payments: [{ paymentId: `console-${date}`, externalId: "QT-1", date, amount: 12600 }]
+      payments: [
+        {
+          paymentId: expect.stringMatching(CONSOLE_PAYMENT_ID),
+          externalId: "QT-1",
+          date,
+          amount: 12600
+        }
+      ]
     });
     expect(await remove("Luis Castigado", /^Castigada/)).toEqual({
       portfolioId,
@@ -299,7 +311,7 @@ test.describe("Recuperado by period", () => {
     });
     expect(stored.total).toBe(1);
     expect(stored.items[0]).toMatchObject({
-      paymentId: `console-${date}`,
+      paymentId: paid.payments[0].paymentId,
       externalId: "QT-1",
       date,
       amount: 12600
@@ -311,6 +323,73 @@ test.describe("Recuperado by period", () => {
     await expect(card.getByText("1 pago con gestión", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Promesas de pago" }).click();
     await expect(page.getByRole("row", { name: /Ana Paga/ }).getByText("Cumplida")).toBeVisible();
+  });
+
+  test("each paid removal keeps its own payment, also after a retry", async ({ page }) => {
+    const stamp = Date.now();
+    await signUpAndEnter(page, newOwner("quitar-dos"), `WS ${stamp}`);
+    // Two clients can number a loan the same.
+    const sendAccount = async (portfolioId: string, terms: number) => {
+      await mutate(page, "portfolios.syncAccounts", {
+        portfolioId,
+        mode: "UPDATE_EXISTING",
+        rows: [row("1001", "Ana Paga", 1, terms)]
+      });
+      await page.goto(`/portfolios/${portfolioId}`);
+    };
+    const first = await createPortfolio(page, `Cartera A ${stamp}`, `cli-a-${stamp}`);
+    const second = await createPortfolio(page, `Cartera B ${stamp}`, `cli-b-${stamp}`);
+    const date = await today(page);
+
+    const dialog = page.getByRole("dialog", { name: "¿Quitar a Ana Paga?" });
+    const open = async () => {
+      await page
+        .locator("tr", { hasText: "Ana Paga" })
+        .getByRole("button", { name: "Acciones" })
+        .click();
+      await page.getByRole("button", { name: "Quitar de la cartera" }).click();
+      await dialog.getByRole("radio", { name: /^Al día/ }).check();
+    };
+    /** Confirms the removal and returns the payment's id. */
+    const confirm = async (): Promise<string> => {
+      const [request] = await Promise.all([
+        page.waitForRequest((r) => r.url().includes("portfolios.syncAccounts")),
+        dialog.getByRole("button", { name: "Quitar cuenta" }).click()
+      ]);
+      return request.postDataJSON()["0"].payments[0].paymentId;
+    };
+
+    // --- The server stores the removal but its answer is lost, so the operator retries -----
+    await sendAccount(first, 4200);
+    await open();
+    await page.route(
+      /portfolios\.syncAccounts/,
+      async (route) => {
+        await route.fetch();
+        await route.abort();
+      },
+      { times: 1 }
+    );
+    const lost = await confirm();
+    await expect(dialog.getByText("No se pudo quitar la cuenta")).toBeVisible();
+    expect(await confirm()).toBe(lost);
+    await expect(dialog).toBeHidden();
+
+    // --- Imported and removed again the same day, then the same number in another portfolio -
+    await sendAccount(first, 1500);
+    await open();
+    expect(await confirm()).not.toBe(lost);
+    await expect(dialog).toBeHidden();
+    await sendAccount(second, 900);
+    await open();
+    await confirm();
+    await expect(dialog).toBeHidden();
+
+    const stored = await query<{ items: { amount: number }[] }>(page, "recovery.list", {
+      from: date,
+      to: date
+    });
+    expect(stored.items.map((p) => p.amount).sort((a, b) => a - b)).toEqual([900, 1500, 4200]);
   });
 });
 

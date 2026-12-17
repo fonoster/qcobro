@@ -7,6 +7,7 @@ import {
   type PaymentEntryInput
 } from "@qcobro/common";
 import { useI18n } from "../../lib/i18n.js";
+import { uuid } from "../../lib/uuid.js";
 import { ChoiceCardGroup } from "../ui/choice-cards.js";
 import { Dialog } from "../ui/dialog.js";
 import { InputGroup } from "../ui/input.js";
@@ -53,6 +54,9 @@ export function RemoveAccountDialog({
   const [installments, setInstallments] = useState(String(account.missedInstallments || ""));
   const [amount, setAmount] = useState(String(account.termsAmount || ""));
   const [submitted, setSubmitted] = useState(false);
+  // One id per opening: retrying a failed removal can't store its payment twice, and no other
+  // removal can share it.
+  const [paymentId] = useState(() => `console-${uuid()}`);
 
   const paid = reason === "CAUGHT_UP" || reason === "PAID_OFF";
   const missedInstallments = Number(installments);
@@ -71,7 +75,7 @@ export function RemoveAccountDialog({
     onRemove({
       exit,
       payment: {
-        paymentId: `console-${date}`,
+        paymentId,
         externalId,
         date,
         amount: missedInstallments * termsAmount
