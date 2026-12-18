@@ -132,9 +132,9 @@ table row only the first column SHALL use the first step; the other columns, fil
 secondary buttons SHALL use a lower one. Every step SHALL keep a contrast of at least 4.5:1 on
 the surfaces it is used on, in both themes.
 
-Accent colors SHALL appear only on the Panel de control's quick links and on what is selected:
-the current workspace's tile and the chosen channel when creating an agent. Channel icons in
-lists and tables SHALL be neutral.
+Accent colors SHALL appear only on quick links (the Panel de control's and the Agentes IA page's)
+and on what is selected: the current workspace's tile and the chosen channel when creating an
+agent. Channel icons in lists and tables SHALL be neutral.
 
 #### Scenario: One lead per row
 
@@ -145,6 +145,17 @@ lists and tables SHALL be neutral.
 
 - **WHEN** an operator chooses a channel under "Nuevo agente"
 - **THEN** only that channel's icon tile takes its accent color
+
+### Requirement: Agent quick links
+
+The Agentes IA page SHALL show a "Crear un agente" row above the list, also when the list is
+empty, with one tile per channel in that channel's accent color. A tile SHALL open that channel's
+create form directly, without the channel picker.
+
+#### Scenario: Create an agent from its channel's tile
+
+- **WHEN** an operator selects the "SMS" tile on the Agentes IA page
+- **THEN** the SMS create form opens in the drawer, with no channel step
 
 ### Requirement: Agent forms open in a drawer
 
