@@ -190,9 +190,33 @@ registro no se recalcula después.
 ## Da forma a las filas de cuenta
 
 Cada entrada de `rows` se valida contra el esquema de cuenta compartido. Solo tres campos son
-obligatorios; el resto es opcional, y los campos numéricos de abajo toman `0` por defecto
-cuando se omiten. La excepción son `termsAmount` y `missedInstallments`: si los omites al
-actualizar una cuenta, se conserva el valor guardado (y no se detecta ningún pago parcial).
+obligatorios; el resto es opcional. Al actualizar una cuenta, un campo opcional que omites pierde
+el valor guardado: los que muestran un valor por defecto vuelven a `0` y los demás quedan vacíos. La
+excepción son `termsAmount` y `missedInstallments`: si los omites, se conserva el valor guardado (y no
+se detecta ningún pago parcial).
+
+### Importancia de cada campo
+
+Solo `externalId`, `fullName` y `outstandingBalance` son obligatorios: sin ellos, QCobro rechaza el
+lote. Los demás son opcionales, pero cada uno alimenta algo. Usa esta tabla para decidir qué enviar.
+
+| Campo                                                     | Importancia                                          | Qué pasa si no lo envías                                                                                                                                                      |
+| --------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `externalId`                                              | Obligatorio                                          | Se rechaza el lote. Identifica la cuenta entre sincronizaciones.                                                                                                              |
+| `fullName`                                                | Obligatorio                                          | Se rechaza el lote. Es el nombre que ven tus operadores y que usan los mensajes y los agentes.                                                                                |
+| `outstandingBalance`                                      | Obligatorio                                          | Se rechaza el lote. Es el saldo que se comunica al cliente y el que suma el saldo pendiente de la cartera.                                                                    |
+| `phone`                                                   | Muy importante                                       | Las campañas de voz, SMS y WhatsApp omiten la cuenta.                                                                                                                         |
+| `email`                                                   | Muy importante si usas correo                        | Las campañas de correo omiten la cuenta.                                                                                                                                      |
+| `exits`                                                   | Muy importante                                       | Las cuentas que se ponen al día o saldan su deuda no cuentan como recuperadas. No es un campo de la fila: va junto a `rows`. Ver [Informa las salidas](#informa-las-salidas). |
+| `missedInstallments`                                      | Muy importante                                       | No se detectan pagos parciales. Los agentes no saben cuántas cuotas debe.                                                                                                     |
+| `termsAmount`                                             | Muy importante                                       | Los pagos parciales se registran con importe `0` si la cuenta nunca lo tuvo. Los agentes no saben de cuánto es la cuota.                                                      |
+| `outstandingPrincipal`                                    | Muy importante                                       | QCobro no puede calcular el principal asignado de la cartera. Basta con que falte en una cuenta activa.                                                                       |
+| `daysPastDue`                                             | Muy importante                                       | La cuenta figura con 0 días de atraso.                                                                                                                                        |
+| `principalAmount`                                         | Recomendado                                          | Los agentes no pueden decir el monto original del préstamo.                                                                                                                   |
+| `termsFrequency`, `termsLength`                           | Recomendado                                          | Los agentes no saben cada cuánto vence la cuota ni cuántas son.                                                                                                               |
+| `lastPaymentDate`, `lastPaymentAmount`                    | Recomendado                                          | Los agentes no pueden decir cuándo ni de cuánto fue el último pago. No se usan para detectar pagos.                                                                           |
+| `preferredLanguage`                                       | Recomendado si tus clientes hablan distintos idiomas | Las respuestas automáticas por correo y WhatsApp pueden salir en otro idioma.                                                                                                 |
+| `negotiationOptions`, `customerSegment`, `bestTimeToCall` | Opcional                                             | Solo quedan vacías sus variables en tus mensajes.                                                                                                                             |
 
 <ParamField body="externalId" type="string" required>
   Tu identificador estable de la cuenta. Las cuentas se emparejan entre sincronizaciones por este
@@ -220,7 +244,15 @@ actualizar una cuenta, se conserva el valor guardado (y no se detecta ningún pa
   Tu propia etiqueta de segmentación de la cuenta.
 </ParamField>
 <ParamField body="principalAmount" type="number" default="0">
-  Principal original adeudado.
+  Monto original del préstamo. No cambia con los pagos.
+</ParamField>
+<ParamField body="outstandingPrincipal" type="number">
+  Principal que falta por pagar hoy, sin intereses, mora ni cargos. Debe ser cero o mayor. No lo
+  confundas con `principalAmount`, el monto original del préstamo, que no baja con los pagos, ni con
+  `outstandingBalance`, todo lo que se debe hoy. Envíalo en cada sincronización y en todas las
+  cuentas: si lo omites al actualizar, el valor guardado se borra. Si no tienes el dato, omítelo: no
+  envíes `0`. Actualiza antes `@qcobro/sdk`, `@qcobro/ctl` o `@qcobro/mcp` a la última versión: una
+  versión que no conoce este campo lo descarta sin avisar.
 </ParamField>
 <ParamField body="termsAmount" type="number">
   Importe de la cuota según las condiciones de la cuenta. `0` en una cuenta nueva si se omite; en
@@ -320,4 +352,3 @@ Consulta [Validación y errores](/sdk/errors) para la forma completa del error.
     Captura los fallos de validación del cliente y lee el detalle por campo.
   </Card>
 </CardGroup>
-

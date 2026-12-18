@@ -37,6 +37,7 @@ export function buildSyntheticAccountContext(
     bestTimeToCall: account.bestTimeToCall ?? null,
     customerSegment: account.customerSegment ?? null,
     principalAmount: account.principalAmount,
+    outstandingPrincipal: null,
     termsAmount: account.termsAmount,
     termsFrequency: account.termsFrequency ?? null,
     termsLength: account.termsLength,

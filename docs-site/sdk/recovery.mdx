@@ -44,7 +44,8 @@ subir al clasificar salidas (ver [Clasifica las salidas sin motivo](/sdk/portfol
 ## Obtén el resumen de un período
 
 `summary` devuelve el importe recuperado en el período, separado según la cuenta tuviera o no
-una gestión entre sincronizaciones, y cuántas salidas esperan todavía un motivo.
+una gestión entre sincronizaciones, y cuántas salidas esperan todavía un motivo. Con `portfolioId`
+devuelve además el principal asignado promedio de la cartera.
 
 ```ts
 const summary = await client.recovery.summary({
@@ -52,7 +53,11 @@ const summary = await client.recovery.summary({
   to: "2026-10-31",
   portfolioId: "f47ac10b-..." // opcional
 });
-// → { recovered: 48200, count: 31, withoutGestion: 13300, withoutGestionCount: 9, pendingExits: 7, currency: "DOP" }
+// → {
+//     recovered: 48200, count: 31, withoutGestion: 13300, withoutGestionCount: 9,
+//     pendingExits: 7, currency: "DOP",
+//     averageAssignedPrincipal: 512000, accountsWithoutPrincipal: 0
+//   }
 ```
 
 <ParamField body="from" type="string" required>
@@ -84,6 +89,17 @@ const summary = await client.recovery.summary({
 </ResponseField>
 <ResponseField name="currency" type="string">
   La moneda del workspace (por ejemplo `DOP`).
+</ResponseField>
+<ResponseField name="averageAssignedPrincipal" type="number | null">
+  Promedio, en los días del período hasta hoy, del principal pendiente que suman las cuentas activas
+  de la cartera. Se calcula con el [`outstandingPrincipal`](/sdk/sync-accounts#importancia-de-cada-campo)
+  que envías. Un día sin sincronización usa el último total anterior. No cuentan los días anteriores a
+  la primera sincronización con este dato, ni aquellos cuyo último total se desconoce porque a alguna
+  cuenta activa le faltaba. Es `null` si no envías `portfolioId` o si no se conoce ningún día.
+</ResponseField>
+<ResponseField name="accountsWithoutPrincipal" type="number | null">
+  Cuentas activas que **ahora** no tienen `outstandingPrincipal`. No depende del período. Si es mayor
+  que 0, el total del día no se conoce. Es `null` si no envías `portfolioId`.
 </ResponseField>
 
 ## Desglosa lo recuperado

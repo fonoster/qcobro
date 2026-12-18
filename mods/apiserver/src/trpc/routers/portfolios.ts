@@ -87,7 +87,9 @@ export const portfoliosRouter = router({
     .input(syncAccountsInputSchema)
     .mutation(async ({ input, ctx }) => {
       await assertPortfolioInWorkspace(ctx.prisma, input.portfolioId, ctx.workspace.accessKeyId);
-      return asBadRequest(() => createSyncAccounts(ctx.prisma as never)(input));
+      return asBadRequest(() =>
+        createSyncAccounts(ctx.prisma as never, ctx.workspace.accessKeyId)(input)
+      );
     }),
 
   // Accounts that left the portfolio and haven't come back, newest first.

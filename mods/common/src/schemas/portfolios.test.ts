@@ -64,6 +64,32 @@ describe("syncAccountsInputSchema", () => {
     assert.equal(result.data?.rows[0]?.missedInstallments, undefined);
   });
 
+  const parseRow = (fields: Record<string, unknown>) =>
+    syncAccountsInputSchema.safeParse({
+      portfolioId: "p1",
+      mode: "REPLACE",
+      rows: [{ ...ROW, ...fields }]
+    });
+
+  it("keeps outstandingPrincipal", () => {
+    assert.equal(parseRow({ outstandingPrincipal: 800 }).data?.rows[0]?.outstandingPrincipal, 800);
+    assert.equal(parseRow({ outstandingPrincipal: 0 }).data?.rows[0]?.outstandingPrincipal, 0);
+  });
+
+  it("leaves outstandingPrincipal undefined when omitted", () => {
+    assert.equal(parseRow({}).data?.rows[0]?.outstandingPrincipal, undefined);
+  });
+
+  it("rejects a negative or non-numeric outstandingPrincipal", () => {
+    for (const outstandingPrincipal of [-1, "800"]) {
+      assert.deepEqual(parseRow({ outstandingPrincipal }).error?.issues[0]?.path, [
+        "rows",
+        0,
+        "outstandingPrincipal"
+      ]);
+    }
+  });
+
   for (const mode of ["APPEND_ONLY", "UPDATE_EXISTING"] as const) {
     it(`accepts an exits-only batch in ${mode} mode`, () => {
       const result = syncAccountsInputSchema.safeParse({

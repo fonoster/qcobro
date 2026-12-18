@@ -8,8 +8,13 @@ function cell(cells: string[], header: string[], name: string): string {
 }
 
 function num(v: string): number {
+  return optionalNum(v) ?? 0;
+}
+
+/** The number in the cell, or undefined when it has none: empty, "N/A", "-". */
+function optionalNum(v: string): number | undefined {
   const n = parseFloat(v.replace(/[^0-9.-]/g, ""));
-  return isNaN(n) ? 0 : n;
+  return isNaN(n) ? undefined : n;
 }
 
 function int(v: string): number {
@@ -97,6 +102,8 @@ export function parseCsv(text: string): {
       bestTimeToCall: c("best_time_to_call") || undefined,
       customerSegment: c("customer_segment") || undefined,
       principalAmount: num(c("principal_amount")),
+      // Sent only when it is a number: 0 would read as a loan with no principal left.
+      outstandingPrincipal: optionalNum(c("outstanding_principal")),
       // Sent only when present: an omitted value keeps the stored one, while 0 would read as
       // every account catching up on all its installments.
       termsAmount: c("terms_amount") ? num(c("terms_amount")) : undefined,

@@ -122,25 +122,26 @@ The webapp CSV parser SHALL validate that required columns are present and that 
 
 Each `PortfolioAccount` record SHALL carry the following fields derived from the CSV. Optional fields are omitted when the CSV cell is empty.
 
-| CSV column            | Field                | Required | Type                                                                   |
-| --------------------- | -------------------- | -------- | ---------------------------------------------------------------------- |
-| `loan_id`             | `externalId`         | yes      | string                                                                 |
-| `full_name`           | `fullName`           | yes      | string                                                                 |
-| `phone_number`        | `phone`              |          | string, normalized to E.164 at write time (see below)                  |
-| `email`               | `email`              |          | string                                                                 |
-| `preferred_language`  | `preferredLanguage`  |          | string (BCP-47, e.g. `es-DO`)                                          |
-| `best_time_to_call`   | `bestTimeToCall`     |          | string                                                                 |
-| `customer_segment`    | `customerSegment`    |          | string                                                                 |
-| `principal_amount`    | `principalAmount`    |          | decimal                                                                |
-| `terms_amount`        | `termsAmount`        |          | decimal                                                                |
-| `terms_frequency`     | `termsFrequency`     |          | string                                                                 |
-| `terms_length`        | `termsLength`        |          | integer                                                                |
-| `outstanding_balance` | `outstandingBalance` | yes      | decimal                                                                |
-| `days_past_due`       | `daysPastDue`        |          | integer                                                                |
-| `missed_installments` | `missedInstallments` |          | integer                                                                |
-| `last_payment_date`   | `lastPaymentDate`    |          | ISO date                                                               |
-| `last_payment_amount` | `lastPaymentAmount`  |          | decimal                                                                |
-| `negotiation_options` | `negotiationOptions` |          | JSON string — array of `{terms_amount, terms_frequency, terms_length}` |
+| CSV column              | Field                  | Required | Type                                                                   |
+| ----------------------- | ---------------------- | -------- | ---------------------------------------------------------------------- |
+| `loan_id`               | `externalId`           | yes      | string                                                                 |
+| `full_name`             | `fullName`             | yes      | string                                                                 |
+| `phone_number`          | `phone`                |          | string, normalized to E.164 at write time (see below)                  |
+| `email`                 | `email`                |          | string                                                                 |
+| `preferred_language`    | `preferredLanguage`    |          | string (BCP-47, e.g. `es-DO`)                                          |
+| `best_time_to_call`     | `bestTimeToCall`       |          | string                                                                 |
+| `customer_segment`      | `customerSegment`      |          | string                                                                 |
+| `principal_amount`      | `principalAmount`      |          | decimal, the original loan amount                                      |
+| `outstanding_principal` | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell isn't a number       |
+| `terms_amount`          | `termsAmount`          |          | decimal                                                                |
+| `terms_frequency`       | `termsFrequency`       |          | string                                                                 |
+| `terms_length`          | `termsLength`          |          | integer                                                                |
+| `outstanding_balance`   | `outstandingBalance`   | yes      | decimal                                                                |
+| `days_past_due`         | `daysPastDue`          |          | integer                                                                |
+| `missed_installments`   | `missedInstallments`   |          | integer                                                                |
+| `last_payment_date`     | `lastPaymentDate`      |          | ISO date                                                               |
+| `last_payment_amount`   | `lastPaymentAmount`    |          | decimal                                                                |
+| `negotiation_options`   | `negotiationOptions`   |          | JSON string — array of `{terms_amount, terms_frequency, terms_length}` |
 
 `fullName`, `phone` and `email` can also be corrected by hand (see "Account contact correction").
 

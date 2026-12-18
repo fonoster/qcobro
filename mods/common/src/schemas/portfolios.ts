@@ -29,7 +29,10 @@ export const accountRowSchema = z.object({
   preferredLanguage: z.string().optional(),
   bestTimeToCall: z.string().optional(),
   customerSegment: z.string().optional(),
+  // The original loan amount; payments don't lower it.
   principalAmount: z.number().nonnegative().default(0),
+  // Principal still owed. No default: an omitted value means "unknown", never 0.
+  outstandingPrincipal: z.number().nonnegative().optional(),
   // termsAmount and missedInstallments have no default: an omitted value means "not sent",
   // so the sync keeps the stored one instead of overwriting it with 0 (which would read as
   // every account catching up on all its installments).
