@@ -3,6 +3,45 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.0.0](https://github.com/fonoster/qcobro/compare/v5.0.0...v6.0.0) (2026-12-18)
+
+- feat(portfolios)!: remove syncAccounts and the exits flow; count only real updates; scope gestión creation to the workspace (#302) ([1d448c8](https://github.com/fonoster/qcobro/commit/1d448c837fa57089679ac3501a6c0599182404ab)), closes [#302](https://github.com/fonoster/qcobro/issues/302)
+
+### BREAKING CHANGES
+
+- portfolios.syncAccounts, portfolios.listExits and portfolios.classifyExits
+  are removed, with client.portfolios.syncAccounts/listExits/classifyExits, the CLI commands
+  portfolios:list-exits and portfolios:classify-exits, the portfolios:sync flags --mode and
+  --exits, and the MCP tools portfolios_sync_accounts, portfolios_list_exits and
+  portfolios_classify_exits. Use portfolios.sync (client.portfolios.sync, available in
+  @qcobro/sdk 5.x): one entry per account with its status; send a leaving status to classify
+  or correct an exit, and read exits with listAccounts and a status.
+
+Signed-off-by: Pedro Sanders <psanders@fonoster.com>
+
+- fix(campaigns): scope a gestión's campaign, agent template and promise to the workspace
+
+campaigns.contactLog.create now answers NOT_FOUND when campaignId, agentTemplateId or
+paymentPromiseId is given and belongs to another workspace, as it does for the account.
+
+Signed-off-by: Pedro Sanders <psanders@fonoster.com>
+
+- feat(webapp): show unchanged accounts in the CSV import review and result
+
+The review line now ends with "· N sin cambios", and the result step shows a "Sin cambios"
+count beside "Actualizadas", so an import of identical rows no longer looks like it did nothing.
+The design, the story and the e2e assertion follow.
+
+Signed-off-by: Pedro Sanders <psanders@fonoster.com>
+
+- fix(apiserver): print the day of the month in log timestamps
+
+Upgrade @fonoster/logger from 0.22.0 to 0.70.0. 0.22.0 formatted timestamps with "dd", the day
+of the week, so a log line on Dec 18 read 12-05; upstream fixed it in 0.30.0. getLogger and the
+LOGS\_\* variables are unchanged, and the text format stays the same.
+
+Signed-off-by: Pedro Sanders <psanders@fonoster.com>
+
 # [5.0.0](https://github.com/fonoster/qcobro/compare/v4.9.0...v5.0.0) (2026-12-18)
 
 - feat(recovery)!: count only the payments clients send in Recuperado, and show the collection rate per portfolio (#298) ([2ec4afd](https://github.com/fonoster/qcobro/commit/2ec4afdc3994b05acba73021274fd73b0f6bcd12)), closes [#298](https://github.com/fonoster/qcobro/issues/298) [#279](https://github.com/fonoster/qcobro/issues/279) [#281](https://github.com/fonoster/qcobro/issues/281)
