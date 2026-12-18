@@ -5,11 +5,12 @@ import { TRPCError } from "@trpc/server";
 import { EmulatedOutboundCallClient } from "../../engine/emulators.js";
 import { appRouter } from "../index.js";
 import type { Context } from "../context.js";
+import { integrationSkip } from "../../integrationSkip.js";
 
 // Needs a real Postgres. Skipped unless DATABASE_URL is set.
-const RUN = !!process.env.DATABASE_URL;
+const SKIP = integrationSkip();
 
-describe("outreach router (integration)", { skip: !RUN ? "no DATABASE_URL" : false }, () => {
+describe("outreach router (integration)", { skip: SKIP }, () => {
   const prisma = new PrismaClient();
   const ws = `test-outreach-${Date.now()}`;
 

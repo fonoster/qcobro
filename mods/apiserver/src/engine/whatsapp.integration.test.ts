@@ -4,9 +4,10 @@ import { PrismaClient } from "@prisma/client";
 import { createEngine } from "./engine.js";
 import { createPrismaEngineClient } from "./prismaEngineClient.js";
 import { EmulatedWhatsAppClient } from "./emulators.js";
+import { integrationSkip } from "../integrationSkip.js";
 
 // Needs a real Postgres (the dev stack). Skipped unless DATABASE_URL is set.
-const RUN = !!process.env.DATABASE_URL;
+const SKIP = integrationSkip();
 const NOW = new Date("2026-06-23T15:00:00Z"); // Tue 09:00 local — inside the window
 
 /**
@@ -16,7 +17,7 @@ const NOW = new Date("2026-06-23T15:00:00Z"); // Tue 09:00 local — inside the 
  * workspace's default language, and records one gestión with the emulated Meta message id
  * as `providerRef`.
  */
-describe("whatsapp channel (integration)", { skip: !RUN ? "no DATABASE_URL" : false }, () => {
+describe("whatsapp channel (integration)", { skip: SKIP }, () => {
   const prisma = new PrismaClient();
   const ws = `test-whatsapp-${Date.now()}`;
   const tag = Math.random().toString(36).slice(2, 8);
@@ -128,9 +129,17 @@ describe("whatsapp channel (integration)", { skip: !RUN ? "no DATABASE_URL" : fa
     });
   }
 
+  // Other workspaces' ACTIVE campaigns, paused to isolate the test and restored in `after`.
+  let pausedByTest: string[] = [];
+
   before(async () => {
-    await prisma.campaign.updateMany({
+    const others = await prisma.campaign.findMany({
       where: { status: "ACTIVE", workspaceRef: { not: ws } },
+      select: { id: true }
+    });
+    pausedByTest = others.map((c) => c.id);
+    await prisma.campaign.updateMany({
+      where: { id: { in: pausedByTest } },
       data: { status: "PAUSED" }
     });
     await seedIntegration();
@@ -143,7 +152,7 @@ describe("whatsapp channel (integration)", { skip: !RUN ? "no DATABASE_URL" : fa
     await prisma.whatsAppSenderNumber.deleteMany({ where: { workspaceRef: ws } });
     await prisma.whatsAppIntegration.deleteMany({ where: { workspaceRef: ws } });
     await prisma.campaign.updateMany({
-      where: { status: "PAUSED", workspaceRef: { not: ws } },
+      where: { id: { in: pausedByTest } },
       data: { status: "ACTIVE" }
     });
     await prisma.$disconnect();
@@ -161,7 +170,7 @@ describe("whatsapp channel (integration)", { skip: !RUN ? "no DATABASE_URL" : fa
     assert.equal(sent.templateName, "saldo_pendiente");
     assert.deepEqual(sent.params, [
       { parameterName: "firstName", text: "Ana" },
-      { parameterName: "outstandingBalance", text: "4800" }
+      { parameterName: "outstandingBalance", text: "4,800" }
     ]);
 
     const cr = report.campaigns.find((c) => c.campaignId === campaignId);
