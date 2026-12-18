@@ -8073,28 +8073,159 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "pn005t",
-                          "name": "Panel header",
+                          "id": "r281ah",
+                          "name": "Header",
+                          "layout": "vertical",
                           "width": "fill_container",
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
+                          "gap": 6,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "pn005r",
-                              "name": "Progreso por cartera",
-                              "fill": "$ui:--foreground",
-                              "content": "Progreso por cartera",
-                              "fontFamily": "$ui:--font-secondary",
-                              "fontSize": 14,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "pn005t",
+                              "name": "Panel header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pn005r",
+                                  "name": "Progreso por cartera",
+                                  "fill": "$ui:--foreground",
+                                  "content": "Progreso por cartera",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "pn005s",
+                                  "name": "este mes",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "este mes",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
                             },
                             {
                               "type": "text",
-                              "id": "pn005s",
-                              "name": "este mes",
+                              "id": "r281ac",
+                              "name": "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
                               "fill": "$ui:--muted-foreground",
-                              "content": "este mes",
+                              "content": "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
+                              "fontFamily": "$ui:--font-secondary",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "lineHeight": 1.4
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "r281a0",
+                          "name": "Cartera Cartera Norte",
+                          "layout": "vertical",
+                          "width": "fill_container",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "r281a0l",
+                              "name": "Label row",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "r281a0n",
+                                  "name": "Cartera Norte",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "Cartera Norte",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "r281a0f",
+                                  "name": "4.27% · RD$182,400",
+                                  "fill": "$ui:--foreground",
+                                  "content": "4.27% · RD$182,400",
+                                  "fontFamily": "$ui:--font-primary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "r281a0t",
+                              "name": "Track",
+                              "width": "fill_container",
+                              "height": 6,
+                              "fill": "$ui:--muted",
+                              "cornerRadius": 3,
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "r281a0r",
+                                  "name": "Fill",
+                                  "fill": "$ui:accent",
+                                  "cornerRadius": 3,
+                                  "width": 15,
+                                  "height": 6
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "r281a1",
+                          "name": "Cartera Cartera Sur",
+                          "layout": "vertical",
+                          "width": "fill_container",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "r281a1l",
+                              "name": "Label row",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "r281a1n",
+                                  "name": "Cartera Sur",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "Cartera Sur",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "r281a1f",
+                                  "name": "— · RD$96,000",
+                                  "fill": "$ui:--foreground",
+                                  "content": "— · RD$96,000",
+                                  "fontFamily": "$ui:--font-primary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "r281a1s",
+                              "name": "Falta el capital pendiente de 12 cuentas activas",
+                              "fill": "$ui:--muted-foreground",
+                              "content": "Falta el capital pendiente de 12 cuentas activas",
                               "fontFamily": "$ui:--font-secondary",
                               "fontSize": 12,
                               "fontWeight": "normal"
@@ -8103,35 +8234,35 @@
                         },
                         {
                           "type": "frame",
-                          "id": "pn0058",
-                          "name": "Cartera Cooperativa Norte",
+                          "id": "r281a2",
+                          "name": "Cartera Cartera Este",
                           "layout": "vertical",
                           "width": "fill_container",
                           "gap": 6,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "pn0055",
+                              "id": "r281a2l",
                               "name": "Label row",
                               "width": "fill_container",
                               "justifyContent": "space_between",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "pn0053",
-                                  "name": "Cooperativa Norte",
+                                  "id": "r281a2n",
+                                  "name": "Cartera Este",
                                   "fill": "$ui:--muted-foreground",
-                                  "content": "Cooperativa Norte",
+                                  "content": "Cartera Este",
                                   "fontFamily": "$ui:--font-secondary",
                                   "fontSize": 13,
                                   "fontWeight": "normal"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "pn0054",
-                                  "name": "12% · RD$15,800",
+                                  "id": "r281a2f",
+                                  "name": "0.00% · RD$0",
                                   "fill": "$ui:--foreground",
-                                  "content": "12% · RD$15,800",
+                                  "content": "0.00% · RD$0",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -8140,57 +8271,47 @@
                             },
                             {
                               "type": "frame",
-                              "id": "pn0057",
+                              "id": "r281a2t",
                               "name": "Track",
                               "width": "fill_container",
                               "height": 6,
                               "fill": "$ui:--muted",
                               "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn0056",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 90,
-                                  "height": 6
-                                }
-                              ]
+                              "children": []
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "pn005e",
-                          "name": "Cartera Cartera Abril",
+                          "id": "r281a3",
+                          "name": "Cartera Cartera Oeste",
                           "layout": "vertical",
                           "width": "fill_container",
                           "gap": 6,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "pn005b",
+                              "id": "r281a3l",
                               "name": "Label row",
                               "width": "fill_container",
                               "justifyContent": "space_between",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "pn0059",
-                                  "name": "Cartera Abril",
+                                  "id": "r281a3n",
+                                  "name": "Cartera Oeste",
                                   "fill": "$ui:--muted-foreground",
-                                  "content": "Cartera Abril",
+                                  "content": "Cartera Oeste",
                                   "fontFamily": "$ui:--font-secondary",
                                   "fontSize": 13,
                                   "fontWeight": "normal"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "pn005a",
-                                  "name": "9% · RD$21,300",
+                                  "id": "r281a3f",
+                                  "name": "6.10% · RD$48,800",
                                   "fill": "$ui:--foreground",
-                                  "content": "9% · RD$21,300",
+                                  "content": "6.10% · RD$48,800",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -8199,7 +8320,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "pn005d",
+                              "id": "r281a3t",
                               "name": "Track",
                               "width": "fill_container",
                               "height": 6,
@@ -8208,132 +8329,24 @@
                               "children": [
                                 {
                                   "type": "rectangle",
-                                  "id": "pn005c",
+                                  "id": "r281a3r",
                                   "name": "Fill",
                                   "fill": "$ui:accent",
                                   "cornerRadius": 3,
-                                  "width": 67,
+                                  "width": 21,
                                   "height": 6
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "pn005k",
-                          "name": "Cartera Cartera Marzo",
-                          "layout": "vertical",
-                          "width": "fill_container",
-                          "gap": 6,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "pn005h",
-                              "name": "Label row",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "pn005f",
-                                  "name": "Cartera Marzo",
-                                  "fill": "$ui:--muted-foreground",
-                                  "content": "Cartera Marzo",
-                                  "fontFamily": "$ui:--font-secondary",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "pn005g",
-                                  "name": "6% · RD$14,800",
-                                  "fill": "$ui:--foreground",
-                                  "content": "6% · RD$14,800",
-                                  "fontFamily": "$ui:--font-primary",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal"
                                 }
                               ]
                             },
                             {
-                              "type": "frame",
-                              "id": "pn005j",
-                              "name": "Track",
-                              "width": "fill_container",
-                              "height": 6,
-                              "fill": "$ui:--muted",
-                              "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn005i",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 45,
-                                  "height": 6
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "pn005q",
-                          "name": "Cartera Fintech S.A.",
-                          "layout": "vertical",
-                          "width": "fill_container",
-                          "gap": 6,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "pn005n",
-                              "name": "Label row",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "pn005l",
-                                  "name": "Fintech S.A.",
-                                  "fill": "$ui:--muted-foreground",
-                                  "content": "Fintech S.A.",
-                                  "fontFamily": "$ui:--font-secondary",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "pn005m",
-                                  "name": "4% · RD$9,600",
-                                  "fill": "$ui:--foreground",
-                                  "content": "4% · RD$9,600",
-                                  "fontFamily": "$ui:--font-primary",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "pn005p",
-                              "name": "Track",
-                              "width": "fill_container",
-                              "height": 6,
-                              "fill": "$ui:--muted",
-                              "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn005o",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 30,
-                                  "height": 6
-                                }
-                              ]
+                              "type": "text",
+                              "id": "r281a3s",
+                              "name": "Calculado con 28 de 31 días",
+                              "fill": "$ui:--muted-foreground",
+                              "content": "Calculado con 28 de 31 días",
+                              "fontFamily": "$ui:--font-secondary",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
                             }
                           ]
                         }
@@ -10466,28 +10479,159 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "pn00c2",
-                          "name": "Panel header",
+                          "id": "r281bh",
+                          "name": "Header",
+                          "layout": "vertical",
                           "width": "fill_container",
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
+                          "gap": 6,
                           "children": [
                             {
-                              "type": "text",
-                              "id": "pn00c0",
-                              "name": "Progreso por cartera",
-                              "fill": "$ui:--foreground",
-                              "content": "Progreso por cartera",
-                              "fontFamily": "$ui:--font-secondary",
-                              "fontSize": 14,
-                              "fontWeight": "500"
+                              "type": "frame",
+                              "id": "pn00c2",
+                              "name": "Panel header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pn00c0",
+                                  "name": "Progreso por cartera",
+                                  "fill": "$ui:--foreground",
+                                  "content": "Progreso por cartera",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "pn00c1",
+                                  "name": "1 nov – 20 nov",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "1 nov – 20 nov",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
                             },
                             {
                               "type": "text",
-                              "id": "pn00c1",
-                              "name": "1 nov – 20 nov",
+                              "id": "r281bc",
+                              "name": "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
                               "fill": "$ui:--muted-foreground",
-                              "content": "1 nov – 20 nov",
+                              "content": "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
+                              "fontFamily": "$ui:--font-secondary",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "lineHeight": 1.4
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "r281b0",
+                          "name": "Cartera Cartera Norte",
+                          "layout": "vertical",
+                          "width": "fill_container",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "r281b0l",
+                              "name": "Label row",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "r281b0n",
+                                  "name": "Cartera Norte",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "Cartera Norte",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "r281b0f",
+                                  "name": "3.85% · RD$140,200",
+                                  "fill": "$ui:--foreground",
+                                  "content": "3.85% · RD$140,200",
+                                  "fontFamily": "$ui:--font-primary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "r281b0t",
+                              "name": "Track",
+                              "width": "fill_container",
+                              "height": 6,
+                              "fill": "$ui:--muted",
+                              "cornerRadius": 3,
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "r281b0r",
+                                  "name": "Fill",
+                                  "fill": "$ui:accent",
+                                  "cornerRadius": 3,
+                                  "width": 13,
+                                  "height": 6
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "r281b1",
+                          "name": "Cartera Cartera Sur",
+                          "layout": "vertical",
+                          "width": "fill_container",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "r281b1l",
+                              "name": "Label row",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "r281b1n",
+                                  "name": "Cartera Sur",
+                                  "fill": "$ui:--muted-foreground",
+                                  "content": "Cartera Sur",
+                                  "fontFamily": "$ui:--font-secondary",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "r281b1f",
+                                  "name": "— · RD$71,500",
+                                  "fill": "$ui:--foreground",
+                                  "content": "— · RD$71,500",
+                                  "fontFamily": "$ui:--font-primary",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "r281b1s",
+                              "name": "Sin datos de capital pendiente en el período",
+                              "fill": "$ui:--muted-foreground",
+                              "content": "Sin datos de capital pendiente en el período",
                               "fontFamily": "$ui:--font-secondary",
                               "fontSize": 12,
                               "fontWeight": "normal"
@@ -10496,35 +10640,35 @@
                         },
                         {
                           "type": "frame",
-                          "id": "pn00bh",
-                          "name": "Cartera Cooperativa Norte",
+                          "id": "r281b2",
+                          "name": "Cartera Cartera Este",
                           "layout": "vertical",
                           "width": "fill_container",
                           "gap": 6,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "pn00be",
+                              "id": "r281b2l",
                               "name": "Label row",
                               "width": "fill_container",
                               "justifyContent": "space_between",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "pn00bc",
-                                  "name": "Cooperativa Norte",
+                                  "id": "r281b2n",
+                                  "name": "Cartera Este",
                                   "fill": "$ui:--muted-foreground",
-                                  "content": "Cooperativa Norte",
+                                  "content": "Cartera Este",
                                   "fontFamily": "$ui:--font-secondary",
                                   "fontSize": 13,
                                   "fontWeight": "normal"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "pn00bd",
-                                  "name": "12% · RD$15,800",
+                                  "id": "r281b2f",
+                                  "name": "0.00% · RD$0",
                                   "fill": "$ui:--foreground",
-                                  "content": "12% · RD$15,800",
+                                  "content": "0.00% · RD$0",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -10533,57 +10677,47 @@
                             },
                             {
                               "type": "frame",
-                              "id": "pn00bg",
+                              "id": "r281b2t",
                               "name": "Track",
                               "width": "fill_container",
                               "height": 6,
                               "fill": "$ui:--muted",
                               "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn00bf",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 90,
-                                  "height": 6
-                                }
-                              ]
+                              "children": []
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "pn00bn",
-                          "name": "Cartera Cartera Abril",
+                          "id": "r281b3",
+                          "name": "Cartera Cartera Oeste",
                           "layout": "vertical",
                           "width": "fill_container",
                           "gap": 6,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "pn00bk",
+                              "id": "r281b3l",
                               "name": "Label row",
                               "width": "fill_container",
                               "justifyContent": "space_between",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "pn00bi",
-                                  "name": "Cartera Abril",
+                                  "id": "r281b3n",
+                                  "name": "Cartera Oeste",
                                   "fill": "$ui:--muted-foreground",
-                                  "content": "Cartera Abril",
+                                  "content": "Cartera Oeste",
                                   "fontFamily": "$ui:--font-secondary",
                                   "fontSize": 13,
                                   "fontWeight": "normal"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "pn00bj",
-                                  "name": "9% · RD$21,300",
+                                  "id": "r281b3f",
+                                  "name": "5.02% · RD$36,900",
                                   "fill": "$ui:--foreground",
-                                  "content": "9% · RD$21,300",
+                                  "content": "5.02% · RD$36,900",
                                   "fontFamily": "$ui:--font-primary",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -10592,7 +10726,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "pn00bm",
+                              "id": "r281b3t",
                               "name": "Track",
                               "width": "fill_container",
                               "height": 6,
@@ -10601,129 +10735,11 @@
                               "children": [
                                 {
                                   "type": "rectangle",
-                                  "id": "pn00bl",
+                                  "id": "r281b3r",
                                   "name": "Fill",
                                   "fill": "$ui:accent",
                                   "cornerRadius": 3,
-                                  "width": 67,
-                                  "height": 6
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "pn00bt",
-                          "name": "Cartera Cartera Marzo",
-                          "layout": "vertical",
-                          "width": "fill_container",
-                          "gap": 6,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "pn00bq",
-                              "name": "Label row",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "pn00bo",
-                                  "name": "Cartera Marzo",
-                                  "fill": "$ui:--muted-foreground",
-                                  "content": "Cartera Marzo",
-                                  "fontFamily": "$ui:--font-secondary",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "pn00bp",
-                                  "name": "6% · RD$14,800",
-                                  "fill": "$ui:--foreground",
-                                  "content": "6% · RD$14,800",
-                                  "fontFamily": "$ui:--font-primary",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "pn00bs",
-                              "name": "Track",
-                              "width": "fill_container",
-                              "height": 6,
-                              "fill": "$ui:--muted",
-                              "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn00br",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 45,
-                                  "height": 6
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "pn00bz",
-                          "name": "Cartera Fintech S.A.",
-                          "layout": "vertical",
-                          "width": "fill_container",
-                          "gap": 6,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "pn00bw",
-                              "name": "Label row",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "pn00bu",
-                                  "name": "Fintech S.A.",
-                                  "fill": "$ui:--muted-foreground",
-                                  "content": "Fintech S.A.",
-                                  "fontFamily": "$ui:--font-secondary",
-                                  "fontSize": 13,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "pn00bv",
-                                  "name": "4% · RD$9,600",
-                                  "fill": "$ui:--foreground",
-                                  "content": "4% · RD$9,600",
-                                  "fontFamily": "$ui:--font-primary",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "pn00by",
-                              "name": "Track",
-                              "width": "fill_container",
-                              "height": 6,
-                              "fill": "$ui:--muted",
-                              "cornerRadius": 3,
-                              "children": [
-                                {
-                                  "type": "rectangle",
-                                  "id": "pn00bx",
-                                  "name": "Fill",
-                                  "fill": "$ui:accent",
-                                  "cornerRadius": 3,
-                                  "width": 30,
+                                  "width": 17,
                                   "height": 6
                                 }
                               ]
