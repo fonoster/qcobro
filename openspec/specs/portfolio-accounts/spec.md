@@ -62,58 +62,6 @@ the new names SHALL return `null`.
 - **WHEN** an operator searches "LN-1"
 - **THEN** no account is returned for having a 1 in its phone
 
-### Requirement: CSV import with configurable sync mode
-
-The apiserver SHALL accept a batch of account rows and a sync mode, then upsert the accounts into the portfolio within a single transaction. The three supported modes are:
-
-- **APPEND_ONLY**: Insert rows whose `loan_id` does not yet exist in the portfolio. Existing accounts are untouched.
-- **UPDATE_EXISTING**: Insert new rows and update all fields of accounts whose `loan_id` already exists, except hand-corrected contact fields (see "A sync keeps contact corrections until the file changes"). No deletions.
-- **REPLACE**: Insert new rows, update existing rows as UPDATE_EXISTING does, and delete any account whose `loan_id` is present in the portfolio but absent from the incoming batch.
-
-After mutating account rows the transaction SHALL recompute and persist `accountCount` and `totalOutstandingBalance` on the parent portfolio, and, when the batch has rows or the mode is REPLACE, SHALL stamp the portfolio's `lastSyncedAt` with the completion time.
-
-#### Scenario: APPEND_ONLY adds new accounts without touching existing ones
-
-- **WHEN** an operator syncs with mode APPEND_ONLY and the batch contains rows with both new and existing loan_ids
-- **THEN** rows with new loan_ids are inserted
-- **AND** rows with existing loan_ids are skipped (no field updates)
-- **AND** the portfolio's account count increases by the number of new rows
-
-#### Scenario: UPDATE_EXISTING updates existing accounts and inserts new ones
-
-- **WHEN** an operator syncs with mode UPDATE_EXISTING and the batch contains rows with both new and existing loan_ids
-- **THEN** rows with new loan_ids are inserted
-- **AND** rows with existing loan_ids have all their fields updated to the incoming values, except hand-corrected contact fields whose correction stays
-- **AND** accounts whose loan_id is absent from the batch remain unchanged
-
-#### Scenario: REPLACE performs a full refresh with soft-archiving
-
-- **WHEN** an operator syncs with mode REPLACE and the batch contains a set of loan_ids that partially overlaps the current portfolio
-- **THEN** new loan_ids are inserted
-- **AND** matching loan_ids are updated
-- **AND** accounts whose loan_id is in the portfolio but absent from the batch are soft-archived (their `archivedAt` is set to the current timestamp)
-- **AND** the active account count equals exactly the number of rows in the batch
-- **AND** archived accounts are retained in the database and do not appear in account listings or aggregate stats
-
-#### Scenario: A previously archived account is re-imported
-
-- **WHEN** a loan_id that was previously soft-archived appears in a new sync batch
-- **THEN** the account is un-archived (`archivedAt` is cleared) and its fields are updated to the incoming values
-- **AND** the account is treated as active again and included in listings and stats
-
-#### Scenario: Sync result reports mutation counts
-
-- **WHEN** a sync completes successfully
-- **THEN** the response includes the count of created, updated, and archived accounts
-- **AND** the total active account count in the portfolio after the operation
-- **AND** the portfolio's `lastSyncedAt` is updated to the completion time when the batch has rows or the mode is REPLACE
-
-#### Scenario: Sync runs atomically
-
-- **WHEN** an error occurs mid-sync (e.g., a constraint violation on one row)
-- **THEN** the entire operation is rolled back
-- **AND** the portfolio's accounts, aggregate stats, and `lastSyncedAt` remain unchanged from before the sync
-
 ### Requirement: Console CSV import through portfolios.sync
 
 The console's "Importar cuentas" dialog SHALL send the file through `portfolios.sync`. The operator
@@ -306,7 +254,7 @@ are NOT editable directly by operators through the portfolio account edit flow.
 - **WHEN** a CSV sync updates account data for an existing account
 - **THEN** `lastContactedAt`, `suppressUntil`, and `intentStatus` are NOT overwritten
 - **AND** all other account data fields (outstandingBalance, phone, etc.) are updated
-  as defined by the sync mode
+  as the account's entry defines
 
 ### Requirement: Account contact correction
 
@@ -334,19 +282,18 @@ change any other field, the account's `lastSyncedAt`, or its exits and recoverie
 ### Requirement: A sync keeps contact corrections until the file changes
 
 For each corrected field the apiserver SHALL record the value it had when it was first corrected. On
-an UPDATE_EXISTING or REPLACE sync, a corrected field SHALL keep its correction while the row's value
-is empty or equal to the recorded one (phones compared in E.164); any other value SHALL be stored and
+an `IN_PORTFOLIO` entry of `portfolios.sync`, a corrected field SHALL keep its correction while the
+entry's value is empty or equal to the recorded one (phones compared in E.164); any other value SHALL be stored and
 SHALL end the correction. The record is internal and SHALL NOT appear in any API response.
 
 #### Scenario: The file still has the old value
 
-- **WHEN** a later UPDATE_EXISTING or REPLACE sync sends the value the field had before the
-  correction, in any format, or none
+- **WHEN** a later sync sends the value the field had before the correction, in any format, or none
 - **THEN** the correction stays
 
 #### Scenario: The file brings a new value
 
-- **WHEN** a later UPDATE_EXISTING or REPLACE sync sends any other value
+- **WHEN** a later sync sends any other value
 - **THEN** that value is stored
 - **AND** the syncs after it update the field as usual
 
@@ -361,25 +308,27 @@ The apiserver SHALL expose the tRPC mutation `portfolios.sync`, taking `portfoli
 `missingAccounts` (`REMOVE` or `KEEP`, required), `accounts` and an optional `dryRun`. Each entry
 SHALL name one account by `externalId` (compared after trimming, case-sensitive) and give its
 `status`: `IN_PORTFOLIO` with the account's values, or a leaving status `CAUGHT_UP`, `PAID_OFF`,
-`WRITTEN_OFF` or `OTHER`. `UNKNOWN` SHALL be set only by QCobro. `syncAccounts`, `classifyExits` and
-`listExits` SHALL keep working unchanged.
+`WRITTEN_OFF` or `OTHER`. `UNKNOWN` SHALL be set only by QCobro. It SHALL be the only call that
+writes a portfolio's accounts in bulk; the accounts that left SHALL be read through `listAccounts`
+with their `status`.
 
 With `REMOVE`, an account in the portfolio that `accounts` does not name SHALL leave as `UNKNOWN`;
 with `KEEP` it SHALL be untouched. A rejected entry, of any status, SHALL count as named. Each entry
 SHALL have the effect and counter below:
 
-| Stored             | Sent                               | Effect                                                                                   | Counter     |
-| :----------------- | :--------------------------------- | :--------------------------------------------------------------------------------------- | :---------- |
-| Never seen         | `IN_PORTFOLIO`                     | Created                                                                                  | `created`   |
-| In the portfolio   | `IN_PORTFOLIO`                     | Replaced in full; promises untouched                                                     | `updated`   |
-| Left               | `IN_PORTFOLIO`                     | Back in the portfolio                                                                    | `returned`  |
-| In the portfolio   | `CAUGHT_UP`, `PAID_OFF`            | Leaves; its PENDING promises become MET                                                  | `left`      |
-| In the portfolio   | `WRITTEN_OFF`, `OTHER`             | Leaves; its PENDING promises become EXPIRED, or for `OTHER` follow the loan              | `left`      |
-| Left as `UNKNOWN`  | Any leaving status                 | The exit takes that status; the promises it expired become MET for the two paid statuses | `corrected` |
-| Left with status X | X                                  | Nothing                                                                                  | `unchanged` |
-| Left with status X | Another, within 7 days of the exit | The exit takes the new status; the promises that exit resolved follow it                 | `corrected` |
-| Left with status X | Another, later                     | Nothing; warning `STATUS_NOT_CHANGED`                                                    | `unchanged` |
-| Never seen         | Any leaving status                 | Nothing is stored                                                                        | `notFound`  |
+| Stored             | Sent                                   | Effect                                                                                   | Counter     |
+| :----------------- | :------------------------------------- | :--------------------------------------------------------------------------------------- | :---------- |
+| Never seen         | `IN_PORTFOLIO`                         | Created                                                                                  | `created`   |
+| In the portfolio   | `IN_PORTFOLIO`, a stored value differs | Replaced in full; promises untouched                                                     | `updated`   |
+| In the portfolio   | `IN_PORTFOLIO`, identical              | Nothing written                                                                          | `unchanged` |
+| Left               | `IN_PORTFOLIO`                         | Back in the portfolio                                                                    | `returned`  |
+| In the portfolio   | `CAUGHT_UP`, `PAID_OFF`                | Leaves; its PENDING promises become MET                                                  | `left`      |
+| In the portfolio   | `WRITTEN_OFF`, `OTHER`                 | Leaves; its PENDING promises become EXPIRED, or for `OTHER` follow the loan              | `left`      |
+| Left as `UNKNOWN`  | Any leaving status                     | The exit takes that status; the promises it expired become MET for the two paid statuses | `corrected` |
+| Left with status X | X                                      | Nothing                                                                                  | `unchanged` |
+| Left with status X | Another, within 7 days of the exit     | The exit takes the new status; the promises that exit resolved follow it                 | `corrected` |
+| Left with status X | Another, later                         | Nothing; warning `STATUS_NOT_CHANGED`                                                    | `unchanged` |
+| Never seen         | Any leaving status                     | Nothing is stored                                                                        | `notFound`  |
 
 An account archived without an exit SHALL read as `UNKNOWN`, and a leaving status for it SHALL count
 as `unchanged`. A promise an exit resolved, MET or EXPIRED, SHALL carry that exit's id. The number of
@@ -391,7 +340,9 @@ An `IN_PORTFOLIO` entry SHALL replace the account: an optional value that is omi
 usable SHALL be stored as null, never as 0, also over a stored 0, and `cleared` SHALL count per field
 the accounts whose stored value was emptied. Hand-corrected `fullName`, `phone` and `email` SHALL
 stay while the entry sends the value from before the correction, or none. A phone SHALL be stored
-normalized to E.164 and SHALL be usable only with its country code.
+normalized to E.164 and SHALL be usable only with its country code. An entry that releases a hold
+or ends a hand correction SHALL count as `updated`; stamping the account's `lastSyncedAt` alone is
+not a change.
 
 A rejected entry for an account in the portfolio SHALL leave the account as it was and SHALL hold it
 from contact (`syncRejectedAt`) until an accepted entry for it. `dryRun: true` SHALL return the
@@ -411,6 +362,11 @@ promise reopens and the gestiones and promises stay. Both SHALL set the exit's `
 - **THEN** the account leaves as `UNKNOWN` and the promise is EXPIRED
 - **AND WHEN** it comes back as `IN_PORTFOLIO` 2 days later, even past the promise's due date
 - **THEN** the promise is PENDING again
+
+#### Scenario: The same file sent twice
+
+- **WHEN** a call sends exactly the `IN_PORTFOLIO` entries the previous call stored
+- **THEN** `accounts.updated` is 0 and `accounts.unchanged` counts those entries
 
 #### Scenario: A late correction is refused with a warning
 

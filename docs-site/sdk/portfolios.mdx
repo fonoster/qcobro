@@ -1,6 +1,6 @@
 ---
 title: "Gestionar carteras"
-description: "Lista, obtén, crea, actualiza, archiva y elimina carteras, lista y corrige sus cuentas y clasifica sus salidas con client.portfolios."
+description: "Lista, obtén, crea, actualiza, archiva y elimina carteras, y lista y corrige sus cuentas con client.portfolios."
 ---
 
 Una **cartera** agrupa las cuentas de deuda que QCobro gestiona para un cliente. El recurso
@@ -99,7 +99,8 @@ await client.portfolios.delete({ id: "f47ac10b-..." });
 
 `listAccounts` devuelve una página de las cuentas de una cartera junto con el total. Acota la
 página con `limit` (1–200) y `offset`. Por defecto lista las cuentas en la cartera; pasa otro
-`status` para listar las que salieron con él, y `search` para buscar por texto.
+`status` para listar las que salieron con él, y `search` para buscar por texto. Para corregir el
+motivo de una salida, envía la cuenta otra vez con [`sync`](/sdk/sync#qué-significa-status).
 
 ```ts
 const { items, total } = await client.portfolios.listAccounts({
@@ -179,108 +180,11 @@ await client.portfolios.updateAccount({
 La corrección se mantiene mientras tu sincronización siga enviando el valor que la cuenta tenía
 antes, o ninguno. Cuando tu sistema envía un valor nuevo, ese valor la reemplaza.
 
-## Lista las salidas de una cartera
-
-`listExits` devuelve una página de las cuentas que salieron de una cartera y no han vuelto,
-de la más reciente a la más antigua, junto con el total. Filtra por `reason`; por ejemplo,
-`UNKNOWN` lista las salidas que aún esperan un motivo.
-
-```ts
-const { items, total } = await client.portfolios.listExits({
-  portfolioId: "f47ac10b-...",
-  reason: "UNKNOWN",
-  limit: 50
-});
-```
-
-<ParamField body="portfolioId" type="string" required>
-  Id de la cartera cuyas salidas listar.
-</ParamField>
-<ParamField body="reason" type="string">
-  Solo las salidas con este motivo: `CAUGHT_UP`, `PAID_OFF`, `WRITTEN_OFF`, `OTHER` o `UNKNOWN` (sin
-  motivo).
-</ParamField>
-<ParamField body="limit" type="number" default="50">
-  Número máximo de salidas a devolver (1–200).
-</ParamField>
-<ParamField body="offset" type="number" default="0">
-  Número de salidas a omitir desde el inicio (para paginar).
-</ParamField>
-
-Cada elemento de `items` describe una salida:
-
-<ResponseField name="id" type="string">
-  Id de la salida.
-</ResponseField>
-<ResponseField name="externalId" type="string">
-  Tu identificador de la cuenta.
-</ResponseField>
-<ResponseField name="fullName" type="string">
-  Nombre completo del titular.
-</ResponseField>
-<ResponseField name="reason" type="string">
-  Motivo de la salida, o `UNKNOWN` si salió sin motivo.
-</ResponseField>
-<ResponseField name="exitedAt" type="string">
-  Cuándo salió la cuenta (ISO 8601).
-</ResponseField>
-<ResponseField name="missedInstallments" type="number">
-  Cuotas vencidas que tenía la cuenta al salir.
-</ResponseField>
-<ResponseField name="termsAmount" type="number">
-  Importe de cada cuota que tenía la cuenta al salir.
-</ResponseField>
-<ResponseField name="classifiedAt" type="string | null">
-  Cuándo se dio el motivo a una salida que había salido sin él, o `null`.
-</ResponseField>
-
-## Clasifica las salidas sin motivo
-
-Una cuenta que desaparece de un lote `REPLACE` sale **sin motivo** (`UNKNOWN`). `classifyExits`
-le da el motivo después, sin tener que esperar a la siguiente sincronización. Cada entrada lleva
-solo `externalId` y `reason`, como `exits` en
-[Sincronizar cuentas](/sdk/sync-accounts#informa-las-salidas). Un motivo no suma dinero:
-[Recuperado](/sdk/sync#recuperado) sale solo de los pagos que envías.
-
-```ts
-const result = await client.portfolios.classifyExits({
-  portfolioId: "f47ac10b-...",
-  exits: [
-    { externalId: "C-0877", reason: "CAUGHT_UP" },
-    { externalId: "C-0878", reason: "WRITTEN_OFF" }
-  ]
-});
-// → { classified: 2, promisesMet: 1 }
-```
-
-<ParamField body="portfolioId" type="string" required>
-  Id de la cartera.
-</ParamField>
-<ParamField body="exits" type="array" required>
-  Entre 1 y 1000 salidas, cada una con su `externalId` y su `reason` (`CAUGHT_UP`, `PAID_OFF`,
-  `WRITTEN_OFF` u `OTHER`). Un `externalId` no puede repetirse.
-</ParamField>
-
-La llamada es de todo o nada: si una entrada no corresponde a una salida que espera motivo, no
-se clasifica ninguna y la API responde con el error. En `CAUGHT_UP` y `PAID_OFF`, las promesas de
-pago que esa salida había expirado pasan a **Cumplida**. Si envías `missedInstallments` o
-`termsAmount`, se ignoran.
-
-<ResponseField name="classified" type="number">
-  Salidas que recibieron su motivo.
-</ResponseField>
-<ResponseField name="promisesMet" type="number">
-  Promesas de pago que pasaron a **Cumplida**.
-</ResponseField>
-
 ## Siguientes pasos
 
 <CardGroup cols={2}>
   <Card title="Sincronizar una cartera" icon="arrows-rotate" href="/sdk/sync">
     Envía cada cuenta con su estado en una sola llamada.
-  </Card>
-  <Card title="Sincronizar cuentas" icon="arrows-rotate" href="/sdk/sync-accounts">
-    Carga y mantiene las cuentas de una cartera por lotes desde tu sistema de origen.
   </Card>
   <Card title="Leer la recuperación" icon="sack-dollar" href="/sdk/recovery">
     Lee cuánto se recuperó en un período y qué lo explica.

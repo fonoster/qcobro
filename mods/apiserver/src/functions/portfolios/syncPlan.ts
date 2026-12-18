@@ -6,7 +6,7 @@ import type {
   SyncWarning
 } from "@qcobro/common";
 import { codedError } from "../businessError.js";
-import { applyContactCorrections } from "./syncAccounts.js";
+import { applyContactCorrections } from "./contactCorrections.js";
 import { OPTIONAL_FIELDS, type AccountValues, type CheckedEntry } from "./syncEntries.js";
 
 /** How long after an exit a correction or an undoing return is still taken. */
@@ -194,8 +194,13 @@ export function planSync(
           !sameValues(account.values, w.values) ||
           account.syncRejectedAt !== null ||
           JSON.stringify(account.contactCorrections) !== JSON.stringify(w.contactCorrections);
-        if (changed) plan.updates.push(w);
-        counts.updated++;
+        // `lastSyncedAt` alone isn't a change: an identical entry counts as unchanged.
+        if (changed) {
+          plan.updates.push(w);
+          counts.updated++;
+        } else {
+          counts.unchanged++;
+        }
       } else {
         const w = write(account, values);
         stored = w.values;

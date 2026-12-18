@@ -1,8 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  classifyExitsInputSchema,
-  listExitsInputSchema,
   recoveryBreakdownInputSchema,
   recoveryListInputSchema,
   recoverySummaryInputSchema
@@ -60,39 +58,5 @@ describe("recovery period schemas", () => {
     assert.equal(parsed.limit, 50);
     assert.equal(parsed.offset, 0);
     assert.equal(recoveryListInputSchema.safeParse({ ...period, limit: 201 }).success, false);
-    assert.equal(listExitsInputSchema.parse({ portfolioId: "p1" }).limit, 50);
-  });
-});
-
-describe("classifyExitsInputSchema", () => {
-  it("accepts CAUGHT_UP with the old two numbers and WRITTEN_OFF without them", () => {
-    const result = classifyExitsInputSchema.safeParse({
-      portfolioId: "p1",
-      exits: [
-        { externalId: "C-0877", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 1500 },
-        { externalId: "C-0878", reason: "WRITTEN_OFF" }
-      ]
-    });
-    assert.equal(result.success, true);
-  });
-
-  it("uses the sync's message for a duplicate id", () => {
-    const result = classifyExitsInputSchema.safeParse({
-      portfolioId: "p1",
-      exits: [
-        { externalId: "C-0877", reason: "CAUGHT_UP" },
-        { externalId: "C-0877", reason: "OTHER" }
-      ]
-    });
-    assert.deepEqual(messages(result), [
-      { path: "exits.1.externalId", message: 'externalId "C-0877" appears twice in exits' }
-    ]);
-  });
-
-  it("needs at least one exit", () => {
-    assert.equal(
-      classifyExitsInputSchema.safeParse({ portfolioId: "p1", exits: [] }).success,
-      false
-    );
   });
 });

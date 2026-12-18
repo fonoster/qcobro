@@ -1,8 +1,3 @@
-import type { ExitReasonInput } from "../schemas/portfolios.js";
-import type { ContactCorrections } from "./portfolios.js";
-
-export type ExitReason = ExitReasonInput | "UNKNOWN";
-
 /**
  * The gestiones behind a payment, computed when read from the gestiones as they are then: the
  * delivered ones of the loan (same externalId, any portfolio with the same clientId) with
@@ -30,45 +25,6 @@ export interface RecoveryContext {
   daysSinceLastTouch: number | null;
 }
 
-export interface SyncResult {
-  created: number;
-  updated: number;
-  /** Accounts archived by this call, from exits in any mode or UNKNOWN exits in REPLACE. */
-  archived: number;
-  total: number;
-  /**
-   * Exits this call created, by reason; `classified` counts UNKNOWN exits given a reason by
-   * this call (not added to the per-reason counters); `skipped` counts no-op exit entries.
-   */
-  exitsByReason: Record<ExitReason, number> & { classified: number; skipped: number };
-}
-
-/** The account fields the sync reads to detect exits and hand corrections. */
-export interface SyncAccountState {
-  id: string;
-  externalId: string;
-  archivedAt: Date | null;
-  missedInstallments: number | null;
-  termsAmount: number | null;
-  lastSyncedAt: Date | null;
-  createdAt: Date;
-  contactCorrections: ContactCorrections;
-}
-
-export interface AccountExitRecord {
-  id: string;
-  portfolioId: string;
-  portfolioAccountId: string;
-  reason: ExitReason;
-  exitedAt: Date;
-  previousSyncAt: Date;
-  missedInstallments: number | null;
-  termsAmount: number | null;
-  context: RecoveryContext;
-  classifiedAt: Date | null;
-  reenteredAt: Date | null;
-}
-
 /** One gestión as the snapshot reads it. */
 export interface ContactLogTouch {
   id: string;
@@ -80,28 +36,6 @@ export interface ContactLogTouch {
   path: string | null;
   outcome: string | null;
   contactedAt: Date;
-}
-
-type Where = Record<string, unknown>;
-
-/**
- * The Prisma surface exits are recorded through, inside one interactive transaction.
- * Arguments are Prisma's own shapes; the sync and classify functions are the only callers.
- */
-export interface RecoveryTx {
-  /** Row lock on the portfolio: overlapping syncs of one portfolio run one after the other. */
-  $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
-  accountExit: {
-    findMany(args: { where: Where; orderBy?: Where }): Promise<AccountExitRecord[]>;
-    createMany(args: { data: Omit<AccountExitRecord, "classifiedAt" | "reenteredAt">[] }): Promise<{
-      count: number;
-    }>;
-    updateMany(args: { where: Where; data: Where }): Promise<{ count: number }>;
-  };
-  paymentPromise: {
-    findMany(args: { where: Where; select: Where }): Promise<{ portfolioAccountId: string }[]>;
-    updateMany(args: { where: Where; data: Where }): Promise<{ count: number }>;
-  };
 }
 
 export interface RecoverySummary {
@@ -163,23 +97,7 @@ export interface RecoveryListItem {
   context: RecoveryContext;
 }
 
-export interface ExitListItem {
-  id: string;
-  externalId: string;
-  fullName: string;
-  reason: ExitReason;
-  exitedAt: Date;
-  /** The account's stored values when it left. */
-  missedInstallments: number;
-  termsAmount: number;
-  classifiedAt: Date | null;
-}
-
-export interface ClassifyExitsResult {
-  classified: number;
-  promisesMet: number;
-}
-
+type Where = Record<string, unknown>;
 type Rows = Promise<Record<string, unknown>[]>;
 
 /** The Prisma surface the recovery read procedures query. */
@@ -194,13 +112,6 @@ export interface RecoveryReadClient {
     findMany(args: { where: Where; select: Where }): Rows;
   };
   accountExit: {
-    findMany(args: {
-      where: Where;
-      include?: Where;
-      orderBy?: Where;
-      take?: number;
-      skip?: number;
-    }): Promise<Record<string, unknown>[]>;
     count(args: { where: Where }): Promise<number>;
   };
   portfolioAccount: {

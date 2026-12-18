@@ -10,7 +10,6 @@ import {
   createPortfolioSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
-  syncAccountsInputSchema,
   portfolioSyncInputSchema,
   listAccountsInputSchema,
   updateAccountInputSchema,
@@ -57,7 +56,6 @@ interface StoredPortfolio {
 const portfolios: StoredPortfolio[] = [];
 const accounts: { portfolioId: string; externalId: string; fullName: string }[] = [];
 let seq = 0;
-let lastSyncExits: unknown;
 let lastPortfolioSync: PortfolioSyncInput | undefined;
 let portfolioSyncCalls = 0;
 let lastListAccounts: ListAccountsInput | undefined;
@@ -113,20 +111,17 @@ const appRouterStub = t.router({
     sync: workspaceProcedure.input(portfolioSyncInputSchema).mutation(({ input }) => {
       lastPortfolioSync = input;
       portfolioSyncCalls++;
-      return { dryRun: input.dryRun ?? false, rejected: [], warnings: [] };
-    }),
-    syncAccounts: workspaceProcedure.input(syncAccountsInputSchema).mutation(({ input }) => {
-      lastSyncExits = input.exits;
       let created = 0;
-      for (const r of input.rows) {
+      for (const entry of input.accounts) {
+        if (entry.status !== "IN_PORTFOLIO" || input.dryRun) continue;
         accounts.push({
           portfolioId: input.portfolioId,
-          externalId: r.externalId,
-          fullName: r.fullName
+          externalId: entry.externalId,
+          fullName: entry.fullName
         });
         created++;
       }
-      return { created, updated: 0, archived: 0, total: accounts.length };
+      return { dryRun: input.dryRun ?? false, accounts: { created }, rejected: [], warnings: [] };
     })
   })
 });
@@ -182,38 +177,18 @@ test("lists the registered portfolio and recovery tools", async () => {
   const { tools } = await mcpClient.listTools();
   const names = tools.map((tool) => tool.name).sort();
   assert.deepEqual(names, [
-    "portfolios_classify_exits",
     "portfolios_create",
     "portfolios_delete",
     "portfolios_get",
     "portfolios_list",
     "portfolios_list_accounts",
-    "portfolios_list_exits",
     "portfolios_sync",
-    "portfolios_sync_accounts",
     "portfolios_update",
     "portfolios_update_account",
     "recovery_breakdown",
     "recovery_list",
     "recovery_summary"
   ]);
-});
-
-test("portfolios_sync_accounts accepts exits and forwards them to the API", async () => {
-  const exits = [
-    { externalId: "C-0877", reason: "CAUGHT_UP" },
-    { externalId: "C-0878", reason: "WRITTEN_OFF" }
-  ];
-  const { tools } = await mcpClient.listTools();
-  const sync = tools.find((tool) => tool.name === "portfolios_sync_accounts");
-  assert.ok(sync?.inputSchema.properties && "exits" in sync.inputSchema.properties);
-
-  const result = await mcpClient.callTool({
-    name: "portfolios_sync_accounts",
-    arguments: { portfolioId: "p_exits", mode: "UPDATE_EXISTING", rows: [], exits }
-  });
-  assert.notEqual(result.isError, true);
-  assert.deepEqual(lastSyncExits, exits);
 });
 
 test("portfolios_create delegates to the SDK and returns the created portfolio", async () => {
@@ -234,7 +209,7 @@ test("portfolios_list returns portfolios matching a direct SDK call", async () =
   assert.ok(list.some((p: { name: string }) => p.name === "Q3 delinquencies"));
 });
 
-test("portfolios_sync_accounts then portfolios_list_accounts golden path", async () => {
+test("portfolios_sync then portfolios_list_accounts golden path", async () => {
   const created = await mcpClient.callTool({
     name: "portfolios_create",
     arguments: { name: "Sync target", clientId: "acme" }
@@ -242,15 +217,22 @@ test("portfolios_sync_accounts then portfolios_list_accounts golden path", async
   const { id } = JSON.parse(firstText(created));
 
   const sync = await mcpClient.callTool({
-    name: "portfolios_sync_accounts",
+    name: "portfolios_sync",
     arguments: {
       portfolioId: id,
-      mode: "APPEND_ONLY",
-      rows: [{ externalId: "A-1", fullName: "Jane Doe", outstandingBalance: 1200.5 }]
+      accounts: [
+        {
+          externalId: "A-1",
+          status: "IN_PORTFOLIO",
+          fullName: "Jane Doe",
+          outstandingBalance: 1200.5,
+          outstandingPrincipal: 1000
+        }
+      ]
     }
   });
   assert.notEqual(sync.isError, true);
-  assert.equal(JSON.parse(firstText(sync)).created, 1);
+  assert.equal(JSON.parse(firstText(sync)).accounts.created, 1);
 
   const page = await mcpClient.callTool({
     name: "portfolios_list_accounts",

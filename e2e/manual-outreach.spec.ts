@@ -71,11 +71,10 @@ test.describe("manual outreach", () => {
 
     // --- The account leaves the portfolio meanwhile (another operator, a sync): no contact ----
     await page.getByRole("button", { name: "Cancelar" }).click();
-    const removal = await postMutation(page, "portfolios.syncAccounts", {
+    const removal = await postMutation(page, "portfolios.sync", {
       portfolioId: page.url().split("/portfolios/")[1],
-      mode: "UPDATE_EXISTING",
-      rows: [],
-      exits: [{ externalId: "FT-E2E-1", reason: "OTHER" }]
+      missingAccounts: "KEEP",
+      accounts: [{ externalId: "FT-E2E-1", status: "OTHER" }]
     });
     expect(removal.status(), await removal.text()).toBe(200);
 

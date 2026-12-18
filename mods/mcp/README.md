@@ -4,7 +4,7 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server for the [QCob
 API. It wraps [`@qcobro/sdk`](../sdk) so an MCP-capable client (Claude Desktop, or any other MCP
 host) can list, create, and manage portfolios on your behalf.
 
-This release covers the resources `@qcobro/sdk` wraps today: **portfolios**, with their exits, and
+This release covers the resources `@qcobro/sdk` wraps today: **portfolios** and their accounts, and
 the **recovery** read for a period. More tools land as the SDK grows more resources.
 
 ## Setup
@@ -77,19 +77,15 @@ server does nothing but authenticate with them and delegate every tool call to t
 8. `portfolios_sync` — sends accounts of a portfolio, one entry per account with its `status`
    (`portfolioId`, `accounts`, optional `dryRun`). It always sends `missingAccounts: "KEEP"`, so
    the accounts not sent are left as they are. An `IN_PORTFOLIO` entry replaces the whole account;
-   use `portfolios_update_account` to change contact data alone.
-9. `portfolios_sync_accounts` — synchronizes a batch of account rows into a portfolio
-   (`portfolioId`, `mode`: `APPEND_ONLY` | `UPDATE_EXISTING` | `REPLACE`, `rows`, optional
-   `exits`: accounts that left, each with an `externalId` and a `reason`).
-10. `portfolios_list_exits` — lists the accounts that left a portfolio and have not come back
-    (`portfolioId`, optional `reason`, `limit`/`offset`), with the total count.
-11. `portfolios_classify_exits` — assigns a reason to exits recorded as `UNKNOWN` (`portfolioId`,
-    `exits`). A reason adds no money.
-12. `recovery_summary` — sums the payments the client sent for a period, with and without a
-    gestión (`from`/`to`, `YYYY-MM-DD`, inclusive), optionally for one `portfolioId`.
-13. `recovery_breakdown` — breaks down the payments with a gestión in a period `by` `CAMPAIGN`,
+   use `portfolios_update_account` to change contact data alone. A leaving status on an account
+   that already left corrects its status (an `UNKNOWN` one at any time, any other within 7
+   days). In the result, `accounts.updated` counts the accounts
+   whose stored values changed; an identical entry counts in `accounts.unchanged`.
+9. `recovery_summary` — sums the payments the client sent for a period, with and without a
+   gestión (`from`/`to`, `YYYY-MM-DD`, inclusive), optionally for one `portfolioId`.
+10. `recovery_breakdown` — breaks down the payments with a gestión in a period `by` `CAMPAIGN`,
     `CHANNEL`, `OUTCOME` or `DAYS_SINCE_TOUCH`. The rows add up to the total.
-14. `recovery_list` — lists a page of the payments dated in a period (optional `portfolioId`,
+11. `recovery_list` — lists a page of the payments dated in a period (optional `portfolioId`,
     `hasGestion`, `limit`/`offset`), with the total count. It no longer takes `kind`.
 
 Every tool's input is validated against the exact same Zod schema the SDK method it delegates to

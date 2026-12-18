@@ -19,23 +19,16 @@ export type {
   RecoveryListParams
 } from "./resources/recovery.js";
 
-// Recovery and exit input/output types, from the shared `@qcobro/common` package.
+// Recovery and sync input/output types, from the shared `@qcobro/common` package.
 export type {
   RecoverySummaryInput,
   RecoveryBreakdownInput,
   RecoveryListInput,
-  ListExitsInput,
-  ClassifyExitsInput,
-  ExitEntryInput,
-  ExitReason,
   RecoveryContext,
   RecoverySummary,
   RecoveryBreakdown,
   RecoveryBreakdownRow,
   RecoveryListItem,
-  ExitListItem,
-  ClassifyExitsResult,
-  SyncResult,
   PortfolioSyncInput,
   PortfolioSyncResult,
   AccountEntry,

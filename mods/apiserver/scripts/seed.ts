@@ -23,12 +23,12 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { createIdentityClient } from "@fonoster/identity-client";
-import type { AccountRowInput } from "@qcobro/common";
+import type { InPortfolioEntry } from "@qcobro/common";
 import { prisma } from "../src/db.js";
 import { config } from "../src/config.js";
 import { FonosterVoiceApplicationClient } from "../src/services/fonosterVoiceApplicationClient.js";
 import { createCreatePortfolio } from "../src/functions/portfolios/createPortfolio.js";
-import { createSyncAccounts } from "../src/functions/portfolios/syncAccounts.js";
+import { createPortfolioSync } from "../src/functions/portfolios/sync.js";
 import { createCreateAgentTemplate } from "../src/functions/agentTemplates/createAgentTemplate.js";
 import { createCreateCampaign } from "../src/functions/campaigns/createCampaign.js";
 import { createCreateContactLog } from "../src/functions/campaigns/createContactLog.js";
@@ -57,17 +57,17 @@ const JUAN_FIRST_MESSAGE = "";
  * is omitted on purpose — `main` assigns a distinct fictional number per account (or
  * SEED_DEMO_PHONE for every account when set, for live demos).
  */
-const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
+const ACCOUNTS: Omit<InPortfolioEntry, "status" | "phone" | "outstandingPrincipal">[] = [
   {
     externalId: "LN001023",
     fullName: "Marino Del Monte",
     preferredLanguage: "es-DO",
     bestTimeToCall: "PM",
     customerSegment: "control",
-    principalAmount: 15000,
-    termsAmount: 750,
-    termsFrequency: "weekly",
-    termsLength: 24,
+    originalPrincipal: 15000,
+    installmentAmount: 750,
+    installmentFrequency: "weekly",
+    totalInstallments: 24,
     outstandingBalance: 9500,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -82,10 +82,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "AM",
     customerSegment: "variant_A",
-    principalAmount: 20000,
-    termsAmount: 800,
-    termsFrequency: "weekly",
-    termsLength: 30,
+    originalPrincipal: 20000,
+    installmentAmount: 800,
+    installmentFrequency: "weekly",
+    totalInstallments: 30,
     outstandingBalance: 13200,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -98,10 +98,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "PM",
     customerSegment: "variant_A",
-    principalAmount: 10000,
-    termsAmount: 600,
-    termsFrequency: "weekly",
-    termsLength: 20,
+    originalPrincipal: 10000,
+    installmentAmount: 600,
+    installmentFrequency: "weekly",
+    totalInstallments: 20,
     outstandingBalance: 5500,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -114,10 +114,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "18:00-20:00",
     customerSegment: "control",
-    principalAmount: 25000,
-    termsAmount: 800,
-    termsFrequency: "weekly",
-    termsLength: 36,
+    originalPrincipal: 25000,
+    installmentAmount: 800,
+    installmentFrequency: "weekly",
+    totalInstallments: 36,
     outstandingBalance: 17500,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -130,10 +130,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "PM",
     customerSegment: "variant_B",
-    principalAmount: 12000,
-    termsAmount: 600,
-    termsFrequency: "weekly",
-    termsLength: 24,
+    originalPrincipal: 12000,
+    installmentAmount: 600,
+    installmentFrequency: "weekly",
+    totalInstallments: 24,
     outstandingBalance: 7800,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -146,10 +146,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "AM",
     customerSegment: "control",
-    principalAmount: 18000,
-    termsAmount: 900,
-    termsFrequency: "weekly",
-    termsLength: 24,
+    originalPrincipal: 18000,
+    installmentAmount: 900,
+    installmentFrequency: "weekly",
+    totalInstallments: 24,
     outstandingBalance: 11700,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -162,10 +162,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "PM",
     customerSegment: "variant_A",
-    principalAmount: 30000,
-    termsAmount: 900,
-    termsFrequency: "weekly",
-    termsLength: 40,
+    originalPrincipal: 30000,
+    installmentAmount: 900,
+    installmentFrequency: "weekly",
+    totalInstallments: 40,
     outstandingBalance: 22500,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -178,10 +178,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "AM",
     customerSegment: "variant_B",
-    principalAmount: 8000,
-    termsAmount: 600,
-    termsFrequency: "weekly",
-    termsLength: 16,
+    originalPrincipal: 8000,
+    installmentAmount: 600,
+    installmentFrequency: "weekly",
+    totalInstallments: 16,
     outstandingBalance: 4200,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -194,10 +194,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "18:00-20:00",
     customerSegment: "control",
-    principalAmount: 22000,
-    termsAmount: 850,
-    termsFrequency: "weekly",
-    termsLength: 30,
+    originalPrincipal: 22000,
+    installmentAmount: 850,
+    installmentFrequency: "weekly",
+    totalInstallments: 30,
     outstandingBalance: 15400,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -210,10 +210,10 @@ const ACCOUNTS: Omit<AccountRowInput, "phone">[] = [
     preferredLanguage: "es-DO",
     bestTimeToCall: "PM",
     customerSegment: "variant_A",
-    principalAmount: 14000,
-    termsAmount: 700,
-    termsFrequency: "weekly",
-    termsLength: 24,
+    originalPrincipal: 14000,
+    installmentAmount: 700,
+    installmentFrequency: "weekly",
+    totalInstallments: 24,
     outstandingBalance: 8400,
     daysPastDue: 30,
     missedInstallments: 4,
@@ -501,13 +501,26 @@ async function main() {
   } else {
     log(`"${PORTFOLIO.name}" already exists — reusing`);
   }
-  const rows: AccountRowInput[] = ACCOUNTS.map((a, i) => ({ ...a, phone: phoneFor(100 + i) }));
-  const sync = await createSyncAccounts(
-    db,
+  const entries: InPortfolioEntry[] = ACCOUNTS.map((a, i) => ({
+    ...a,
+    status: "IN_PORTFOLIO",
+    outstandingPrincipal: null,
+    phone: phoneFor(100 + i)
+  }));
+  const sync = await createPortfolioSync(
+    prisma,
     workspaceRef
-  )({ portfolioId: portfolio.id, mode: "REPLACE", rows });
+  )({ portfolioId: portfolio.id, missingAccounts: "REMOVE", accounts: entries });
+  // A rejected entry or a dropped value doesn't fail the call: check, so a renamed field can't
+  // leave the demo short.
+  const dropped = sync.warnings.filter((w) => w.code === "VALUE_DROPPED");
+  if (sync.rejected.length > 0 || dropped.length > 0) {
+    throw new Error(
+      `seed accounts not stored as sent: ${JSON.stringify([sync.rejected, dropped])}`
+    );
+  }
   log(
-    `accounts synced (${FORCE_PHONE ? `all → ${FORCE_PHONE}` : "distinct fictional phones"}): ${JSON.stringify(sync)}`
+    `accounts synced (${FORCE_PHONE ? `all → ${FORCE_PHONE}` : "distinct fictional phones"}): ${JSON.stringify(sync.accounts)}`
   );
 
   // 4. Agents ---------------------------------------------------------------

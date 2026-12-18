@@ -1,7 +1,4 @@
-import type { RecoveryTx } from "./recovery.js";
-import type { WorkspaceSettingsClient } from "./workspaceSettings.js";
 import type {
-  AccountRowInput,
   CreatePortfolioInput,
   UpdatePortfolioInput,
   DeletePortfolioInput
@@ -140,24 +137,18 @@ export interface PortfolioClient {
   $transaction<T>(fn: (tx: PortfolioClient) => Promise<T>): Promise<T>;
 }
 
-/** The transaction the sync runs in: portfolios, recovery tracking and the daily principal. */
-export type SyncAccountsTx = Omit<PortfolioClient, "$transaction"> &
-  RecoveryTx & {
-    portfolioDailyPrincipal: {
-      upsert(args: {
-        where: { portfolioId_day: { portfolioId: string; day: Date } };
-        create: { portfolioId: string; day: Date; assignedPrincipal: number | null };
-        update: { assignedPrincipal: number | null };
-      }): Promise<unknown>;
-    };
+/** What `portfolios.sync` writes a portfolio's totals and daily principal through. */
+export type PortfolioTotalsTx = Omit<PortfolioClient, "$transaction"> & {
+  /** Row lock on the portfolio: overlapping syncs of one portfolio run one after the other. */
+  $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
+  portfolioDailyPrincipal: {
+    upsert(args: {
+      where: { portfolioId_day: { portfolioId: string; day: Date } };
+      create: { portfolioId: string; day: Date; assignedPrincipal: number | null };
+      update: { assignedPrincipal: number | null };
+    }): Promise<unknown>;
   };
-
-export interface SyncAccountsClient extends WorkspaceSettingsClient {
-  $transaction<T>(
-    fn: (tx: SyncAccountsTx) => Promise<T>,
-    options?: { timeout?: number }
-  ): Promise<T>;
-}
+};
 
 export interface UpdateAccountTx {
   $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
@@ -181,7 +172,7 @@ export interface UpdateAccountClient {
   ): Promise<T>;
 }
 
-export type { CreatePortfolioInput, UpdatePortfolioInput, DeletePortfolioInput, AccountRowInput };
+export type { CreatePortfolioInput, UpdatePortfolioInput, DeletePortfolioInput };
 
 /** Where a `portfolios.sync` entry was found: its list and its position in it. */
 export interface SyncEntryRef {
@@ -209,13 +200,19 @@ export interface PortfolioSyncResult {
   accounts: {
     /** IN_PORTFOLIO, never seen. */
     created: number;
-    /** IN_PORTFOLIO, was in the portfolio. */
+    /**
+     * IN_PORTFOLIO, was in the portfolio, and a stored value changed: a field, a hand correction
+     * that ended, or a hold this entry released.
+     */
     updated: number;
     /** IN_PORTFOLIO, had left. */
     returned: number;
     /** A leaving status that replaced a different stored one, UNKNOWN included. */
     corrected: number;
-    /** A leaving status that changed nothing. */
+    /**
+     * An entry that changed nothing: IN_PORTFOLIO identical to the stored account, or a leaving
+     * status the account already had (or that came too late to change it).
+     */
     unchanged: number;
     /** A leaving status for an externalId never in the portfolio; nothing is stored. */
     notFound: number;

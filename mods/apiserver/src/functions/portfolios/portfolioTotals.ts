@@ -1,11 +1,11 @@
-import { localDateString, type SyncAccountsTx } from "@qcobro/common";
+import { localDateString, type PortfolioTotalsTx } from "@qcobro/common";
 
 /**
  * Locks the portfolio row for the rest of the transaction. Every call that writes a portfolio's
- * accounts or exits (syncAccounts, portfolios.sync, classifyExits) takes it, so they can't race.
+ * accounts or exits (portfolios.sync) takes it, so two calls can't race.
  */
 export async function lockPortfolio(
-  tx: Pick<SyncAccountsTx, "$queryRaw">,
+  tx: Pick<PortfolioTotalsTx, "$queryRaw">,
   portfolioId: string
 ): Promise<void> {
   await tx.$queryRaw`SELECT id FROM portfolios WHERE id = ${portfolioId} FOR UPDATE`;
@@ -17,7 +17,7 @@ export async function lockPortfolio(
  * Returns the number of active accounts.
  */
 export async function recordPortfolioTotals(
-  tx: SyncAccountsTx,
+  tx: PortfolioTotalsTx,
   portfolioId: string,
   now: Date,
   timezone: string,

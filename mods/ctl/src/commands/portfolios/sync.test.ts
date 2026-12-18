@@ -23,25 +23,8 @@ const original = { createSdkClient: seams.createSdkClient, log: seams.log };
 let config: Config;
 let calls: unknown[];
 let lines: string[];
-let syncResult: Record<string, unknown>;
 let portfolioSync: (input: unknown) => Promise<unknown>;
 let dir: string;
-
-const quietResult = {
-  created: 3,
-  updated: 412,
-  archived: 21,
-  total: 415,
-  exitsByReason: {
-    CAUGHT_UP: 0,
-    PAID_OFF: 0,
-    WRITTEN_OFF: 0,
-    OTHER: 0,
-    UNKNOWN: 0,
-    classified: 0,
-    skipped: 0
-  }
-};
 
 before(async () => {
   config = await Config.load({ root: fileURLToPath(new URL("../../..", import.meta.url)) });
@@ -50,15 +33,10 @@ before(async () => {
 beforeEach(() => {
   calls = [];
   lines = [];
-  syncResult = quietResult;
   portfolioSync = async () => savedResult;
   dir = mkdtempSync(join(tmpdir(), "qcobro-sync-"));
   seams.createSdkClient = async () => ({
     portfolios: {
-      syncAccounts: async (input: unknown) => {
-        calls.push(input);
-        return syncResult;
-      },
       sync: async (input: unknown) => {
         calls.push(input);
         return portfolioSync(input);
@@ -82,120 +60,6 @@ function writeJson(name: string, value: unknown): string {
   writeFileSync(path, JSON.stringify(value));
   return path;
 }
-
-const exits = [
-  { externalId: "C-0877", reason: "CAUGHT_UP" },
-  { externalId: "C-0878", reason: "WRITTEN_OFF" }
-];
-
-test("an exits-only sync without --file sends rows: [] and prints the non-zero lines", async () => {
-  // Arrange
-  const exitsFile = writeJson("exits.json", exits);
-  syncResult = {
-    created: 0,
-    updated: 0,
-    archived: 2,
-    total: 413,
-    exitsByReason: { ...quietResult.exitsByReason, CAUGHT_UP: 1, WRITTEN_OFF: 1 }
-  };
-
-  // Act
-  await Sync.run(
-    ["--portfolio-id", "p1", "--exits", exitsFile, "--mode", "UPDATE_EXISTING"],
-    config
-  );
-
-  // Assert
-  assert.deepEqual(calls, [{ portfolioId: "p1", mode: "UPDATE_EXISTING", rows: [], exits }]);
-  assert.deepEqual(lines, [
-    "Synced: 0 created, 0 updated, 2 archived (total 413).",
-    "Exits: 1 caught up, 0 paid off, 1 written off, 0 other, 0 unknown."
-  ]);
-});
-
-test("the Exits line adds classified and skipped when either is non-zero", async () => {
-  // Arrange
-  const exitsFile = writeJson("exits.json", exits);
-  syncResult = {
-    ...quietResult,
-    exitsByReason: { ...quietResult.exitsByReason, classified: 2 }
-  };
-
-  // Act
-  await Sync.run(["--portfolio-id", "p1", "--exits", exitsFile], config);
-
-  // Assert
-  assert.equal(
-    lines[1],
-    "Exits: 0 caught up, 0 paid off, 0 written off, 0 other, 0 unknown, 2 classified, 0 skipped."
-  );
-  assert.equal(lines.length, 2);
-});
-
-test("a --file-only sync that detects nothing prints only the Synced line", async () => {
-  // Arrange
-  const rowsFile = writeJson("rows.json", [
-    { externalId: "C-1042", fullName: "Ana Pérez", outstandingBalance: 7500 }
-  ]);
-
-  // Act
-  await Sync.run(["--portfolio-id", "p1", "--file", rowsFile, "--mode", "REPLACE"], config);
-
-  // Assert
-  assert.deepEqual(lines, ["Synced: 3 created, 412 updated, 21 archived (total 415)."]);
-  assert.equal(calls.length, 1);
-});
-
-test("REPLACE without --file fails before calling the API", async () => {
-  // Arrange
-  const exitsFile = writeJson("exits.json", exits);
-
-  // Act + Assert
-  await assert.rejects(
-    () => Sync.run(["--portfolio-id", "p1", "--exits", exitsFile, "--mode", "REPLACE"], config),
-    (err: Error & { oclif?: { exit?: number } }) => {
-      assert.equal(
-        err.message,
-        "--file is required in REPLACE mode (an empty batch would archive every account)"
-      );
-      assert.equal(err.oclif?.exit, 1);
-      return true;
-    }
-  );
-  assert.equal(calls.length, 0);
-});
-
-test("neither --file nor --exits fails before calling the API", async () => {
-  await assert.rejects(
-    () => Sync.run(["--portfolio-id", "p1"], config),
-    (err: Error & { oclif?: { exit?: number } }) => {
-      assert.equal(err.message, "pass --file, --exits or both");
-      assert.equal(err.oclif?.exit, 1);
-      return true;
-    }
-  );
-  assert.equal(calls.length, 0);
-});
-
-test("an unreadable exits file fails with the read error before calling the API", async () => {
-  // Arrange
-  const exitsFile = join(dir, "exits.json");
-  writeFileSync(exitsFile, "{ not json");
-
-  // Act + Assert
-  await assert.rejects(
-    () =>
-      Sync.run(["--portfolio-id", "p1", "--exits", exitsFile, "--mode", "UPDATE_EXISTING"], config),
-    (err: Error & { oclif?: { exit?: number } }) => {
-      assert.ok(err.message.startsWith(`Could not read/parse ${exitsFile}: `), err.message);
-      assert.equal(err.oclif?.exit, 1);
-      return true;
-    }
-  );
-  assert.equal(calls.length, 0);
-});
-
-// --- portfolios.sync, with --missing-accounts ---------------------------------------------
 
 const savedResult = {
   dryRun: false,
@@ -468,16 +332,12 @@ test("--payments exits 3 with a rejected payment and names its paymentId", async
   );
 });
 
-test("--payments without --missing-accounts is refused before calling the API", async () => {
-  const paymentsFile = writeJson("payments.json", []);
+test("without --missing-accounts it fails before calling the API", async () => {
+  const file = writeJson("accounts.json", entries);
   await assert.rejects(
-    () =>
-      Sync.run(
-        ["--portfolio-id", "p1", "--file", paymentsFile, "--payments", paymentsFile],
-        config
-      ),
+    () => Sync.run(["--portfolio-id", "p1", "--file", file], config),
     (err: Exiting) => {
-      assert.equal(err.message, "--payments needs --missing-accounts");
+      assert.equal(err.message, "pass --missing-accounts REMOVE or KEEP");
       assert.equal(err.oclif?.exit, 1);
       return true;
     }
@@ -489,22 +349,16 @@ for (const extra of [
   ["--mode", "REPLACE"],
   ["--exits", "exits.json"]
 ]) {
-  test(`--missing-accounts with ${extra[0]} is refused before calling the API`, async () => {
+  test(`${extra[0]} is no longer a flag`, async () => {
     // Arrange
     const file = writeJson("accounts.json", entries);
 
     // Act + Assert
-    await assert.rejects(
-      () =>
-        Sync.run(
-          ["--portfolio-id", "p1", "--missing-accounts", "REMOVE", "--file", file, ...extra],
-          config
-        ),
-      (err: Exiting) => {
-        assert.equal(err.message, "--missing-accounts can't be used with --mode or --exits");
-        assert.equal(err.oclif?.exit, 1);
-        return true;
-      }
+    await assert.rejects(() =>
+      Sync.run(
+        ["--portfolio-id", "p1", "--missing-accounts", "REMOVE", "--file", file, ...extra],
+        config
+      )
     );
     assert.equal(calls.length, 0);
   });
@@ -514,7 +368,21 @@ test("--missing-accounts without --file fails before calling the API", async () 
   await assert.rejects(
     () => Sync.run(["--portfolio-id", "p1", "--missing-accounts", "KEEP"], config),
     (err: Exiting) => {
-      assert.equal(err.message, "--missing-accounts needs --file");
+      assert.equal(err.message, "pass --file");
+      assert.equal(err.oclif?.exit, 1);
+      return true;
+    }
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("an unreadable file fails with the read error before calling the API", async () => {
+  const file = join(dir, "accounts.json");
+  writeFileSync(file, "{ not json");
+  await assert.rejects(
+    () => Sync.run(["--portfolio-id", "p1", "--missing-accounts", "KEEP", "--file", file], config),
+    (err: Exiting) => {
+      assert.ok(err.message.startsWith(`Could not read/parse ${file}: `), err.message);
       assert.equal(err.oclif?.exit, 1);
       return true;
     }

@@ -12,7 +12,7 @@ import {
   createPortfolioSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
-  syncAccountsInputSchema
+  portfolioSyncInputSchema
 } from "@qcobro/common";
 import { Client } from "./index.js";
 
@@ -130,18 +130,19 @@ const appRouterStub = t.router({
         const items = accounts.filter((a) => a.portfolioId === input.portfolioId);
         return { items, total: items.length };
       }),
-    syncAccounts: workspaceProcedure.input(syncAccountsInputSchema).mutation(({ input }) => {
+    sync: workspaceProcedure.input(portfolioSyncInputSchema).mutation(({ input }) => {
       let created = 0;
-      for (const r of input.rows) {
+      for (const entry of input.accounts) {
+        if (entry.status !== "IN_PORTFOLIO") continue;
         accounts.push({
           portfolioId: input.portfolioId,
-          externalId: r.externalId,
-          fullName: r.fullName
+          externalId: entry.externalId,
+          fullName: entry.fullName
         });
         created++;
       }
-      const total = accounts.filter((a) => a.portfolioId === input.portfolioId).length;
-      return { created, updated: 0, archived: 0, total };
+      const inPortfolio = accounts.filter((a) => a.portfolioId === input.portfolioId).length;
+      return { dryRun: false, accounts: { created, inPortfolio } };
     })
   })
 });
@@ -338,7 +339,7 @@ test("auto-refresh disabled: UNAUTHORIZED surfaces without refreshing", async ()
   assert.equal(refreshCalls - before, 0);
 });
 
-test("golden path: login → useWorkspace → create → list → syncAccounts → listAccounts", async () => {
+test("golden path: login → useWorkspace → create → list → sync → listAccounts", async () => {
   const client = new Client({ endpoint });
   await client.login({ email: "ops@acme.com", password: "secret" });
   client.useWorkspace("ws_one");
@@ -353,16 +354,28 @@ test("golden path: login → useWorkspace → create → list → syncAccounts �
   const list = await client.portfolios.list();
   assert.ok(list.some((p) => p.id === created.id));
 
-  const sync = await client.portfolios.syncAccounts({
+  const sync = await client.portfolios.sync({
     portfolioId: created.id,
-    mode: "APPEND_ONLY",
-    rows: [
-      { externalId: "A-1", fullName: "Jane Doe", outstandingBalance: 1200.5 },
-      { externalId: "A-2", fullName: "John Roe", outstandingBalance: 75 }
+    missingAccounts: "KEEP",
+    accounts: [
+      {
+        externalId: "A-1",
+        status: "IN_PORTFOLIO",
+        fullName: "Jane Doe",
+        outstandingBalance: 1200.5,
+        outstandingPrincipal: 1000
+      },
+      {
+        externalId: "A-2",
+        status: "IN_PORTFOLIO",
+        fullName: "John Roe",
+        outstandingBalance: 75,
+        outstandingPrincipal: null
+      }
     ]
   });
-  assert.equal(sync.created, 2);
-  assert.ok(sync.total >= 2);
+  assert.equal(sync.accounts.created, 2);
+  assert.ok(sync.accounts.inPortfolio >= 2);
 
   const page = await client.portfolios.listAccounts({ portfolioId: created.id });
   assert.equal(page.total, 2);

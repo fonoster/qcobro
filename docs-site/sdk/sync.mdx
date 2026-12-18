@@ -98,6 +98,11 @@ activo pero al día no está en una cartera de morosidad: envíalo como `CAUGHT_
 QCobro usa además `UNKNOWN` para una cuenta que salió porque no la enviaste con `REMOVE`. Si
 después la envías con un motivo, QCobro lo corrige.
 
+Para corregir el motivo de una cuenta que ya salió, envíala otra vez con el motivo correcto. Una
+salida `UNKNOWN` se corrige en cualquier momento; las demás, durante los 7 días siguientes a la
+salida. Para ver las cuentas que salieron, usa
+[`listAccounts`](/sdk/portfolios#lista-las-cuentas-de-una-cartera) con el `status` que buscas.
+
 ## Elige `missingAccounts`
 
 `missingAccounts` es obligatorio y dice qué pasa con las cuentas de la cartera que no envías.
@@ -123,6 +128,17 @@ omites, o que envías como `null`, se guarda vacío: no conserva el valor anteri
 La excepción son el nombre, el teléfono y el correo corregidos a mano con
 [`updateAccount`](/sdk/portfolios#corrige-los-datos-de-contacto-de-una-cuenta) o en la consola: se
 mantienen mientras tu sistema siga enviando el valor anterior a la corrección, o ninguno.
+
+## Tamaño de una llamada
+
+Cada llamada a `sync` tiene dos límites:
+
+- **Hasta 10 MB de JSON.** Una llamada más grande falla con HTTP 413 y no se guarda nada.
+- **Hasta 60 segundos.** Si no termina a tiempo, la llamada falla y no se guarda nada, así que
+  puedes reintentarla sin riesgo.
+
+Si tu cartera no cabe en una llamada, envíala en varias con `KEEP` y saca las cuentas que salieron
+con su motivo. Con `REMOVE`, una llamada parcial saca de la cartera las cuentas que deja fuera.
 
 ## Los pagos recientes
 
@@ -217,15 +233,42 @@ Cada cuenta `IN_PORTFOLIO` lleva estos campos. Una cuenta que sale solo necesita
 | `lastPaymentAmount`    | number \| null | Junto con `lastPaymentDate`.                                |
 | `negotiationOptions`   | string \| null |                                                             |
 
+### Importancia de cada campo
+
+Sin `externalId`, `status`, `fullName`, `outstandingBalance` y el campo `outstandingPrincipal`,
+QCobro rechaza la cuenta. Los demás son opcionales, pero cada uno alimenta algo. Usa esta tabla para
+decidir qué enviar.
+
+| Campo                                                     | Importancia                                          | Qué pasa si no lo envías                                                                                                                                                                                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `externalId`                                              | Obligatorio                                          | Se rechaza la cuenta. Identifica la cuenta entre llamadas.                                                                                                                                                                                        |
+| `fullName`                                                | Obligatorio                                          | Se rechaza la cuenta. Es el nombre que ven tus operadores y que usan los mensajes y los agentes.                                                                                                                                                  |
+| `outstandingBalance`                                      | Obligatorio                                          | Se rechaza la cuenta. Es el saldo que se comunica al cliente y el que suma el saldo pendiente de la cartera.                                                                                                                                      |
+| `outstandingPrincipal`                                    | Muy importante                                       | El campo es obligatorio, pero puedes enviarlo como `null`. Con `null`, QCobro no puede calcular el principal asignado de la cartera: basta con que falte en una cuenta activa. El Panel muestra "—" en lugar del porcentaje de cobro en ese caso. |
+| `phone`                                                   | Muy importante                                       | Las campañas de voz, SMS y WhatsApp omiten la cuenta.                                                                                                                                                                                             |
+| `email`                                                   | Muy importante si usas correo                        | Las campañas de correo omiten la cuenta.                                                                                                                                                                                                          |
+| `missedInstallments`                                      | Muy importante                                       | Los agentes no saben cuántas cuotas debe.                                                                                                                                                                                                         |
+| `installmentAmount`                                       | Muy importante                                       | Los agentes no saben de cuánto es la cuota.                                                                                                                                                                                                       |
+| `daysPastDue`                                             | Muy importante                                       | La cuenta figura con 0 días de atraso.                                                                                                                                                                                                            |
+| `originalPrincipal`                                       | Recomendado                                          | Los agentes no pueden decir el monto original del préstamo.                                                                                                                                                                                       |
+| `installmentFrequency`, `totalInstallments`               | Recomendado                                          | Los agentes no saben cada cuánto vence la cuota ni cuántas son.                                                                                                                                                                                   |
+| `lastPaymentDate`, `lastPaymentAmount`                    | Recomendado                                          | Los agentes no pueden decir cuándo ni de cuánto fue el último pago. No cuentan como pagos: para eso está `recentPayments`.                                                                                                                         |
+| `preferredLanguage`                                       | Recomendado si tus clientes hablan distintos idiomas | Las respuestas automáticas por correo y WhatsApp pueden salir en otro idioma.                                                                                                                                                                     |
+| `negotiationOptions`, `customerSegment`, `bestTimeToCall` | Opcional                                             | Solo quedan vacías sus variables en tus mensajes.                                                                                                                                                                                                 |
+
+`outstandingPrincipal` es el principal que falta por pagar hoy, sin intereses, mora ni cargos. No lo
+confundas con `originalPrincipal`, el monto original del préstamo, ni con `outstandingBalance`, todo
+lo que se debe hoy. Si no tienes el dato, envía `null`, no `0`.
+
 ### El resultado
 
 <ResponseField name="dryRun" type="boolean">
   `true` si no se guardó nada.
 </ResponseField>
 <ResponseField name="accounts" type="object">
-  Los conteos: `created` (cuentas nuevas), `updated` (estaban en la cartera), `returned` (habían
-  salido y vuelven), `corrected` (cambió el motivo de una salida), `unchanged` (un motivo que no
-  cambió nada), `notFound` (un motivo para un `externalId` que nunca estuvo en la cartera; no se
+  Los conteos: `created` (cuentas nuevas), `updated` (estaban en la cartera y cambió algún valor
+  guardado), `returned` (habían salido y vuelven), `corrected` (cambió el motivo de una salida),
+  `unchanged` (una cuenta igual a la guardada, o un motivo que no cambió nada), `notFound` (un motivo para un `externalId` que nunca estuvo en la cartera; no se
   guarda), `left` (las que salieron en esta llamada, por motivo, `UNKNOWN` incluido), `notListed`
   (las cuentas de la cartera que no enviaste), `inPortfolio` (las cuentas en la cartera después de
   la llamada) y `cleared` (por campo, las cuentas cuyo valor guardado quedó vacío).
@@ -278,17 +321,21 @@ Todo se guardó, pero conviene revisarlas:
 
 ## Si vienes de `syncAccounts`
 
-`syncAccounts` sigue funcionando. Para pasar a `sync`, cambia estos nombres:
+`syncAccounts`, `listExits` y `classifyExits` ya no existen: actualiza `@qcobro/sdk` y usa `sync`.
+Cambia estos nombres:
 
-| `syncAccounts`    | `sync`                                   |
-| :---------------- | :--------------------------------------- |
-| `mode`            | `missingAccounts` (`REMOVE` o `KEEP`)    |
-| `rows`            | `accounts`, con `status: "IN_PORTFOLIO"` |
-| `exits`           | `accounts`, con el motivo en `status`    |
-| `principalAmount` | `originalPrincipal`                      |
-| `termsAmount`     | `installmentAmount`                      |
-| `termsFrequency`  | `installmentFrequency`                   |
-| `termsLength`     | `totalInstallments`                      |
+| Antes             | Con `sync`                                                |
+| :---------------- | :-------------------------------------------------------- |
+| `syncAccounts`    | `sync`                                                    |
+| `mode`            | `missingAccounts` (`REMOVE` o `KEEP`)                     |
+| `rows`            | `accounts`, con `status: "IN_PORTFOLIO"`                  |
+| `exits`           | `accounts`, con el motivo en `status`                     |
+| `classifyExits`   | `accounts`, con el motivo correcto en `status`            |
+| `listExits`       | [`listAccounts`](/sdk/portfolios) con el `status` buscado |
+| `principalAmount` | `originalPrincipal`                                       |
+| `termsAmount`     | `installmentAmount`                                       |
+| `termsFrequency`  | `installmentFrequency`                                    |
+| `termsLength`     | `totalInstallments`                                       |
 
 Algunos comportamientos cambian sin dar error:
 

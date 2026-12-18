@@ -18,7 +18,7 @@ underlying transport's `query`/`mutate` idiom. Results SHALL be typed from the s
 
 - **WHEN** a developer accesses `client.portfolios`
 - **THEN** it provides `list`, `get`, `create`, `update`, `delete`, `listAccounts`,
-  `updateAccount`, `sync` and `syncAccounts` methods that each return a typed promise
+  `updateAccount` and `sync` methods that each return a typed promise
 
 ### Requirement: List and read portfolios
 
@@ -64,14 +64,13 @@ portfolio SHALL NOT carry a currency — currency is a workspace-level setting (
 - **WHEN** `delete({ id })` is called for a portfolio in the active workspace
 - **THEN** the portfolio is removed
 
-### Requirement: List and synchronize accounts
+### Requirement: List and correct accounts
 
 `client.portfolios.listAccounts` SHALL return a page of a portfolio's accounts with a total count,
 validating its input with the server's own `listAccountsInputSchema`, so `status` and `search`
 reach the server. `client.portfolios.updateAccount` SHALL correct one account's `fullName`,
 `phone` or `email` with the server's `updateAccountInputSchema`: an omitted field is unchanged and
-`null` clears `phone` or `email`. `client.portfolios.syncAccounts` SHALL synchronize a batch of account rows into a portfolio using one
-of the supported modes: `APPEND_ONLY`, `UPDATE_EXISTING`, or `REPLACE`.
+`null` clears `phone` or `email`. Accounts are written in bulk only through `client.portfolios.sync`.
 
 #### Scenario: List accounts with paging
 
@@ -87,11 +86,6 @@ of the supported modes: `APPEND_ONLY`, `UPDATE_EXISTING`, or `REPLACE`.
 
 - **WHEN** `updateAccount({ portfolioId, externalId, phone })` is called
 - **THEN** the request carries only `portfolioId`, `externalId` and `phone`
-
-#### Scenario: Synchronize accounts
-
-- **WHEN** `syncAccounts({ portfolioId, mode, rows })` is called with valid rows and a supported mode
-- **THEN** the accounts are synchronized into the portfolio according to the mode
 
 ### Requirement: Sync a portfolio with one status per account
 
@@ -134,7 +128,7 @@ SDK method, as the same `ValidationError`, with the server's `field`, `code` and
 #### Scenario: Invalid input rejected before the request
 
 - **WHEN** a portfolio method is called with input that violates the shared schema (e.g. an empty
-  `name` or an unknown sync `mode`)
+  `name` or an unknown `status` filter)
 - **THEN** the call rejects with a structured validation error and no request is sent to the server
 
 #### Scenario: Valid input passes validation and is sent

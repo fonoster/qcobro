@@ -68,7 +68,7 @@ const summary = await client.recovery.summary({
 </ResponseField>
 <ResponseField name="pendingExits" type="number">
   Salidas sin motivo (`UNKNOWN`) que siguen abiertas **ahora**, con el mismo filtro de cartera. No
-  depende del período.
+  depende del período. Para darles un motivo, envía esas cuentas con [`sync`](/sdk/sync).
 </ResponseField>
 <ResponseField name="currency" type="string">
   La moneda del workspace (por ejemplo `DOP`).
@@ -76,7 +76,7 @@ const summary = await client.recovery.summary({
 <ResponseField name="averageAssignedPrincipal" type="number | null">
   Promedio, en los días del período hasta hoy, del principal pendiente que suman las cuentas activas
   de la cartera. Se calcula con el
-  [`outstandingPrincipal`](/sdk/sync-accounts#importancia-de-cada-campo) que envías. Un día sin
+  [`outstandingPrincipal`](/sdk/sync#importancia-de-cada-campo) que envías. Un día sin
   sincronización usa el último total anterior. No cuentan los días anteriores a la primera
   sincronización con este dato, ni aquellos cuyo último total se desconoce porque a alguna cuenta
   activa le faltaba. Es `null` si no envías `portfolioId` o si no se conoce ningún día.
@@ -242,8 +242,8 @@ Cada elemento de `items` describe un pago:
 ## Siguientes pasos
 
 <CardGroup cols={2}>
-  <Card title="Sincronizar cuentas" icon="arrows-rotate" href="/sdk/sync-accounts">
-    Envía las filas y las salidas de tus carteras.
+  <Card title="Sincronizar una cartera" icon="arrows-rotate" href="/sdk/sync">
+    Envía las cuentas, sus salidas y los pagos de tus carteras.
   </Card>
   <Card title="Gestionar carteras" icon="folder-open" href="/sdk/portfolios">
     Lista las salidas de una cartera y clasifica las que salieron sin motivo.

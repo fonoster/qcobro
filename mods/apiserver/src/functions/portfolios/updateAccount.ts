@@ -18,7 +18,7 @@ const CONTACT_FIELDS = ["fullName", "phone", "email"] as const;
 /**
  * Corrects one active account's name, phone or email by hand, writing only the fields sent. The
  * first correction of a field records the value the client's file had, so the sync can tell a new
- * value in the file from the old one (see `applyContactCorrections` in syncAccounts). It isn't a
+ * value in the file from the old one (see `applyContactCorrections` in contactCorrections.ts). It isn't a
  * sync: `lastSyncedAt`, balances, exits and recoveries don't change.
  */
 export function createUpdateAccount(client: UpdateAccountClient) {

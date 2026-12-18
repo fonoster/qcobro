@@ -1,13 +1,10 @@
 import { z } from "zod";
 import {
-  classifyExitsInputSchema,
   listAccountsInputSchema,
-  listExitsInputSchema,
   createPortfolioSchema,
   updateAccountInputSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
-  syncAccountsInputSchema,
   portfolioSyncInputSchema,
   contactStatsInputSchema
 } from "@qcobro/common";
@@ -15,13 +12,10 @@ import { router, workspaceProcedure } from "../trpc.js";
 import { createCreatePortfolio } from "../../functions/portfolios/createPortfolio.js";
 import { createUpdatePortfolio } from "../../functions/portfolios/updatePortfolio.js";
 import { createDeletePortfolio } from "../../functions/portfolios/deletePortfolio.js";
-import { createSyncAccounts } from "../../functions/portfolios/syncAccounts.js";
 import { createPortfolioSync } from "../../functions/portfolios/sync.js";
 import { createContactStats } from "../../functions/portfolios/contactStats.js";
 import { createListAccounts } from "../../functions/portfolios/listAccounts.js";
 import { createUpdateAccount } from "../../functions/portfolios/updateAccount.js";
-import { createListExits } from "../../functions/portfolios/listExits.js";
-import { createClassifyExits } from "../../functions/portfolios/classifyExits.js";
 import { asBadRequest, assertPortfolioInWorkspace } from "../portfolioScope.js";
 
 export const portfoliosRouter = router({
@@ -85,15 +79,6 @@ export const portfoliosRouter = router({
       return asBadRequest(() => createUpdateAccount(ctx.prisma as never)(input));
     }),
 
-  syncAccounts: workspaceProcedure
-    .input(syncAccountsInputSchema)
-    .mutation(async ({ input, ctx }) => {
-      await assertPortfolioInWorkspace(ctx.prisma, input.portfolioId, ctx.workspace.accessKeyId);
-      return asBadRequest(() =>
-        createSyncAccounts(ctx.prisma as never, ctx.workspace.accessKeyId)(input)
-      );
-    }),
-
   // Describes the whole portfolio, one entry per account with its status. A bad entry is
   // rejected on its own; the call fails only on its shape or a file that is clearly wrong.
   sync: workspaceProcedure.input(portfolioSyncInputSchema).mutation(async ({ input, ctx }) => {
@@ -101,19 +86,5 @@ export const portfoliosRouter = router({
     return asBadRequest(() =>
       createPortfolioSync(ctx.prisma as never, ctx.workspace.accessKeyId)(input)
     );
-  }),
-
-  // Accounts that left the portfolio and haven't come back, newest first.
-  listExits: workspaceProcedure.input(listExitsInputSchema).query(async ({ input, ctx }) => {
-    await assertPortfolioInWorkspace(ctx.prisma, input.portfolioId, ctx.workspace.accessKeyId);
-    return createListExits(ctx.prisma as never, ctx.workspace.accessKeyId)(input);
-  }),
-
-  // Gives exits that left without a reason (UNKNOWN) their reason. All or nothing.
-  classifyExits: workspaceProcedure
-    .input(classifyExitsInputSchema)
-    .mutation(async ({ input, ctx }) => {
-      await assertPortfolioInWorkspace(ctx.prisma, input.portfolioId, ctx.workspace.accessKeyId);
-      return asBadRequest(() => createClassifyExits(ctx.prisma as never)(input));
-    })
+  })
 });
