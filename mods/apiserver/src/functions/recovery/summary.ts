@@ -9,11 +9,12 @@ import {
 } from "@qcobro/common";
 import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
 import { averageAssignedPrincipal, dateOnly } from "./averageAssignedPrincipal.js";
-import { periodRange, recoveryWhere } from "./period.js";
+import { countedPayments, readPayments } from "./payments.js";
 
 /**
- * Recuperado for a period: the recoveries detected in it, split by whether the account had a
- * gestión between syncs, plus how many exits are still waiting for a reason. For one portfolio,
+ * Recuperado for a period: the payments the client sent dated in it, split by whether each is
+ * con gestión (see `readPayments`), plus how many exits are still waiting for a reason. Across
+ * portfolios, a payment several portfolios of one client hold counts once. For one portfolio,
  * also its average assigned principal and the active accounts that don't have one.
  */
 export function createRecoverySummary(
@@ -44,12 +45,8 @@ export function createRecoverySummary(
 
   const fn = async (input: RecoverySummaryInput): Promise<RecoverySummary> => {
     const settings = await getSettings(workspaceRef);
-    const range = periodRange(input.from, input.to, settings.timezone);
-    const [rows, pendingExits, principalFigures] = await Promise.all([
-      client.recovery.findMany({
-        where: recoveryWhere(workspaceRef, range, input.portfolioId),
-        select: { amount: true, hasGestion: true }
-      }),
+    const [payments, pendingExits, principalFigures] = await Promise.all([
+      readPayments(client, workspaceRef, input, settings.timezone),
       client.accountExit.count({
         where: {
           reason: "UNKNOWN",
@@ -72,12 +69,12 @@ export function createRecoverySummary(
       currency: settings.currency,
       ...principalFigures
     };
-    for (const row of rows as { amount: number; hasGestion: boolean }[]) {
-      if (row.hasGestion) {
-        result.recovered += row.amount;
+    for (const payment of countedPayments(payments, input.portfolioId)) {
+      if (payment.context.hasGestion) {
+        result.recovered += payment.amount;
         result.count++;
       } else {
-        result.withoutGestion += row.amount;
+        result.withoutGestion += payment.amount;
         result.withoutGestionCount++;
       }
     }

@@ -12,8 +12,7 @@ export default class ClassifyExits extends AuthenticatedCommand<typeof ClassifyE
   static override readonly flags = {
     "portfolio-id": Flags.string({ description: "the portfolio id", required: true }),
     file: Flags.string({
-      description:
-        "path to a JSON file containing an array of { externalId, reason, missedInstallments, termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)",
+      description: "path to a JSON file containing an array of { externalId, reason }",
       required: true
     })
   };
@@ -34,9 +33,6 @@ export default class ClassifyExits extends AuthenticatedCommand<typeof ClassifyE
       exits: exits as ClassifyExitsInput["exits"]
     });
 
-    const { caughtUp, paidOff, amount } = result.recoveries;
-    this.log(
-      `Classified ${result.classified}: ${caughtUp} caught up, ${paidOff} paid off (amount ${amount}); ${result.promisesMet} promises met.`
-    );
+    this.log(`Classified ${result.classified}; ${result.promisesMet} promises met.`);
   }
 }

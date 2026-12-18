@@ -103,8 +103,7 @@ Without it, the file holds account rows, merged with --mode, and --exits records
     }),
     json: Flags.boolean({ description: "with --missing-accounts: print the raw result" }),
     exits: Flags.string({
-      description:
-        "path to a JSON file containing an array of { externalId, reason, missedInstallments, termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)"
+      description: "path to a JSON file containing an array of { externalId, reason }"
     }),
     mode: Flags.string({
       description: "merge strategy, without --missing-accounts (default APPEND_ONLY)",
@@ -144,13 +143,6 @@ Without it, the file holds account rows, merged with --mode, and --exits records
     this.log(
       `Synced: ${result.created} created, ${result.updated} updated, ${result.archived} archived (total ${result.total}).`
     );
-
-    const { partial, caughtUp, paidOff, amount } = result.recoveries;
-    if (partial + caughtUp + paidOff > 0) {
-      this.log(
-        `Recovered: ${partial} partial, ${caughtUp} caught up, ${paidOff} paid off (amount ${amount}).`
-      );
-    }
 
     const byReason = result.exitsByReason;
     const extra = byReason.classified + byReason.skipped > 0;

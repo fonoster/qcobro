@@ -101,7 +101,8 @@ async function applyOutcomeEffectsTx(
   params: CreateContactLogInput,
   effectiveOutcome: Outcome | null
 ): Promise<void> {
-  const contactedAt = new Date(params.contactedAt);
+  // The stored value: an enrichment never moves a gestión's contactedAt.
+  const contactedAt = log.contactedAt;
   const meta = params.intentMetadata ?? {};
 
   // Global hard-outcome suppression.
@@ -186,7 +187,10 @@ async function applyOutcomeEffectsTx(
  * off `DISPATCHED` (to `DELIVERED` or `FAILED`), a later write SHALL NOT move it back to
  * `DISPATCHED` or flip it between `DELIVERED`/`FAILED`; its `deliveryReason` travels with it.
  * `path`/`outcome` merge forward: a null incoming value never overwrites a non-null
- * stored value. When no `providerRef` is given, a new gestión is always created.
+ * stored value. `contactedAt` is set when the gestión is created and never changed: an
+ * enrichment that brings another one (a reply days later) leaves it, so a payment's con gestión
+ * window and the suppression it feeds read the first contact. When no `providerRef` is given, a
+ * new gestión is always created.
  *
  * The enrichment UPDATE names only the columns this call has a new value for. Nothing is
  * written back from the earlier read: the read takes no row lock, so a concurrent writer (a
@@ -207,6 +211,7 @@ export async function recordOutcomeTx(
 
   if (existing) {
     const data = logData(params, contactedAt);
+    delete data.contactedAt;
 
     // delivery only ever advances. An incoming DISPATCHED is never a new value, so it isn't
     // written; a DELIVERED/FAILED is pinned to the stored value once the row has left

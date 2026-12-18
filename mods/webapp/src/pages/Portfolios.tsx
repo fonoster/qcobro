@@ -80,8 +80,8 @@ export function Portfolios() {
   // Nothing to search or filter yet: the empty state stands alone, without the toolbar.
   const noPortfolios = data !== undefined && portfolios.length === 0 && !includeArchived;
 
-  // Recuperado · este mes: each portfolio's recoveries detected since the 1st, in the
-  // workspace's timezone.
+  // Recuperado · este mes: each portfolio's payments con gestión dated since the 1st of the
+  // workspace's current month.
   const timeZone = useWorkspaceTimezone();
   const thisMonth = timeZone ? recoveryPeriodRange("thisMonth", timeZone) : undefined;
   const recoveries = trpc.useQueries((q) =>

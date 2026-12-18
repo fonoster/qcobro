@@ -15,6 +15,13 @@ function makeClient(opts: {
   existingPromise?: Record<string, unknown> | null;
 }) {
   const cap: Cap = {};
+  // A stored gestión always has its contactedAt.
+  if (opts.existing) {
+    opts = {
+      ...opts,
+      existing: { contactedAt: new Date("2026-06-22T10:00:00.000Z"), ...opts.existing }
+    };
+  }
   const client = {
     accountContactLog: {
       findFirst: async () => (opts.existing ?? null) as never,
@@ -273,6 +280,35 @@ describe("recordOutcome", () => {
     assert.equal(d.notes, "Contacto manual", "notes survive");
     assert.deepEqual(d.intentMetadata, { promisedAmount: 500 }, "intent metadata survives");
     assert.deepEqual(d.channelData, { callSid: "call-1" }, "channel data merges");
+  });
+
+  it("keeps contactedAt when a reply enriches the gestión two days later", async () => {
+    const sent = new Date("2026-06-22T10:00:00.000Z");
+    const { client, cap } = makeClient({
+      existing: {
+        id: "log-1",
+        contactedAt: sent,
+        delivery: "DELIVERED",
+        deliveryReason: null,
+        path: "DELIVERED",
+        outcome: null,
+        providerRef: "ref-1",
+        channelData: null
+      }
+    });
+    await createRecordOutcome(client as never)({
+      ...BASE,
+      contactedAt: "2026-06-24T09:00:00.000Z",
+      providerRef: "ref-1",
+      delivery: "DELIVERED",
+      path: "ENGAGED",
+      outcome: "PAYMENT_PROMISE",
+      intentMetadata: {}
+    });
+    assert.equal("contactedAt" in cap.updated!.data, false);
+    assert.equal((cap.row!.contactedAt as Date).toISOString(), sent.toISOString());
+    // A promise without a date falls back to the stored contactedAt, not the reply's.
+    assert.equal((cap.promiseCreated!.dueDate as Date).toISOString(), sent.toISOString());
   });
 
   it("does not duplicate a PaymentPromise on re-delivery", async () => {

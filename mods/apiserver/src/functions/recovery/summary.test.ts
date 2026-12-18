@@ -1,59 +1,34 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createRecoverySummary } from "./summary.js";
-import { readClient, recovery } from "./fakeDb.js";
+import { readClient, world } from "./fakeDb.js";
 
 const OCT = { from: "2026-10-01", to: "2026-10-31" };
 
+const NOV = { from: "2026-11-01", to: "2026-11-30" };
+
+// Santo Domingo is UTC-4: 15:00Z is 11:00 local on the same day.
+const at = (day: string, time = "15:00:00Z") => `${day}T${time}`;
+
 describe("recovery.summary", () => {
-  it("splits recoveries in the period by gestión and ignores those outside it", async () => {
-    const client = readClient({
-      recoveries: [
-        recovery({ amount: 3000 }),
-        recovery({ amount: 1500 }),
-        recovery({ amount: 800, hasGestion: false }),
-        recovery({ amount: 9999, detectedAt: new Date("2026-09-20T12:00:00Z") }),
-        recovery({ amount: 9999, portfolio: { workspaceRef: "other-ws" } })
-      ],
-      exits: [
-        {
-          portfolioId: "p1",
-          reason: "UNKNOWN",
-          reenteredAt: null,
-          exitedAt: new Date(),
-          portfolioAccount: { portfolio: { workspaceRef: "ws" } }
-        },
-        {
-          portfolioId: "p1",
-          reason: "CAUGHT_UP",
-          reenteredAt: null,
-          exitedAt: new Date(),
-          portfolioAccount: { portfolio: { workspaceRef: "ws" } }
-        },
-        {
-          portfolioId: "p1",
-          reason: "UNKNOWN",
-          reenteredAt: new Date(),
-          exitedAt: new Date(),
-          portfolioAccount: { portfolio: { workspaceRef: "ws" } }
-        }
-      ]
-    });
-    const result = await createRecoverySummary(client as never, "ws")(OCT);
-    assert.deepEqual(result, {
-      recovered: 4500,
-      count: 2,
-      withoutGestion: 800,
-      withoutGestionCount: 1,
-      pendingExits: 1,
-      currency: "DOP",
-      averageAssignedPrincipal: null,
-      accountsWithoutPrincipal: null
-    });
+  it("counts each payment on its own date: a payoff adds only what was paid", async () => {
+    // One installment of 5,000: 2,000 paid in October, the rest in November with PAID_OFF.
+    const w = world();
+    const acc = w.account("p1", "LN-1", { termsAmount: 5000, missedInstallments: 1 });
+    w.payment(acc, { date: "2026-10-10", amount: 2000 });
+    w.payment(acc, { date: "2026-11-05", amount: 3000 });
+    const summary = createRecoverySummary(w.client() as never, "ws");
+    const october = await summary(OCT);
+    const november = await summary(NOV);
+    assert.equal(october.recovered + october.withoutGestion, 2000);
+    assert.equal(november.recovered + november.withoutGestion, 3000);
   });
 
-  it("returns zeros for an empty period", async () => {
-    const result = await createRecoverySummary(readClient({}) as never, "ws")(OCT);
+  it("reads no estimate: without payments the period is empty", async () => {
+    // The fake client throws on any read of the old Recovery table.
+    const w = world();
+    w.account("p1", "LN-1");
+    const result = await createRecoverySummary(w.client() as never, "ws")(OCT);
     assert.deepEqual(result, {
       recovered: 0,
       count: 0,
@@ -66,32 +41,246 @@ describe("recovery.summary", () => {
     });
   });
 
-  it("puts 23:30 on Oct 31 in Santo Domingo inside October, not November", async () => {
-    // 2026-10-31T23:30 America/Santo_Domingo (UTC-4) is 2026-11-01T03:30Z.
-    const client = readClient({
-      recoveries: [recovery({ amount: 700, detectedAt: new Date("2026-11-01T03:30:00Z") })]
-    });
-    const october = await createRecoverySummary(client as never, "ws")(OCT);
-    const november = await createRecoverySummary(
-      client as never,
-      "ws"
-    )({
-      from: "2026-11-01",
-      to: "2026-11-30"
-    });
-    assert.equal(october.recovered, 700);
-    assert.equal(november.recovered, 0);
+  it("counts October 31 in October and November 1 in November", async () => {
+    const w = world();
+    const acc = w.account("p1", "LN-1");
+    w.payment(acc, { date: "2026-10-31", amount: 1000 });
+    w.payment(acc, { date: "2026-11-01", amount: 500 });
+    const summary = createRecoverySummary(w.client() as never, "ws");
+    assert.equal((await summary(OCT)).withoutGestion, 1000);
+    assert.equal((await summary(NOV)).withoutGestion, 500);
   });
 
-  it("filters by portfolio", async () => {
-    const client = readClient({
-      recoveries: [recovery({ amount: 100 }), recovery({ amount: 200, portfolioId: "p2" })]
-    });
-    const result = await createRecoverySummary(
-      client as never,
+  it("follows a corrected amount and leaves out a voided payment", async () => {
+    const w = world();
+    const acc = w.account("p1", "LN-1");
+    w.payment(acc, { date: "2026-10-10", amount: 1800, updatedAt: new Date() });
+    w.payment(acc, { date: "2026-10-12", amount: 900, voidedAt: new Date() });
+    const result = await createRecoverySummary(w.client() as never, "ws")(OCT);
+    assert.equal(result.withoutGestion, 1800);
+    assert.equal(result.withoutGestionCount, 1);
+  });
+
+  it("counts a console payment only until a client payment of the same stay arrives", async () => {
+    const w = world();
+    const acc = w.account("p1", "LN-1");
+    const other = w.account("p1", "LN-2");
+    w.payment(acc, { date: "2026-10-20", amount: 12600, source: "CONSOLE" });
+    w.payment(other, { date: "2026-10-20", amount: 700, source: "CONSOLE" });
+    const before = await createRecoverySummary(w.client() as never, "ws")(OCT);
+    assert.equal(before.withoutGestion, 13300);
+
+    w.payment(acc, { date: "2026-10-18", amount: 12000 });
+    const after = await createRecoverySummary(
+      w.client() as never,
       "ws"
-    )({ ...OCT, portfolioId: "p2" });
-    assert.equal(result.recovered, 200);
+    )({ ...OCT, portfolioId: "p1" });
+    assert.equal(after.withoutGestion, 12700);
+    assert.equal(after.withoutGestionCount, 2);
+  });
+
+  it("keeps a console payment when the client payment belongs to an earlier stay", async () => {
+    const w = world();
+    const acc = w.account("p1", "LN-1", {
+      exits: [
+        {
+          reason: "PAID_OFF",
+          exitedAt: new Date(at("2026-10-05")),
+          reenteredAt: new Date(at("2026-10-15"))
+        }
+      ]
+    });
+    w.payment(acc, { date: "2026-10-03", amount: 400 });
+    w.payment(acc, { date: "2026-10-20", amount: 900, source: "CONSOLE" });
+    const result = await createRecoverySummary(w.client() as never, "ws")(OCT);
+    assert.equal(result.withoutGestion, 1300);
+  });
+
+  it("counts a payment two portfolios of one client hold in each, and once in the workspace", async () => {
+    const w = world();
+    w.portfolio("p1", "client-1");
+    w.portfolio("p2", "client-1");
+    const a1 = w.account("p1", "LN-1");
+    const a2 = w.account("p2", "LN-1");
+    w.payment(a1, { date: "2026-10-10", amount: 1500, paymentId: "RC-1" });
+    w.payment(a2, { date: "2026-10-10", amount: 1500, paymentId: "RC-1" });
+    w.gestion(a1, { contactedAt: at("2026-10-08") });
+    const summary = createRecoverySummary(w.client() as never, "ws");
+    assert.equal((await summary({ ...OCT, portfolioId: "p1" })).recovered, 1500);
+    assert.equal((await summary({ ...OCT, portfolioId: "p2" })).recovered, 1500);
+    const workspace = await summary(OCT);
+    assert.equal(workspace.recovered, 1500);
+    assert.equal(workspace.count, 1);
+  });
+
+  it("counts the same paymentId of two clients twice", async () => {
+    const w = world();
+    w.portfolio("p1", "client-1");
+    w.portfolio("p2", "client-2");
+    w.payment(w.account("p1", "LN-1"), { date: "2026-10-10", amount: 100, paymentId: "RC-1" });
+    w.payment(w.account("p2", "LN-1"), { date: "2026-10-10", amount: 100, paymentId: "RC-1" });
+    const result = await createRecoverySummary(w.client() as never, "ws")(OCT);
+    assert.equal(result.withoutGestionCount, 2);
+  });
+
+  it("ignores another workspace's payments", async () => {
+    const w = world();
+    w.portfolio("p9", "client-1", "other-ws");
+    w.payment(w.account("p9", "LN-1"), { date: "2026-10-10", amount: 100 });
+    const result = await createRecoverySummary(w.client() as never, "ws")(OCT);
+    assert.equal(result.withoutGestionCount, 0);
+  });
+
+  it("counts the open UNKNOWN exits", async () => {
+    const exit = (fields: Record<string, unknown>) => ({
+      portfolioId: "p1",
+      reason: "UNKNOWN",
+      reenteredAt: null,
+      exitedAt: new Date(),
+      portfolioAccount: { portfolio: { workspaceRef: "ws" } },
+      ...fields
+    });
+    const client = readClient({
+      exits: [exit({}), exit({ reason: "CAUGHT_UP" }), exit({ reenteredAt: new Date() })]
+    });
+    const result = await createRecoverySummary(client as never, "ws")(OCT);
+    assert.equal(result.pendingExits, 1);
+  });
+
+  describe("con gestión", () => {
+    const PAY = "2026-10-10";
+    const withGestion = async (
+      arrange: (w: ReturnType<typeof world>, acc: Record<string, unknown>) => void
+    ) => {
+      const w = world();
+      const acc = w.account("p1", "LN-1");
+      w.payment(acc, { date: PAY, amount: 1000 });
+      arrange(w, acc);
+      const result = await createRecoverySummary(w.client() as never, "ws")(OCT);
+      assert.equal(result.recovered + result.withoutGestion, 1000);
+      return result.count === 1;
+    };
+
+    it("a failed call 1 day before is sin gestión", async () => {
+      const result = await withGestion((w, acc) =>
+        w.gestion(acc, { contactedAt: at("2026-10-09"), delivery: "FAILED" })
+      );
+      assert.equal(result, false);
+    });
+
+    it("a gestión still in flight is sin gestión", async () => {
+      const result = await withGestion((w, acc) =>
+        w.gestion(acc, { contactedAt: at("2026-10-09"), delivery: "DISPATCHED" })
+      );
+      assert.equal(result, false);
+    });
+
+    it("a delivered contact on the payment's day is con gestión", async () => {
+      assert.equal(
+        await withGestion((w, acc) => w.gestion(acc, { contactedAt: at("2026-10-10") })),
+        true
+      );
+    });
+
+    it("a delivered contact exactly 7 days before is con gestión", async () => {
+      assert.equal(
+        await withGestion((w, acc) => w.gestion(acc, { contactedAt: at("2026-10-03") })),
+        true
+      );
+    });
+
+    it("a delivered contact 8 days before is sin gestión", async () => {
+      assert.equal(
+        await withGestion((w, acc) => w.gestion(acc, { contactedAt: at("2026-10-02") })),
+        false
+      );
+    });
+
+    it("reads the days in the workspace's timezone", async () => {
+      // 02:00Z on Oct 3 is 22:00 on Oct 2 in Santo Domingo: 8 days before.
+      assert.equal(
+        await withGestion((w, acc) =>
+          w.gestion(acc, { contactedAt: at("2026-10-03", "02:00:00Z") })
+        ),
+        false
+      );
+    });
+
+    it("a contact after the payment's day is sin gestión", async () => {
+      assert.equal(
+        await withGestion((w, acc) => w.gestion(acc, { contactedAt: at("2026-10-11") })),
+        false
+      );
+    });
+
+    it("a promise due 3 days before the payment is con gestión, whatever its status", async () => {
+      assert.equal(
+        await withGestion((w, acc) => {
+          const log = w.gestion(acc, { contactedAt: at("2026-09-20"), outcome: "PAYMENT_PROMISE" });
+          w.promise(log, { dueDate: "2026-10-07", status: "EXPIRED" });
+        }),
+        true
+      );
+    });
+
+    it("a promise due 4 days before the payment is sin gestión", async () => {
+      assert.equal(
+        await withGestion((w, acc) => {
+          const log = w.gestion(acc, { contactedAt: at("2026-09-20"), outcome: "PAYMENT_PROMISE" });
+          w.promise(log, { dueDate: "2026-10-06" });
+        }),
+        false
+      );
+    });
+
+    it("a payment before the promise's due date is con gestión", async () => {
+      assert.equal(
+        await withGestion((w, acc) => {
+          const log = w.gestion(acc, { contactedAt: at("2026-09-20"), outcome: "PAYMENT_PROMISE" });
+          w.promise(log, { dueDate: "2026-10-25", status: "MET" });
+        }),
+        true
+      );
+    });
+
+    it("a promise recorded after the payment is sin gestión", async () => {
+      assert.equal(
+        await withGestion((w, acc) => {
+          const log = w.gestion(acc, { contactedAt: at("2026-10-12"), outcome: "PAYMENT_PROMISE" });
+          w.promise(log, { dueDate: "2026-10-15" });
+        }),
+        false
+      );
+    });
+
+    it("a delivered gestión in another portfolio of the same client counts", async () => {
+      assert.equal(
+        await withGestion((w) => {
+          w.portfolio("p2", "client-1");
+          w.gestion(w.account("p2", "LN-1"), { contactedAt: at("2026-10-08") });
+        }),
+        true
+      );
+    });
+
+    it("a delivered gestión in a portfolio of another client does not", async () => {
+      assert.equal(
+        await withGestion((w) => {
+          w.portfolio("p3", "client-2");
+          w.gestion(w.account("p3", "LN-1"), { contactedAt: at("2026-10-08") });
+        }),
+        false
+      );
+    });
+
+    it("a gestión of another loan does not count", async () => {
+      assert.equal(
+        await withGestion((w) =>
+          w.gestion(w.account("p1", "LN-2"), { contactedAt: at("2026-10-08") })
+        ),
+        false
+      );
+    });
   });
 
   describe("average assigned principal", () => {

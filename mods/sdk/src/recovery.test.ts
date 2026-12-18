@@ -90,9 +90,7 @@ test("portfolios.listExits calls portfolios.listExits", async () => {
 test("portfolios.classifyExits calls portfolios.classifyExits with the exits", async () => {
   const { calls, fetchImpl } = recordingFetch();
   const client = authedClient(fetchImpl);
-  const exits = [
-    { externalId: "C-0877", reason: "CAUGHT_UP" as const, missedInstallments: 2, termsAmount: 1500 }
-  ];
+  const exits = [{ externalId: "C-0877", reason: "CAUGHT_UP" as const }];
 
   await client.portfolios.classifyExits({ portfolioId: "p1", exits });
   assert.equal(calls.length, 1);
@@ -100,7 +98,7 @@ test("portfolios.classifyExits calls portfolios.classifyExits with the exits", a
   assert.deepEqual(JSON.parse(calls[0].body ?? "{}")["0"], { portfolioId: "p1", exits });
 });
 
-test("portfolios.classifyExits rejects a CAUGHT_UP exit without its installments before any request", async () => {
+test("portfolios.classifyExits rejects a repeated externalId before any request", async () => {
   const { calls, fetchImpl } = recordingFetch();
   const client = authedClient(fetchImpl);
 
@@ -108,7 +106,10 @@ test("portfolios.classifyExits rejects a CAUGHT_UP exit without its installments
     () =>
       client.portfolios.classifyExits({
         portfolioId: "p1",
-        exits: [{ externalId: "C-0877", reason: "CAUGHT_UP" }]
+        exits: [
+          { externalId: "C-0877", reason: "CAUGHT_UP" },
+          { externalId: "C-0877", reason: "OTHER" }
+        ]
       }),
     ValidationError
   );
@@ -119,7 +120,7 @@ test("portfolios.syncAccounts forwards exits unchanged", async () => {
   const { calls, fetchImpl } = recordingFetch();
   const client = authedClient(fetchImpl);
   const exits = [
-    { externalId: "C-0877", reason: "PAID_OFF" as const, missedInstallments: 3, termsAmount: 2500 },
+    { externalId: "C-0877", reason: "PAID_OFF" as const },
     { externalId: "C-0878", reason: "WRITTEN_OFF" as const }
   ];
 

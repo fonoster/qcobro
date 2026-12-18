@@ -7,13 +7,13 @@ import {
   type WorkspaceSettingsClient
 } from "@qcobro/common";
 import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
-import { periodRange, recoveryWhere } from "./period.js";
+import { readPayments } from "./payments.js";
 
-type RecoveryRow = Omit<RecoveryListItem, "externalId" | "fullName"> & {
-  portfolioAccount: { externalId: string; fullName: string };
-};
-
-/** The recoveries detected in a period, newest first, with the account's id and name. */
+/**
+ * The payments dated in a period, newest first, with the account's id and name, whether each
+ * counts and the gestiones behind it, computed when read. A copy of a payment another portfolio
+ * of the client also holds is listed in each portfolio.
+ */
 export function createRecoveryList(
   client: RecoveryReadClient & WorkspaceSettingsClient,
   workspaceRef: string
@@ -24,39 +24,28 @@ export function createRecoveryList(
     input: RecoveryListInput
   ): Promise<{ items: RecoveryListItem[]; total: number }> => {
     const settings = await getSettings(workspaceRef);
-    const where = {
-      ...recoveryWhere(
-        workspaceRef,
-        periodRange(input.from, input.to, settings.timezone),
-        input.portfolioId
-      ),
-      ...(input.kind ? { kind: input.kind } : {}),
-      ...(input.hasGestion !== undefined ? { hasGestion: input.hasGestion } : {})
-    };
-    const [rows, total] = await Promise.all([
-      client.recovery.findMany({
-        where,
-        include: { portfolioAccount: { select: { externalId: true, fullName: true } } },
-        orderBy: { detectedAt: "desc" },
-        take: input.limit,
-        skip: input.offset
-      }),
-      client.recovery.count({ where })
-    ]);
-    const items = (rows as unknown as RecoveryRow[]).map((r) => ({
-      id: r.id,
-      portfolioId: r.portfolioId,
-      portfolioAccountId: r.portfolioAccountId,
-      externalId: r.portfolioAccount.externalId,
-      fullName: r.portfolioAccount.fullName,
-      kind: r.kind,
-      installments: r.installments,
-      amount: r.amount,
-      detectedAt: r.detectedAt,
-      previousSyncAt: r.previousSyncAt,
-      context: r.context
+    const payments = (await readPayments(client, workspaceRef, input, settings.timezone))
+      .filter((p) => input.hasGestion === undefined || p.context.hasGestion === input.hasGestion)
+      .sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          b.createdAt.getTime() - a.createdAt.getTime() ||
+          a.id.localeCompare(b.id)
+      );
+    const items = payments.slice(input.offset, input.offset + input.limit).map((p) => ({
+      id: p.id,
+      portfolioId: p.portfolioId,
+      portfolioAccountId: p.portfolioAccountId,
+      externalId: p.externalId,
+      fullName: p.fullName,
+      paymentId: p.paymentId,
+      date: p.date,
+      amount: p.amount,
+      source: p.source,
+      counted: p.counted,
+      context: p.context
     }));
-    return { items, total };
+    return { items, total: payments.length };
   };
 
   return withErrorHandlingAndValidation(fn, recoveryListInputSchema);

@@ -128,8 +128,8 @@ export class PortfoliosResource {
    *
    * `mode` controls the merge strategy: `APPEND_ONLY` adds new rows,
    * `UPDATE_EXISTING` updates rows that already exist, `REPLACE` replaces the set.
-   * Pass `exits` to record accounts that left the portfolio, with a reason; `CAUGHT_UP` and
-   * `PAID_OFF` exits also carry `missedInstallments` and `termsAmount`.
+   * Pass `exits` to record accounts that left the portfolio, each with an `externalId` and a
+   * `reason`. An exit records no money: Recuperado comes only from the payments the client sends.
    *
    * The request body is limited to 10 MB of JSON; larger batches fail with HTTP 413. A sync
    * must finish within 60 s or it fails and writes nothing. Split large portfolios into
@@ -151,8 +151,8 @@ export class PortfoliosResource {
   }
 
   /**
-   * Assign a reason to exits recorded as `UNKNOWN`. `CAUGHT_UP` and `PAID_OFF` exits carry
-   * `missedInstallments` and `termsAmount` and record a recovery of their product.
+   * Assign a reason to exits recorded as `UNKNOWN`. `CAUGHT_UP` and `PAID_OFF` turn the
+   * promises the exit expired MET; no reason records money.
    */
   async classifyExits(input: ClassifyExitsInput) {
     const parsed = parse(classifyExitsInputSchema, input) as ClassifyExitsInput;

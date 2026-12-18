@@ -65,7 +65,7 @@ describe("recovery period schemas", () => {
 });
 
 describe("classifyExitsInputSchema", () => {
-  it("accepts CAUGHT_UP with the recovery fields and WRITTEN_OFF without them", () => {
+  it("accepts CAUGHT_UP with the old two numbers and WRITTEN_OFF without them", () => {
     const result = classifyExitsInputSchema.safeParse({
       portfolioId: "p1",
       exits: [
@@ -76,16 +76,15 @@ describe("classifyExitsInputSchema", () => {
     assert.equal(result.success, true);
   });
 
-  it("uses the sync's messages for a missing field and a duplicate id", () => {
+  it("uses the sync's message for a duplicate id", () => {
     const result = classifyExitsInputSchema.safeParse({
       portfolioId: "p1",
       exits: [
-        { externalId: "C-0877", reason: "CAUGHT_UP", missedInstallments: 2 },
+        { externalId: "C-0877", reason: "CAUGHT_UP" },
         { externalId: "C-0877", reason: "OTHER" }
       ]
     });
     assert.deepEqual(messages(result), [
-      { path: "exits.0.termsAmount", message: "required when reason is CAUGHT_UP or PAID_OFF" },
       { path: "exits.1.externalId", message: 'externalId "C-0877" appears twice in exits' }
     ]);
   });

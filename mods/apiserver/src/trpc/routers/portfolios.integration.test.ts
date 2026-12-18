@@ -270,8 +270,8 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
       WHERE "portfolioId" = ${portfolioId}`;
     const exits = await caller.portfolios.listExits({ portfolioId });
     assert.deepEqual(
-      exits.items.map((e) => [e.missedInstallments, e.termsAmount, e.amountIfRecovered]),
-      [[0, 0, 0]]
+      exits.items.map((e) => [e.missedInstallments, e.termsAmount]),
+      [[0, 0]]
     );
 
     const classified = await caller.portfolios.classifyExits({
@@ -1003,7 +1003,7 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
         assert.equal(exit.reason, "UNKNOWN");
       });
 
-      it("leaves recovery.summary as it was", async () => {
+      it("counts the stored payment in recovery.summary", async () => {
         const portfolioId = await makePortfolio("pay-summary");
         await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
         await backdate(portfolioId, "LN-1", 30);
@@ -1016,7 +1016,10 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
           recentPayments: [pay("LN-1", "RC-1", ago(1), 9000)]
         });
         assert.equal((await payments(portfolioId)).length, 1);
-        assert.deepEqual(await caller.recovery.summary(period), before);
+        const after = await caller.recovery.summary(period);
+        assert.equal(before.withoutGestion + before.recovered, 0);
+        assert.equal(after.withoutGestion, 9000);
+        assert.equal(after.withoutGestionCount, 1);
       });
     });
   });
