@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { agentTypeSchema } from "@qcobro/common";
+import { agentTypeSchema, listAccountsInputSchema } from "@qcobro/common";
 
 /**
  * Local schemas for portfolio and agent-template operations whose inputs the
@@ -23,13 +23,9 @@ export const getPortfolioSchema = z.object({
 });
 export type GetPortfolioInput = z.infer<typeof getPortfolioSchema>;
 
-/** Input for `portfolios.listAccounts`. */
-export const listAccountsSchema = z.object({
-  portfolioId: z.string().min(1),
-  limit: z.number().int().min(1).max(200).optional(),
-  offset: z.number().int().min(0).optional()
-});
-export type ListAccountsInput = z.infer<typeof listAccountsSchema>;
+/** Input for `portfolios.listAccounts`: the server's own schema, from `@qcobro/common`. */
+export const listAccountsSchema = listAccountsInputSchema;
+export type ListAccountsInput = z.input<typeof listAccountsSchema>;
 
 /** Input for `agentTemplates.list`. */
 export const listAgentTemplatesSchema = z

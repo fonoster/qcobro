@@ -36,7 +36,13 @@ export type {
   RecoveryListItem,
   ExitListItem,
   ClassifyExitsResult,
-  SyncResult
+  SyncResult,
+  PortfolioSyncInput,
+  PortfolioSyncResult,
+  AccountEntry,
+  InPortfolioEntry,
+  LeavingEntry,
+  UpdateAccountInput
 } from "@qcobro/common";
 
 // Schemas for inputs the apiserver defines inline (not in `@qcobro/common`), so

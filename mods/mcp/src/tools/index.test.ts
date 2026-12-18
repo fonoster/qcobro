@@ -10,7 +10,13 @@ import {
   createPortfolioSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
-  syncAccountsInputSchema
+  syncAccountsInputSchema,
+  portfolioSyncInputSchema,
+  listAccountsInputSchema,
+  updateAccountInputSchema,
+  type ListAccountsInput,
+  type PortfolioSyncInput,
+  type UpdateAccountInput
 } from "@qcobro/common";
 import { Client as QCobroClient } from "@qcobro/sdk";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -52,6 +58,10 @@ const portfolios: StoredPortfolio[] = [];
 const accounts: { portfolioId: string; externalId: string; fullName: string }[] = [];
 let seq = 0;
 let lastSyncExits: unknown;
+let lastPortfolioSync: PortfolioSyncInput | undefined;
+let portfolioSyncCalls = 0;
+let lastListAccounts: ListAccountsInput | undefined;
+let lastUpdateAccount: UpdateAccountInput | undefined;
 
 const appRouterStub = t.router({
   auth: t.router({
@@ -91,18 +101,20 @@ const appRouterStub = t.router({
       if (i >= 0) portfolios.splice(i, 1);
       return { id: input.id };
     }),
-    listAccounts: workspaceProcedure
-      .input(
-        z.object({
-          portfolioId: z.string(),
-          limit: z.number().optional(),
-          offset: z.number().optional()
-        })
-      )
-      .query(({ input }) => {
-        const items = accounts.filter((a) => a.portfolioId === input.portfolioId);
-        return { items, total: items.length };
-      }),
+    listAccounts: workspaceProcedure.input(listAccountsInputSchema).query(({ input }) => {
+      lastListAccounts = input;
+      const items = accounts.filter((a) => a.portfolioId === input.portfolioId);
+      return { items, total: items.length };
+    }),
+    updateAccount: workspaceProcedure.input(updateAccountInputSchema).mutation(({ input }) => {
+      lastUpdateAccount = input;
+      return { externalId: input.externalId };
+    }),
+    sync: workspaceProcedure.input(portfolioSyncInputSchema).mutation(({ input }) => {
+      lastPortfolioSync = input;
+      portfolioSyncCalls++;
+      return { dryRun: input.dryRun ?? false, rejected: [], warnings: [] };
+    }),
     syncAccounts: workspaceProcedure.input(syncAccountsInputSchema).mutation(({ input }) => {
       lastSyncExits = input.exits;
       let created = 0;
@@ -177,8 +189,10 @@ test("lists the registered portfolio and recovery tools", async () => {
     "portfolios_list",
     "portfolios_list_accounts",
     "portfolios_list_exits",
+    "portfolios_sync",
     "portfolios_sync_accounts",
     "portfolios_update",
+    "portfolios_update_account",
     "recovery_breakdown",
     "recovery_list",
     "recovery_summary"
@@ -261,4 +275,77 @@ test("portfolios_create with input that fails the shared schema is rejected befo
   const result = await mcpClient.callTool({ name: "portfolios_create", arguments: { name: "" } });
   assert.equal(result.isError, true);
   assert.equal(portfolios.length, before);
+});
+
+test("portfolios_sync sends KEEP and the entries as given", async () => {
+  const accounts = [
+    { externalId: "PR-000124", status: "PAID_OFF" },
+    {
+      externalId: "PR-000123",
+      status: "IN_PORTFOLIO",
+      fullName: "María Pérez",
+      outstandingBalance: 8500,
+      outstandingPrincipal: null
+    }
+  ];
+
+  const result = await mcpClient.callTool({
+    name: "portfolios_sync",
+    arguments: { portfolioId: "p_sync", accounts, dryRun: true }
+  });
+
+  assert.notEqual(result.isError, true);
+  assert.deepEqual(lastPortfolioSync, {
+    portfolioId: "p_sync",
+    accounts,
+    dryRun: true,
+    missingAccounts: "KEEP"
+  });
+});
+
+test("portfolios_sync refuses an unknown key in an entry or at the top, without a request", async () => {
+  const before = portfolioSyncCalls;
+
+  const inEntry = await mcpClient.callTool({
+    name: "portfolios_sync",
+    arguments: {
+      portfolioId: "p_sync",
+      accounts: [{ externalId: "PR-000124", status: "PAID_OFF", termsAmount: 2500 }]
+    }
+  });
+  const atTop = await mcpClient.callTool({
+    name: "portfolios_sync",
+    arguments: { portfolioId: "p_sync", missingAccounts: "REMOVE", accounts: [] }
+  });
+
+  assert.equal(inEntry.isError, true);
+  assert.match(firstText(inEntry), /termsAmount/);
+  assert.equal(atTop.isError, true);
+  assert.match(firstText(atTop), /missingAccounts/);
+  assert.equal(portfolioSyncCalls, before);
+});
+
+test("portfolios_list_accounts forwards status and search", async () => {
+  const result = await mcpClient.callTool({
+    name: "portfolios_list_accounts",
+    arguments: { portfolioId: "p1", status: "PAID_OFF", search: "pérez" }
+  });
+
+  assert.notEqual(result.isError, true);
+  assert.equal(lastListAccounts?.status, "PAID_OFF");
+  assert.equal(lastListAccounts?.search, "pérez");
+});
+
+test("portfolios_update_account sends only the fields given", async () => {
+  const result = await mcpClient.callTool({
+    name: "portfolios_update_account",
+    arguments: { portfolioId: "p1", externalId: "PR-000123", phone: "+18095550188" }
+  });
+
+  assert.notEqual(result.isError, true);
+  assert.deepEqual(lastUpdateAccount, {
+    portfolioId: "p1",
+    externalId: "PR-000123",
+    phone: "+18095550188"
+  });
 });

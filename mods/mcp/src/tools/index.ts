@@ -10,7 +10,8 @@ import {
   classifyExitsInputSchema,
   recoverySummaryInputSchema,
   recoveryBreakdownInputSchema,
-  recoveryListInputSchema
+  recoveryListInputSchema,
+  updateAccountInputSchema
 } from "@qcobro/common";
 import { createPortfoliosList } from "./portfoliosList.js";
 import { createPortfoliosGet } from "./portfoliosGet.js";
@@ -19,6 +20,8 @@ import { createPortfoliosUpdate } from "./portfoliosUpdate.js";
 import { createPortfoliosDelete } from "./portfoliosDelete.js";
 import { createPortfoliosListAccounts } from "./portfoliosListAccounts.js";
 import { createPortfoliosSyncAccounts } from "./portfoliosSyncAccounts.js";
+import { createPortfoliosSync, portfoliosSyncToolSchema } from "./portfoliosSync.js";
+import { createPortfoliosUpdateAccount } from "./portfoliosUpdateAccount.js";
 import { createPortfoliosListExits } from "./portfoliosListExits.js";
 import { createPortfoliosClassifyExits } from "./portfoliosClassifyExits.js";
 import { createRecoverySummary } from "./recoverySummary.js";
@@ -64,9 +67,26 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "portfolios_list_accounts",
-    "Lists a page of a portfolio's accounts, with the total count.",
+    "Lists a page of a portfolio's accounts, with the total count. status defaults to IN_PORTFOLIO; any other status (CAUGHT_UP, PAID_OFF, WRITTEN_OFF, OTHER, UNKNOWN) lists the accounts that left with it. search matches text in the name, externalId or phone.",
     listAccountsSchema.shape,
     createPortfoliosListAccounts(client)
+  );
+
+  server.tool(
+    "portfolios_update_account",
+    "Corrects one account's fullName, phone or email by hand, without changing anything else. An omitted field is unchanged; null clears phone or email.",
+    updateAccountInputSchema.shape,
+    createPortfoliosUpdateAccount(client)
+  );
+
+  server.registerTool(
+    "portfolios_sync",
+    {
+      description:
+        "Sends accounts of a portfolio, one entry per account with its status. IN_PORTFOLIO puts the account in the portfolio and replaces the whole account: every field left out is stored empty, so send fullName, outstandingBalance, outstandingPrincipal and every value you have. To change only contact data, use portfolios_update_account instead. CAUGHT_UP, PAID_OFF, WRITTEN_OFF and OTHER take the account out. Accounts not sent are left as they are. Pass dryRun: true to check and count without saving. Entries with a bad value come back in rejected; the rest is saved.",
+      inputSchema: portfoliosSyncToolSchema
+    },
+    createPortfoliosSync(client)
   );
 
   server.tool(
