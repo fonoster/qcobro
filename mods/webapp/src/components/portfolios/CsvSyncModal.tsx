@@ -201,6 +201,7 @@ export function CsvSyncDialog({
     const stats = [
       { label: t("portfolios.csv.created"), value: a.created },
       { label: t("portfolios.csv.updated"), value: a.updated },
+      { label: t("portfolios.csv.unchanged"), value: a.unchanged },
       { label: t("portfolios.csv.left"), value: left },
       { label: t("portfolios.csv.total"), value: a.inPortfolio }
     ];
@@ -217,7 +218,7 @@ export function CsvSyncDialog({
         subtitle={fill(t("portfolios.csv.doneSubtitle"), { name: portfolioName })}
         footer={<Button onClick={onDone}>{t("portfolios.csv.close")}</Button>}
       >
-        <div className="grid grid-cols-4 gap-3 rounded-control bg-elevated px-[18px] py-4">
+        <div className="grid grid-cols-5 gap-3 rounded-control bg-elevated px-[18px] py-4">
           {stats.map(({ label, value }) => (
             <div key={label} className="flex flex-col gap-1">
               <span className="font-mono text-[22px] font-medium leading-tight text-fg">
@@ -297,7 +298,8 @@ export function CsvSyncDialog({
               {[
                 plural(t, "portfolios.csv.review.created", a.created),
                 plural(t, "portfolios.csv.review.updated", a.updated),
-                plural(t, "portfolios.csv.review.returned", a.returned)
+                plural(t, "portfolios.csv.review.returned", a.returned),
+                plural(t, "portfolios.csv.review.unchanged", a.unchanged)
               ].join(" · ")}
             </p>
             <p>

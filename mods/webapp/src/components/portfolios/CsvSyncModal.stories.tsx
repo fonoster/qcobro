@@ -19,7 +19,7 @@ const review: PortfolioSyncResult = {
     updated: 288,
     returned: 2,
     corrected: 0,
-    unchanged: 0,
+    unchanged: 17,
     notFound: 0,
     left,
     notListed: 12,
@@ -139,8 +139,9 @@ export const ReviewLargeRemoval: Story = {
       accounts: {
         ...review.accounts,
         created: 0,
-        updated: 117,
+        updated: 2,
         returned: 0,
+        unchanged: 115,
         left: { CAUGHT_UP: 0, PAID_OFF: 0, WRITTEN_OFF: 0, OTHER: 0, UNKNOWN: 180 },
         notListed: 180,
         inPortfolio: 117

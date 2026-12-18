@@ -53931,6 +53931,36 @@
                         },
                         {
                           "type": "frame",
+                          "id": "H7Ktv",
+                          "name": "Stat Sin cambios",
+                          "layout": "vertical",
+                          "width": "fill_container",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "pt2nz",
+                              "name": "0",
+                              "fill": "$ui:--foreground",
+                              "content": "17",
+                              "fontFamily": "$ui:--font-primary",
+                              "fontSize": 22,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "BDmrF",
+                              "name": "Sin cambios",
+                              "fill": "$ui:--muted-foreground",
+                              "content": "Sin cambios",
+                              "fontFamily": "$ui:--font-secondary",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
                           "id": "ca018i",
                           "name": "Stat Archivadas",
                           "layout": "vertical",
@@ -56378,7 +56408,7 @@
                           "type": "text",
                           "id": "tgRSi",
                           "name": "Counts",
-                          "content": "4 nuevas · 288 actualizadas · 2 vuelven",
+                          "content": "4 nuevas · 288 actualizadas · 2 vuelven · 17 sin cambios",
                           "fill": "$ui:--foreground",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 14,
@@ -58782,7 +58812,7 @@
                           "type": "text",
                           "id": "ZbNQn",
                           "name": "Counts",
-                          "content": "0 nuevas · 117 actualizadas · 0 vuelven",
+                          "content": "0 nuevas · 2 actualizadas · 0 vuelven · 115 sin cambios",
                           "fill": "$ui:--foreground",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 14,
