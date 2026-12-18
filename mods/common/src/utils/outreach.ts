@@ -195,6 +195,12 @@ export function buildOutreachContext(
     principalAmount: money(account.principalAmount),
     termsAmount: money(account.termsAmount),
     lastPaymentAmount: money(account.lastPaymentAmount),
+    // The names portfolios.sync uses. Unlike the old names above, a value the lender didn't
+    // send (null) renders empty.
+    originalPrincipal: money(stored.principalAmount),
+    installmentAmount: money(stored.termsAmount),
+    installmentFrequency: stored.termsFrequency,
+    totalInstallments: stored.termsLength,
     firstName,
     currency: opts.currency,
     // Read by the numeric helpers to parse formatted operands back to numbers.

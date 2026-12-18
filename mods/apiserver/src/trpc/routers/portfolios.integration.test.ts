@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { TRPCError } from "@trpc/server";
+import { getErrorShape, TRPCError } from "@trpc/server";
 import { buildOutreachContext, renderTemplate } from "@qcobro/common";
 import { appRouter } from "../index.js";
 import type { Context } from "../context.js";
@@ -138,7 +138,16 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
       assert.equal("contactCorrections" in updated, false);
       for (const search of [undefined, "maria"]) {
         const { items } = await caller.portfolios.listAccounts({ portfolioId, search });
-        assert.deepEqual(items, [updated]);
+        assert.deepEqual(items, [
+          {
+            ...updated,
+            status: "IN_PORTFOLIO",
+            originalPrincipal: 0,
+            installmentAmount: 0,
+            installmentFrequency: null,
+            totalInstallments: 0
+          }
+        ]);
       }
     });
 
@@ -269,5 +278,426 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
       exits: [{ externalId: "LN-2", reason: "WRITTEN_OFF" }]
     });
     assert.equal(classified.classified, 1);
+  });
+
+  describe("sync", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const entry = (externalId: string, fields: Record<string, unknown> = {}) => ({
+      externalId,
+      status: "IN_PORTFOLIO",
+      fullName: "María Pérez",
+      outstandingBalance: 8500,
+      outstandingPrincipal: 6000,
+      phone: FILE_PHONE,
+      ...fields
+    });
+    const sync = (input: Record<string, unknown>) => caller.portfolios.sync(input as never);
+    const stored = (portfolioId: string) =>
+      prisma.portfolioAccount.findMany({ where: { portfolioId }, orderBy: { externalId: "asc" } });
+    /** Every row a sync may write for the portfolio, to compare before and after a call. */
+    const snapshot = async (portfolioId: string) => {
+      const accounts = await stored(portfolioId);
+      const ids = accounts.map((a) => a.id);
+      const [exits, promises, states] = await Promise.all([
+        prisma.accountExit.findMany({ where: { portfolioId }, orderBy: { id: "asc" } }),
+        prisma.paymentPromise.findMany({
+          where: { portfolioAccountId: { in: ids } },
+          orderBy: { id: "asc" }
+        }),
+        prisma.campaignAccountState.findMany({ where: { portfolioAccountId: { in: ids } } })
+      ]);
+      return { accounts, exits, promises, states };
+    };
+    /** The error as the wire carries it, through the router's error formatter. */
+    const wire = async (call: Promise<unknown>) => {
+      try {
+        await call;
+      } catch (error) {
+        assert.ok(error instanceof TRPCError);
+        return getErrorShape({
+          config: appRouter._def._config,
+          error,
+          type: "mutation",
+          path: "portfolios.sync",
+          input: undefined,
+          ctx: undefined
+        });
+      }
+      return assert.fail("expected the call to fail");
+    };
+    const addPromise = async (portfolioAccountId: string, dueDate: Date) => {
+      const log = await prisma.accountContactLog.create({
+        data: {
+          portfolioAccountId,
+          agentType: "SMS",
+          contactedAt: new Date(),
+          delivery: "DELIVERED"
+        }
+      });
+      return prisma.paymentPromise.create({
+        data: { contactLogId: log.id, portfolioAccountId, dueDate }
+      });
+    };
+    const backdateExits = (portfolioId: string, days: number) =>
+      prisma.accountExit.updateMany({
+        where: { portfolioId },
+        data: { exitedAt: new Date(Date.now() - days * DAY) }
+      });
+
+    it("fails a call without missingAccounts or with an unknown key, saving nothing", async () => {
+      const portfolioId = await makePortfolio("sync-shape");
+      const missing = await wire(sync({ portfolioId, accounts: [entry("LN-1")] }));
+      assert.equal(missing.data.code, "BAD_REQUEST");
+      assert.equal(missing.data.path, "portfolios.sync");
+      assert.deepEqual(missing.data.validation, {
+        code: "VALIDATION_ERROR",
+        message: "missingAccounts: missingAccounts is required: REMOVE or KEEP",
+        fieldErrors: [
+          {
+            field: "missingAccounts",
+            code: "REQUIRED",
+            message: "missingAccounts is required: REMOVE or KEEP"
+          }
+        ]
+      });
+
+      const unknown = await wire(
+        sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [entry("LN-1", { termsAmount: 1 })]
+        })
+      );
+      assert.deepEqual(
+        unknown.data.validation?.fieldErrors.map((e) => [e.field, e.code]),
+        [["accounts.0.termsAmount", "UNKNOWN_FIELD"]]
+      );
+      assert.equal((await stored(portfolioId)).length, 0);
+    });
+
+    it("carries the field errors of any procedure's failed validation, with its own codes", async () => {
+      const shape = await wire(caller.portfolios.create({ name: "", clientId: "c" }));
+      assert.equal(shape.data.validation?.fieldErrors[0].field, "name");
+      assert.equal(shape.data.validation?.fieldErrors[0].code, "too_small");
+    });
+
+    it("saves 299 of 300 entries, holds the rejected one, and releases it later", async () => {
+      const portfolioId = await makePortfolio("sync-reject");
+      const all = Array.from({ length: 300 }, (_, i) => entry(`LN-${i}`));
+      await sync({ portfolioId, missingAccounts: "REMOVE", accounts: all });
+
+      all[7] = entry("LN-7", { outstandingBalance: -1, fullName: "Otro" });
+      const result = await sync({
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: all.map((e) => ({ ...e, outstandingBalance: e === all[7] ? -1 : 7000 }))
+      });
+      assert.equal(result.accounts.updated, 299);
+      assert.deepEqual(
+        result.rejected.map((r) => [r.index, r.externalId, r.errors[0].code]),
+        [[7, "LN-7", "INVALID_VALUE"]]
+      );
+      const held = (await stored(portfolioId)).find((a) => a.externalId === "LN-7")!;
+      assert.equal(held.archivedAt, null);
+      assert.equal(held.outstandingBalance, 8500);
+      assert.equal(held.fullName, "María Pérez");
+      assert.ok(held.syncRejectedAt);
+
+      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-7")] });
+      const released = (await stored(portfolioId)).find((a) => a.externalId === "LN-7")!;
+      assert.equal(released.syncRejectedAt, null);
+    });
+
+    it("fails 300 national phones with FIELD_UNUSABLE and drops 3 of 300", async () => {
+      const portfolioId = await makePortfolio("sync-phones");
+      const national = Array.from({ length: 300 }, (_, i) =>
+        entry(`LN-${i}`, { phone: "809-555-0123" })
+      );
+      const failed = await wire(sync({ portfolioId, missingAccounts: "KEEP", accounts: national }));
+      assert.deepEqual(
+        failed.data.validation?.fieldErrors.map((e) => [e.field, e.code]),
+        [["phone", "FIELD_UNUSABLE"]]
+      );
+      assert.equal((await stored(portfolioId)).length, 0);
+
+      const few = national.map((e, i) => (i < 3 ? e : { ...e, phone: FILE_PHONE }));
+      const result = await sync({ portfolioId, missingAccounts: "KEEP", accounts: few });
+      const dropped = result.warnings.find((w) => w.code === "VALUE_DROPPED")!;
+      assert.equal(dropped.count, 3);
+      assert.deepEqual(
+        dropped.entries.map((e) => [e.index, e.field]),
+        [
+          [0, "phone"],
+          [1, "phone"],
+          [2, "phone"]
+        ]
+      );
+      const accounts = await stored(portfolioId);
+      assert.equal(accounts.filter((a) => a.phone === null).length, 3);
+    });
+
+    it("keeps a hand-corrected phone when the entry omits it", async () => {
+      const portfolioId = await makePortfolio("sync-corrected");
+      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+      await caller.portfolios.updateAccount({
+        portfolioId,
+        externalId: "LN-1",
+        phone: FIXED_PHONE
+      });
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-1", { phone: undefined })]
+      });
+      assert.equal((await stored(portfolioId))[0].phone, FIXED_PHONE);
+    });
+
+    it("stores an omitted value as null, also over a stored 0, and counts it in cleared", async () => {
+      const portfolioId = await makePortfolio("sync-cleared");
+      await caller.portfolios.syncAccounts({
+        portfolioId,
+        mode: "REPLACE",
+        rows: [
+          {
+            externalId: "LN-1",
+            fullName: "Ana",
+            outstandingBalance: 100,
+            daysPastDue: 12,
+            termsAmount: 0
+          }
+        ]
+      });
+      const result = await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-1")]
+      });
+      const [account] = await stored(portfolioId);
+      assert.equal(account.daysPastDue, null);
+      assert.equal(account.termsAmount, null);
+      assert.equal(result.accounts.cleared.daysPastDue, 1);
+      assert.equal(result.accounts.cleared.installmentAmount, 1);
+    });
+
+    it("expires a promise when its account leaves as UNKNOWN and reopens it when it's back in 2 days", async () => {
+      const portfolioId = await makePortfolio("sync-undo");
+      await sync({
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [entry("LN-1"), entry("LN-2")]
+      });
+      const [first] = await stored(portfolioId);
+      const promise = await addPromise(first.id, new Date(Date.now() + DAY));
+
+      const removed = await sync({
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [entry("LN-2")]
+      });
+      assert.equal(removed.accounts.left.UNKNOWN, 1);
+      assert.equal(removed.accounts.notListed, 1);
+      const expired = await prisma.paymentPromise.findUniqueOrThrow({ where: { id: promise.id } });
+      assert.equal(expired.status, "EXPIRED");
+      assert.ok(expired.expiredByExitId);
+
+      // Two days later the promise is past due; it still reopens.
+      await backdateExits(portfolioId, 2);
+      await prisma.paymentPromise.update({
+        where: { id: promise.id },
+        data: { dueDate: new Date(Date.now() - DAY) }
+      });
+      const back = await sync({
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [entry("LN-1"), entry("LN-2")]
+      });
+      assert.equal(back.accounts.returned, 1);
+      const reopened = await prisma.paymentPromise.findUniqueOrThrow({ where: { id: promise.id } });
+      assert.deepEqual([reopened.status, reopened.expiredByExitId], ["PENDING", null]);
+      const exit = await prisma.accountExit.findFirstOrThrow({ where: { portfolioId } });
+      assert.ok(exit.reenteredAt);
+    });
+
+    it("refuses an empty REMOVE and accepts one with leaving entries for every account", async () => {
+      const portfolioId = await makePortfolio("sync-empty");
+      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+      const empty = await wire(sync({ portfolioId, missingAccounts: "REMOVE", accounts: [] }));
+      assert.deepEqual(
+        empty.data.validation?.fieldErrors.map((e) => [e.field, e.code]),
+        [["accounts", "EMPTY_REMOVE"]]
+      );
+      assert.equal((await stored(portfolioId))[0].archivedAt, null);
+
+      const leaving = await sync({
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [{ externalId: "LN-1", status: "PAID_OFF", outstandingBalance: null }]
+      });
+      assert.equal(leaving.accounts.left.PAID_OFF, 1);
+      assert.equal(leaving.accounts.inPortfolio, 0);
+    });
+
+    it("corrects an OTHER exit to CAUGHT_UP within 7 days, and refuses it 30 days later", async () => {
+      const setup = async (name: string) => {
+        const portfolioId = await makePortfolio(name);
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        const [account] = await stored(portfolioId);
+        const promise = await addPromise(account.id, new Date(Date.now() + DAY));
+        await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [{ externalId: "LN-1", status: "OTHER" }]
+        });
+        return { portfolioId, promise };
+      };
+      const caughtUp = {
+        missingAccounts: "KEEP",
+        accounts: [{ externalId: "LN-1", status: "CAUGHT_UP" }]
+      };
+
+      const soon = await setup("sync-correct-soon");
+      await backdateExits(soon.portfolioId, 2);
+      const corrected = await sync({ portfolioId: soon.portfolioId, ...caughtUp });
+      assert.equal(corrected.accounts.corrected, 1);
+      const met = await prisma.paymentPromise.findUniqueOrThrow({ where: { id: soon.promise.id } });
+      assert.equal(met.status, "MET");
+      const exit = await prisma.accountExit.findFirstOrThrow({
+        where: { portfolioId: soon.portfolioId }
+      });
+      assert.equal(exit.reason, "CAUGHT_UP");
+      assert.equal(met.expiredByExitId, exit.id);
+
+      const late = await setup("sync-correct-late");
+      await backdateExits(late.portfolioId, 30);
+      const refused = await sync({ portfolioId: late.portfolioId, ...caughtUp });
+      assert.equal(refused.accounts.unchanged, 1);
+      assert.deepEqual(
+        refused.warnings.map((w) => w.code),
+        ["STATUS_NOT_CHANGED"]
+      );
+      const still = await prisma.paymentPromise.findUniqueOrThrow({
+        where: { id: late.promise.id }
+      });
+      assert.equal(still.status, "EXPIRED");
+    });
+
+    it("a dry run writes nothing and returns what the call would", async () => {
+      const portfolioId = await makePortfolio("sync-dry");
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-1"), entry("LN-2")]
+      });
+      const before = await snapshot(portfolioId);
+      const call = {
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [
+          entry("LN-1", { outstandingBalance: 1 }),
+          entry("LN-3"),
+          entry("LN-4", { fullName: "" })
+        ]
+      };
+      const dry = await sync({ ...call, dryRun: true });
+      assert.deepEqual(await snapshot(portfolioId), before);
+      const real = await sync(call);
+      assert.deepEqual({ ...dry, dryRun: false }, real);
+      assert.equal(dry.dryRun, true);
+    });
+
+    it("the same call twice: the second changes no row", async () => {
+      const portfolioId = await makePortfolio("sync-twice");
+      const call = {
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [
+          entry("LN-1"),
+          entry("LN-2", { outstandingBalance: -1 }),
+          { externalId: "LN-3", status: "PAID_OFF" }
+        ]
+      };
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-2"), entry("LN-3"), entry("LN-4")]
+      });
+      await sync(call);
+      const before = await snapshot(portfolioId);
+      await sync(call);
+      assert.deepEqual(await snapshot(portfolioId), before);
+    });
+
+    it("leaves in the portfolio exactly the accepted IN_PORTFOLIO entries and the rejected ones", async () => {
+      const portfolioId = await makePortfolio("sync-remove");
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: ["LN-1", "LN-2", "LN-3", "LN-4"].map((id) => entry(id))
+      });
+      await sync({
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [
+          entry("LN-1"),
+          entry("LN-2", { status: "PAID" }),
+          { externalId: "LN-3", status: "WRITTEN_OFF" },
+          entry("LN-5"),
+          entry("LN-6", { outstandingPrincipal: "x" })
+        ]
+      });
+      const active = (await stored(portfolioId)).filter((a) => a.archivedAt === null);
+      assert.deepEqual(
+        active.map((a) => a.externalId),
+        ["LN-1", "LN-2", "LN-5"]
+      );
+      const { items } = await caller.portfolios.listAccounts({ portfolioId, status: "UNKNOWN" });
+      assert.deepEqual(
+        items.map((a) => [a.externalId, a.status]),
+        [["LN-4", "UNKNOWN"]]
+      );
+      const portfolio = await prisma.portfolio.findUniqueOrThrow({ where: { id: portfolioId } });
+      assert.equal(portfolio.accountCount, 3);
+      const principal = await prisma.portfolioDailyPrincipal.findMany({ where: { portfolioId } });
+      assert.deepEqual(
+        principal.map((p) => p.assignedPrincipal),
+        [18000]
+      );
+    });
+
+    it("lists accounts by status with the new names beside the old ones", async () => {
+      const portfolioId = await makePortfolio("sync-list");
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-1", { installmentAmount: 2500 }), entry("LN-2")]
+      });
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [{ externalId: "LN-2", status: "PAID_OFF" }]
+      });
+      const active = await caller.portfolios.listAccounts({ portfolioId });
+      assert.deepEqual(
+        active.items.map((a) => [
+          a.externalId,
+          a.status,
+          a.termsAmount,
+          a.installmentAmount,
+          a.originalPrincipal,
+          a.principalAmount
+        ]),
+        [["LN-1", "IN_PORTFOLIO", 2500, 2500, null, 0]]
+      );
+      const paid = await caller.portfolios.listAccounts({
+        portfolioId,
+        status: "PAID_OFF",
+        search: "maría"
+      });
+      assert.deepEqual(
+        paid.items.map((a) => [a.externalId, a.status]),
+        [["LN-2", "PAID_OFF"]]
+      );
+      assert.equal(paid.total, 1);
+    });
   });
 });

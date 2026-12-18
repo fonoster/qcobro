@@ -117,6 +117,23 @@ const { items, total } = await client.portfolios.listAccounts({
   Número de cuentas a omitir desde el inicio (para paginar).
 </ParamField>
 
+Cada cuenta trae su `status`: `IN_PORTFOLIO` mientras está en la cartera. También trae
+`originalPrincipal`, `installmentAmount`, `installmentFrequency` y `totalInstallments` junto a
+`principalAmount`, `termsAmount`, `termsFrequency` y `termsLength`. Los nombres nuevos devuelven
+`null` cuando el valor no se conoce; los anteriores devuelven `0`.
+
+<ResponseField name="status" type="string">
+  `IN_PORTFOLIO`, o el estado con el que salió la cuenta: `CAUGHT_UP`, `PAID_OFF`, `WRITTEN_OFF`,
+  `OTHER` o `UNKNOWN`.
+</ResponseField>
+<ResponseField name="installmentAmount" type="number | null">
+  Monto de la cuota; `null` si no se conoce.
+</ResponseField>
+
+<Note>
+  `listAccounts` lista las cuentas en la cartera. El SDK aún no permite filtrar por otro `status`.
+</Note>
+
 ## Lista las salidas de una cartera
 
 `listExits` devuelve una página de las cuentas que salieron de una cartera y no han vuelto,
@@ -232,4 +249,3 @@ las promesas de pago que esa salida había expirado pasan a **Cumplida**.
     Captura los fallos de validación del cliente y lee el detalle por campo.
   </Card>
 </CardGroup>
-

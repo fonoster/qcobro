@@ -117,6 +117,8 @@ export interface EngineCandidate {
   email: string | null;
   intentStatus: string | null;
   suppressUntil: Date | null;
+  /** Set while portfolios.sync holds the account for a rejected entry. */
+  syncRejectedAt?: Date | null;
   outstandingBalance: number;
   campaignStates: {
     attemptCount: number;
@@ -555,6 +557,7 @@ export function createEngine(deps: EngineDeps) {
       email: acc.email,
       intentStatus: acc.intentStatus,
       accountSuppressUntil: acc.suppressUntil,
+      syncRejected: !!acc.syncRejectedAt,
       state
     };
   }

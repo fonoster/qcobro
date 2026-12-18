@@ -22,6 +22,8 @@ export interface FunnelAccount {
   /** Global, cross-campaign suppression. */
   intentStatus: string | null;
   accountSuppressUntil: Date | null;
+  /** Held by portfolios.sync after it rejected the account's entry. */
+  syncRejected?: boolean;
   /** Campaign-local state for this `(campaign, account)`, or null if none yet. */
   state: FunnelAccountState | null;
 }
@@ -57,6 +59,10 @@ export function runFunnel(
     decisions.push({ portfolioAccountId, decision });
 
   for (const a of accounts) {
+    if (a.syncRejected) {
+      exclude(a.portfolioAccountId, "sync_rejected");
+      continue;
+    }
     if (requiresEmail ? !a.email : !a.phone) {
       exclude(a.portfolioAccountId, requiresEmail ? "no_email" : "no_phone");
       continue;

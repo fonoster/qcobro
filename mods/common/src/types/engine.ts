@@ -46,6 +46,7 @@ export type CampaignSkipReason =
 export type AccountDecision =
   | "dispatched"
   | "dispatch_failed"
+  | "sync_rejected"
   | "no_phone"
   | "no_email"
   | "intent_suppressed"

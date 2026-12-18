@@ -228,6 +228,9 @@ model PortfolioAccount {
   // corrected: {"phone": "+18095550199", "email": null}. The sync keeps a correction until the
   // file brings another value. Internal: omit it from every API response.
   contactCorrections Json                   @default("{}")
+  // Set when portfolios.sync rejected this account's entry: the account keeps its stored values
+  // and the engine skips it (sync_rejected) until a later call accepts an entry for it.
+  syncRejectedAt     DateTime?
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
   portfolio          Portfolio              @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
@@ -531,8 +534,9 @@ model PaymentPromise {
   dueDate            DateTime
   status             PaymentPromiseStatus @default(PENDING)
   notes              String?
-  // The exit that expired this promise, so a later CAUGHT_UP/PAID_OFF classification of that
-  // exit turns exactly these promises MET (not EXPIRED promises of an earlier episode).
+  // The exit that resolved this promise: EXPIRED it, or (portfolios.sync) marked it MET. A later
+  // classification or correction of that exit changes exactly these promises (not those of an
+  // earlier episode). Null on a promise that moved to another portfolio's account.
   expiredByExitId    String?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt

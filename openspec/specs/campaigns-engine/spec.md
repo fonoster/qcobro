@@ -140,3 +140,21 @@ skipped tick is dispatch capacity that day cannot recover.
 - **WHEN** a scheduled tick does not run, because a previous tick is still in flight or the
   lease is held elsewhere
 - **THEN** the engine logs a warning identifying which of the two occurred
+
+### Requirement: A sync-rejected account is held from contact
+
+The engine SHALL exclude an active account whose `syncRejectedAt` is set, with the decision
+`sync_rejected`, before any other check. The hold SHALL end when a later `portfolios.sync` accepts
+an entry for the account. This SHALL be the only change to the funnel.
+
+#### Scenario: A rejected entry holds the account
+
+- **WHEN** `portfolios.sync` rejects the entry of an account in the portfolio
+- **THEN** the next tick excludes it as `sync_rejected`
+- **AND WHEN** a later call accepts an entry for it
+- **THEN** it is contacted again
+
+#### Scenario: Each tick dispatches to the accounts not held
+
+- **WHEN** a tick runs after any `portfolios.sync` call
+- **THEN** it dispatches to exactly the accounts in the portfolio that are not held
