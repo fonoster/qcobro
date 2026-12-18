@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ValidationError, type PortfolioSyncResult } from "@qcobro/common";
 import { checkSyncEntries, type AccountValues } from "./syncEntries.js";
 import { planSync, type ExistingAccount, type ExitStatus } from "./syncPlan.js";
+import { promiseHoldUntil } from "./sync.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date("2026-12-18T15:00:00Z");
@@ -414,5 +415,25 @@ describe("portfolios.sync replaces an account", () => {
     assert.equal(undo(left("A", "UNKNOWN", 8)), false);
     assert.equal(undo(left("A", "OTHER", 2)), false);
     assert.equal(undo(left("A", null)), false);
+  });
+});
+
+describe("portfolios.sync hold for a moved promise", () => {
+  // A promised date is stored as midnight UTC of that date.
+  const TZ = "America/Santo_Domingo";
+  const now = new Date("2026-12-18T15:00:00Z"); // 11:00 local, Dec 18
+
+  it("holds a promise due today until the end of today in the workspace timezone", () => {
+    const until = promiseHoldUntil(new Date("2026-12-18T00:00:00Z"), now, TZ);
+    assert.equal(until?.toISOString(), "2026-12-19T04:00:00.000Z");
+  });
+
+  it("holds a promise due in 3 days until the end of that date", () => {
+    const until = promiseHoldUntil(new Date("2026-12-21T00:00:00Z"), now, TZ);
+    assert.equal(until?.toISOString(), "2026-12-22T04:00:00.000Z");
+  });
+
+  it("doesn't hold for a promise already past its date", () => {
+    assert.equal(promiseHoldUntil(new Date("2026-12-17T00:00:00Z"), now, TZ), null);
   });
 });

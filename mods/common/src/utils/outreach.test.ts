@@ -73,6 +73,8 @@ describe("renderTemplate + buildOutreachContext", () => {
       { currency: "CRC", locale: esDO }
     );
     assert.equal(renderTemplate(names, unknown), "|||");
+    const old = "{{principalAmount}}|{{termsAmount}}|{{termsFrequency}}|{{termsLength}}";
+    assert.equal(renderTemplate(old, unknown), "|||");
   });
 
   it("renders a missing field as empty without throwing", () => {

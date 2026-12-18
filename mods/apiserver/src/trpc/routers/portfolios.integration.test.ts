@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { getErrorShape, TRPCError } from "@trpc/server";
 import { buildOutreachContext, renderTemplate } from "@qcobro/common";
 import { appRouter } from "../index.js";
+import { createPortfolioSync } from "../../functions/portfolios/sync.js";
 import type { Context } from "../context.js";
 
 // Needs a real Postgres. Skipped unless DATABASE_URL is set.
@@ -258,7 +259,7 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
         "{{principalAmount}} {{termsAmount}} {{termsLength}} {{daysPastDue}} {{missedInstallments}}",
         context
       ),
-      "0 0 0 0 0"
+      "   0 0"
     );
     assert.equal(context.isDue, false);
 
@@ -662,6 +663,61 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
         principal.map((p) => p.assignedPrincipal),
         [18000]
       );
+    });
+
+    it("a dry run in a fresh workspace leaves no settings row", async () => {
+      const fresh = `${ws}-dry`;
+      const portfolioId = await makePortfolio("sync-dry-fresh", fresh);
+      const result = await createPortfolioSync(
+        prisma,
+        fresh
+      )({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-1")],
+        dryRun: true
+      });
+      assert.equal(result.accounts.created, 1);
+      assert.equal(await prisma.workspaceSettings.count({ where: { workspaceRef: fresh } }), 0);
+      assert.equal((await stored(portfolioId)).length, 0);
+    });
+
+    it("syncAccounts releases an account portfolios.sync held", async () => {
+      const portfolioId = await makePortfolio("sync-held-csv");
+      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-1", { outstandingBalance: -1 })]
+      });
+      assert.ok((await stored(portfolioId))[0].syncRejectedAt);
+      await caller.portfolios.syncAccounts({
+        portfolioId,
+        mode: "UPDATE_EXISTING",
+        rows: [{ externalId: "LN-1", fullName: "María Pérez", outstandingBalance: 100 }]
+      });
+      assert.equal((await stored(portfolioId))[0].syncRejectedAt, null);
+    });
+
+    it("a new sibling doesn't take the promises of an exit whose account came back", async () => {
+      const clientId = `client-${ws}-reentered`;
+      const create = async (name: string) =>
+        (await prisma.portfolio.create({ data: { workspaceRef: ws, name, clientId } })).id;
+      const a = await create("sync-sibling-a");
+      const b = await create("sync-sibling-b");
+      await sync({ portfolioId: a, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+      const [account] = await stored(a);
+      const promise = await addPromise(account.id, new Date(Date.now() + 3 * DAY));
+      await sync({
+        portfolioId: a,
+        missingAccounts: "KEEP",
+        accounts: [{ externalId: "LN-1", status: "OTHER" }]
+      });
+      // Back as a new stay: the OTHER exit is re-entered, the promise stays EXPIRED.
+      await sync({ portfolioId: a, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+      await sync({ portfolioId: b, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+      const after = await prisma.paymentPromise.findUniqueOrThrow({ where: { id: promise.id } });
+      assert.deepEqual([after.status, after.portfolioAccountId], ["EXPIRED", account.id]);
     });
 
     it("lists accounts by status with the new names beside the old ones", async () => {
