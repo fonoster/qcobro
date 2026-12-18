@@ -36,9 +36,9 @@ se calculan en la zona horaria del espacio de trabajo, no en la de tu equipo.
 | **Mes pasado** | El mes anterior completo. |
 | **Este año** | Del 1 de enero hasta hoy. |
 
-El mismo período se aplica a **Progreso por cartera**, junto a la tarjeta. Cada cartera muestra
-la suma de sus pagos con gestión y el porcentaje que representa sobre lo recuperado más su saldo
-pendiente.
+El mismo período se aplica a **Progreso por cartera**, junto a la tarjeta. Cada cartera muestra lo
+que cobró en el período, con y sin gestión, y su
+[porcentaje de cobro](#porcentaje-de-cobro-por-cartera).
 
 En **Carteras**, la columna **Recuperado · este mes** muestra la suma de los pagos con gestión de
 cada cartera en el mes en curso. Si un mismo pago está en dos carteras del mismo cliente, cada
@@ -47,6 +47,32 @@ cartera lo muestra, y el total de la tarjeta lo cuenta una sola vez.
 Para ver la recuperación de una sola cartera, con su desglose por campaña, canal, resultado o
 días desde la última gestión y la lista de sus pagos, consulta
 [Recuperado con el SDK](/sdk/recovery).
+
+## Porcentaje de cobro por cartera
+
+**Progreso por cartera** mide cada cartera así:
+
+> Porcentaje de cobro = lo cobrado en el período ÷ capital pendiente promedio del período
+
+- **Lo cobrado** es la suma de todos los pagos del período, con y sin gestión. Por eso puede
+  superar a **Recuperado**, que solo suma los pagos con gestión.
+- **El capital pendiente** es la suma del `outstandingPrincipal` de las cuentas activas de la
+  cartera. Cada día usa el último total conocido, aunque ese día no hayas sincronizado, y el
+  promedio se calcula sobre esos días.
+- Los días anteriores a que tu sistema empezara a enviar `outstandingPrincipal`, y los días en que
+  a alguna cuenta activa le faltaba, no cuentan: ni en el promedio ni los pagos de esos días. Si
+  el período tiene días así, la cartera muestra debajo, por ejemplo, **Calculado con 28 de 31
+  días**.
+
+Por ejemplo, una cartera con un capital pendiente promedio de RD$ 90,000 que cobró RD$ 6,000 con
+gestión y RD$ 3,000 sin gestión muestra `10.00%`. Si cobra más que ese promedio, el porcentaje
+pasa de 100% y la barra se queda llena.
+
+Si la cartera muestra `—` en lugar del porcentaje, ningún día del período tiene el capital
+pendiente de todas sus cuentas activas. El monto cobrado se muestra igual y, en lugar de la barra,
+el motivo: cuántas cuentas activas no tienen el dato, o que no hay datos de capital pendiente en
+ese período. Para ver el porcentaje, envía `outstandingPrincipal` en todas las cuentas, como
+explica [Importancia de cada campo](/sdk/sync-accounts#importancia-de-cada-campo).
 
 ## De dónde salen los pagos
 
