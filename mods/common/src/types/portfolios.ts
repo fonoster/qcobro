@@ -48,6 +48,18 @@ export interface PortfolioAccountRecord {
   updatedAt: Date;
 }
 
+/** The loan columns a lender may not send: stored as null, read as 0. */
+export type LoanColumn =
+  | "principalAmount"
+  | "termsAmount"
+  | "termsLength"
+  | "daysPastDue"
+  | "missedInstallments";
+
+/** An account as stored: a loan column the lender didn't send is null. */
+export type StoredPortfolioAccount = Omit<PortfolioAccountRecord, LoanColumn> &
+  Record<LoanColumn, number | null>;
+
 /**
  * The contact fields corrected by hand, each with the value the client's file had when it was
  * first corrected. A key that is present marks the correction, even when its value is null (the
@@ -90,7 +102,7 @@ export interface PortfolioClient {
       orderBy?: { fullName: "asc" | "desc" };
       take?: number;
       skip?: number;
-    }): Promise<PortfolioAccountRecord[]>;
+    }): Promise<StoredPortfolioAccount[]>;
 
     count(args: { where: { portfolioId: string; archivedAt?: null } }): Promise<number>;
 
@@ -107,7 +119,7 @@ export interface PortfolioClient {
       data: Omit<PortfolioAccountRecord, "id" | "archivedAt" | "createdAt" | "updatedAt"> & {
         archivedAt?: Date | null;
       };
-    }): Promise<PortfolioAccountRecord>;
+    }): Promise<StoredPortfolioAccount>;
 
     update(args: {
       where: { portfolioId_externalId: { portfolioId: string; externalId: string } };
@@ -117,7 +129,7 @@ export interface PortfolioClient {
           "id" | "portfolioId" | "externalId" | "createdAt" | "updatedAt"
         >
       > & { contactCorrections?: ContactCorrections };
-    }): Promise<PortfolioAccountRecord>;
+    }): Promise<StoredPortfolioAccount>;
 
     updateMany(args: {
       where: { portfolioId: string; id: { in: string[] } };
@@ -152,13 +164,13 @@ export interface UpdateAccountTx {
   portfolioAccount: {
     findFirst(args: {
       where: { portfolioId: string; externalId: string; archivedAt: null };
-    }): Promise<(PortfolioAccountRecord & { contactCorrections: ContactCorrections }) | null>;
+    }): Promise<(StoredPortfolioAccount & { contactCorrections: ContactCorrections }) | null>;
 
     update(args: {
       where: { id: string };
       data: ContactCorrections & { contactCorrections: ContactCorrections };
       omit: { contactCorrections: true };
-    }): Promise<PortfolioAccountRecord>;
+    }): Promise<StoredPortfolioAccount>;
   };
 }
 

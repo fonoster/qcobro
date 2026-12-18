@@ -1,4 +1,5 @@
 import {
+  readLoanColumns,
   updateAccountInputSchema,
   withErrorHandlingAndValidation,
   type ContactCorrections,
@@ -45,13 +46,14 @@ export function createUpdateAccount(client: UpdateAccountClient) {
           Object.keys(sent).map((f) => [f, account[f as keyof ContactCorrections]])
         ) as ContactCorrections;
 
-        return tx.portfolioAccount.update({
+        const updated = await tx.portfolioAccount.update({
           where: { id: account.id },
           // An earlier record wins: a second correction keeps the file's value, not the first
           // correction's.
           data: { ...sent, contactCorrections: { ...before, ...account.contactCorrections } },
           omit: { contactCorrections: true }
         });
+        return readLoanColumns(updated);
       },
       { timeout: UPDATE_TIMEOUT_MS }
     );

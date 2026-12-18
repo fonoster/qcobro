@@ -11,8 +11,8 @@ interface ExitRow {
   id: string;
   reason: ExitReason;
   exitedAt: Date;
-  missedInstallments: number;
-  termsAmount: number;
+  missedInstallments: number | null;
+  termsAmount: number | null;
   classifiedAt: Date | null;
   portfolioAccount: { externalId: string; fullName: string };
 }
@@ -36,17 +36,21 @@ export function createListExits(client: RecoveryReadClient, workspaceRef: string
       }),
       client.accountExit.count({ where })
     ]);
-    const items = (rows as unknown as ExitRow[]).map((e) => ({
-      id: e.id,
-      externalId: e.portfolioAccount.externalId,
-      fullName: e.portfolioAccount.fullName,
-      reason: e.reason,
-      exitedAt: e.exitedAt,
-      missedInstallments: e.missedInstallments,
-      termsAmount: e.termsAmount,
-      amountIfRecovered: e.missedInstallments * e.termsAmount,
-      classifiedAt: e.classifiedAt
-    }));
+    const items = (rows as unknown as ExitRow[]).map((e) => {
+      const missedInstallments = e.missedInstallments ?? 0;
+      const termsAmount = e.termsAmount ?? 0;
+      return {
+        id: e.id,
+        externalId: e.portfolioAccount.externalId,
+        fullName: e.portfolioAccount.fullName,
+        reason: e.reason,
+        exitedAt: e.exitedAt,
+        missedInstallments,
+        termsAmount,
+        amountIfRecovered: missedInstallments * termsAmount,
+        classifiedAt: e.classifiedAt
+      };
+    });
     return { items, total };
   };
 

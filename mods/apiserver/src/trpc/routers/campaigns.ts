@@ -12,7 +12,8 @@ import {
   createContactLogSchema,
   updatePaymentPromiseSchema,
   followUpPaymentPromiseSchema,
-  generateInsightInputSchema
+  generateInsightInputSchema,
+  readLoanColumns
 } from "@qcobro/common";
 import { router, workspaceProcedure } from "../trpc.js";
 import { resolveGestionRecordingPath } from "../../functions/voice/resolveGestionRecordingPath.js";
@@ -99,7 +100,11 @@ const contactLogRouter = router({
     // `GET /api/gestiones/:id/recording`, offered only when the record has one.
     const recordingUrl = await resolveGestionRecordingPath(gestion, ctx.callRecords);
 
-    return { ...gestion, recordingUrl };
+    return {
+      ...gestion,
+      portfolioAccount: readLoanColumns(gestion.portfolioAccount),
+      recordingUrl
+    };
   }),
 
   create: workspaceProcedure

@@ -188,15 +188,15 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
               if (open) reentered.push(open.id);
             } else if (
               missedInstallments !== undefined &&
-              missedInstallments < account.missedInstallments
+              missedInstallments < (account.missedInstallments ?? 0)
             ) {
               // The stored values are the ones the last sync that included the account wrote;
               // the row's own termsAmount only applies from the next sync on.
-              const installments = account.missedInstallments - missedInstallments;
+              const installments = (account.missedInstallments ?? 0) - missedInstallments;
               partials.push({
                 account,
                 installments,
-                amount: installments * account.termsAmount,
+                amount: installments * (account.termsAmount ?? 0),
                 previousSyncAt: account.lastSyncedAt ?? account.createdAt
               });
             }
@@ -335,8 +335,8 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
               portfolioAccountId: exit.portfolioAccountId,
               exitId: exit.id,
               kind: exit.reason as "CAUGHT_UP" | "PAID_OFF",
-              installments: exit.missedInstallments,
-              amount: exit.missedInstallments * exit.termsAmount,
+              installments: exit.missedInstallments ?? 0,
+              amount: (exit.missedInstallments ?? 0) * (exit.termsAmount ?? 0),
               detectedAt: now,
               previousSyncAt: exit.previousSyncAt,
               ...contextColumns(exit.context),

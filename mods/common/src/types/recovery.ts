@@ -48,8 +48,8 @@ export interface SyncAccountState {
   id: string;
   externalId: string;
   archivedAt: Date | null;
-  missedInstallments: number;
-  termsAmount: number;
+  missedInstallments: number | null;
+  termsAmount: number | null;
   lastSyncedAt: Date | null;
   createdAt: Date;
   contactCorrections: ContactCorrections;
@@ -62,8 +62,8 @@ export interface AccountExitRecord {
   reason: ExitReason;
   exitedAt: Date;
   previousSyncAt: Date;
-  missedInstallments: number;
-  termsAmount: number;
+  missedInstallments: number | null;
+  termsAmount: number | null;
   context: RecoveryContext;
   classifiedAt: Date | null;
   reenteredAt: Date | null;
