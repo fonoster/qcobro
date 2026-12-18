@@ -8,14 +8,16 @@ import {
   type WorkspaceSettingsClient
 } from "@qcobro/common";
 import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
-import { averageAssignedPrincipal, dateOnly } from "./averageAssignedPrincipal.js";
+import { dateOnly, periodPrincipal } from "./averageAssignedPrincipal.js";
 import { countedPayments, readPayments } from "./payments.js";
 
 /**
  * Recuperado for a period: the payments the client sent dated in it, split by whether each is
  * con gestión (see `readPayments`), plus how many exits are still waiting for a reason. Across
  * portfolios, a payment several portfolios of one client hold counts once. For one portfolio,
- * also its average assigned principal and the active accounts that don't have one.
+ * also its average assigned principal, the active accounts that don't have one, and its
+ * collection rate: the counted payments dated on the period's known days, with and without
+ * gestión, over that average.
  */
 export function createRecoverySummary(
   client: RecoveryReadClient & WorkspaceSettingsClient,
@@ -37,10 +39,7 @@ export function createRecoverySummary(
         where: { ...scope, archivedAt: null, outstandingPrincipal: null }
       })
     ]);
-    return {
-      averageAssignedPrincipal: averageAssignedPrincipal(days, dateOnly(from), end),
-      accountsWithoutPrincipal
-    };
+    return { ...periodPrincipal(days, dateOnly(from), end), accountsWithoutPrincipal };
   }
 
   const fn = async (input: RecoverySummaryInput): Promise<RecoverySummary> => {
@@ -57,7 +56,7 @@ export function createRecoverySummary(
       }),
       input.portfolioId
         ? principal(input.portfolioId, input.from, input.to, settings.timezone)
-        : { averageAssignedPrincipal: null, accountsWithoutPrincipal: null }
+        : null
     ]);
 
     const result: RecoverySummary = {
@@ -67,9 +66,15 @@ export function createRecoverySummary(
       withoutGestionCount: 0,
       pendingExits,
       currency: settings.currency,
-      ...principalFigures
+      averageAssignedPrincipal: principalFigures?.average ?? null,
+      accountsWithoutPrincipal: principalFigures?.accountsWithoutPrincipal ?? null,
+      collectionRate: null,
+      knownDays: principalFigures?.knownDays.size ?? null,
+      periodDays: principalFigures?.periodDays ?? null
     };
+    let collectedOnKnownDays = 0;
     for (const payment of countedPayments(payments, input.portfolioId)) {
+      if (principalFigures?.knownDays.has(payment.date)) collectedOnKnownDays += payment.amount;
       if (payment.context.hasGestion) {
         result.recovered += payment.amount;
         result.count++;
@@ -77,6 +82,9 @@ export function createRecoverySummary(
         result.withoutGestion += payment.amount;
         result.withoutGestionCount++;
       }
+    }
+    if (result.averageAssignedPrincipal) {
+      result.collectionRate = collectedOnKnownDays / result.averageAssignedPrincipal;
     }
     return result;
   };
