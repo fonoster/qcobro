@@ -23,7 +23,10 @@ describe("campaigns.contactLog.create (integration)", { skip: SKIP }, () => {
   } as unknown as Context);
 
   after(async () => {
-    await prisma.portfolio.deleteMany({ where: { workspaceRef: { in: [mine, theirs] } } });
+    const workspaceRef = { in: [mine, theirs] };
+    await prisma.campaign.deleteMany({ where: { workspaceRef } });
+    await prisma.portfolio.deleteMany({ where: { workspaceRef } });
+    await prisma.agentTemplate.deleteMany({ where: { workspaceRef } });
     await prisma.$disconnect();
   });
 
@@ -61,5 +64,77 @@ describe("campaigns.contactLog.create (integration)", { skip: SKIP }, () => {
 
   it("answers NOT_FOUND for an unknown account", async () => {
     await assert.rejects(create(`missing-${stamp}`), isNotFound);
+  });
+
+  describe("the other ids must be the caller's workspace's too", () => {
+    const createWith = (portfolioAccountId: string, ids: Record<string, string>) =>
+      caller.campaigns.contactLog.create({
+        portfolioAccountId,
+        agentType: "SMS",
+        contactedAt: new Date().toISOString(),
+        delivery: "DELIVERED",
+        ...ids
+      });
+    const templateIn = (workspaceRef: string) =>
+      prisma.agentTemplate.create({ data: { workspaceRef, name: "SMS", type: "SMS" } });
+    const writesNothing = async (accountId: string) =>
+      assert.equal(
+        await prisma.accountContactLog.count({ where: { portfolioAccountId: accountId } }),
+        0
+      );
+
+    it("campaignId", async () => {
+      const account = await accountIn(mine);
+      const template = await templateIn(theirs);
+      const campaign = await prisma.campaign.create({
+        data: {
+          workspaceRef: theirs,
+          name: "C",
+          agentTemplateId: template.id,
+          startDate: new Date("2026-06-01T00:00:00Z"),
+          endDate: new Date("2026-12-31T00:00:00Z"),
+          startTime: "08:00",
+          endTime: "18:00",
+          daysOfWeek: [1, 2, 3, 4, 5],
+          maxAttemptsPerAccount: 3,
+          maxAttemptsPerDay: 1
+        }
+      });
+      await assert.rejects(createWith(account.id, { campaignId: campaign.id }), isNotFound);
+      await writesNothing(account.id);
+    });
+
+    it("agentTemplateId", async () => {
+      const account = await accountIn(mine);
+      const template = await templateIn(theirs);
+      await assert.rejects(createWith(account.id, { agentTemplateId: template.id }), isNotFound);
+      await writesNothing(account.id);
+    });
+
+    it("paymentPromiseId", async () => {
+      const account = await accountIn(mine);
+      const foreign = await accountIn(theirs);
+      const log = await prisma.accountContactLog.create({
+        data: { portfolioAccountId: foreign.id, agentType: "SMS", contactedAt: new Date() }
+      });
+      const promise = await prisma.paymentPromise.create({
+        data: {
+          contactLogId: log.id,
+          portfolioAccountId: foreign.id,
+          dueDate: new Date("2026-12-31T00:00:00Z")
+        }
+      });
+      await assert.rejects(createWith(account.id, { paymentPromiseId: promise.id }), isNotFound);
+      await writesNothing(account.id);
+      const after = await prisma.paymentPromise.findUniqueOrThrow({ where: { id: promise.id } });
+      assert.equal(after.status, "PENDING");
+    });
+
+    it("accepts ids of the caller's workspace", async () => {
+      const account = await accountIn(mine);
+      const template = await templateIn(mine);
+      const gestion = await createWith(account.id, { agentTemplateId: template.id });
+      assert.equal(gestion.portfolioAccountId, account.id);
+    });
   });
 });
