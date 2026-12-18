@@ -32,3 +32,4 @@ export { bucketOf, perTickCapacity, type PacingBucket } from "./pacing.js";
 export { normalizePhoneE164 } from "./normalizePhone.js";
 export { createValidatePhoneE164 } from "./validatePhone.js";
 export { readLoanColumns } from "./loanColumns.js";
+export { parseCsv, csvColumn, type CsvError, type CsvErrorCode, type ParsedCsv } from "./csv.js";
