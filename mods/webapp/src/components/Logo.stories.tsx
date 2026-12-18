@@ -1,16 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { Logo, LogoMark } from "./Logo.js";
+import { LogoMark } from "./Logo.js";
 
-const meta: Meta<typeof Logo> = {
+const meta: Meta<typeof LogoMark> = {
   title: "Brand/Logo",
-  component: Logo
+  component: LogoMark
 };
 
 export default meta;
 
-// Default follows the theme (dark ink in light, near-white in dark) — flip the Theme
-// toolbar to check both.
-export const Default: StoryObj<typeof Logo> = {};
+// Follows the theme (dark ink in light, near-white in dark): flip the Theme toolbar to check both.
+export const Default: StoryObj<typeof LogoMark> = {};
 
-/** The sidebar's mark. */
-export const Mark: StoryObj<typeof Logo> = { render: () => <LogoMark /> };
+/** The size above the sign-in card. */
+export const SignIn: StoryObj<typeof LogoMark> = { args: { className: "h-11 w-11" } };

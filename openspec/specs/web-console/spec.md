@@ -106,15 +106,24 @@ key).
 
 ### Requirement: Theme-aware brand logo
 
-The sign-in, workspace list and account pages SHALL show the "QCobro" wordmark alone, with no
-tagline. The console's sidebar SHALL show the Q mark alone, expanded and collapsed. Both SHALL
-take the active theme's primary foreground, so they read as dark ink in the light theme and
-near-white in the dark theme.
+The sign-in, workspace list and account pages and the console's sidebar, expanded and collapsed,
+SHALL show the Q mark alone. It SHALL take the active theme's primary foreground, so it reads as
+dark ink in the light theme and near-white in the dark theme. The favicon SHALL be the same mark.
 
 #### Scenario: Logo adapts to the dark theme
 
 - **WHEN** the console is rendered in the dark theme
-- **THEN** the wordmark and the sidebar's Q mark render in the near-white foreground color
+- **THEN** the Q mark renders in the near-white foreground color
+
+### Requirement: Sign-in form
+
+The sign-in page SHALL offer only email and password. Tab SHALL move from the email field straight
+to the password field, and then to the password recovery link.
+
+#### Scenario: Tab from email to password
+
+- **WHEN** a user presses Tab in the email field
+- **THEN** the password field takes the focus
 
 ### Requirement: Text hierarchy and accent color
 

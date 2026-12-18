@@ -3,15 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { trpc } from "../lib/trpc.js";
 import { useAuth } from "../lib/auth.js";
 import { useI18n } from "../lib/i18n.js";
-import {
-  AuthLayout,
-  AuthHeading,
-  AuthOrDivider,
-  AuthFooterLine
-} from "../components/AuthLayout.js";
+import { AuthLayout, AuthHeading, AuthFooterLine } from "../components/AuthLayout.js";
 import { InputGroup } from "../components/ui/input.js";
 import { Button } from "../components/ui/button.js";
-import { GoogleButton } from "../components/GoogleButton.js";
 
 export function SignUp() {
   const { t } = useI18n();
@@ -85,12 +79,6 @@ export function SignUp() {
             {t("auth.signup")}
           </Button>
         </form>
-
-        <AuthOrDivider label={t("auth.or")} />
-
-        <GoogleButton type="button" className="h-10 w-full">
-          {t("auth.continueGoogle")}
-        </GoogleButton>
       </div>
     </AuthLayout>
   );

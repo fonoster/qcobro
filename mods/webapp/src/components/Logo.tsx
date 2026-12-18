@@ -1,21 +1,9 @@
 import { cn } from "@/lib/utils.js";
 
 /**
- * The "QCobro" wordmark alone, for the signed-out and account pages: no tile, no "by Fonoster".
- * Colour follows the theme (`text-fg`). The sidebar shows `LogoMark` instead.
+ * The Q mark: a ring whose lower right corner is square. Colour follows the theme. Decorative: its
+ * link or the page's heading carries the name.
  */
-export function Logo({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn("text-[22px] font-extrabold leading-none text-fg", className)}
-      style={{ letterSpacing: "-0.6px" }}
-    >
-      QCobro
-    </span>
-  );
-}
-
-/** The Q mark: a ring whose lower right corner is square. Decorative; its link carries the name. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg

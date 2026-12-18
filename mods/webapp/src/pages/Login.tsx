@@ -3,16 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { trpc } from "../lib/trpc.js";
 import { useAuth } from "../lib/auth.js";
 import { useI18n } from "../lib/i18n.js";
-import {
-  AuthLayout,
-  AuthHeading,
-  AuthOrDivider,
-  AuthFooterLine
-} from "../components/AuthLayout.js";
+import { AuthLayout, AuthHeading, AuthFooterLine } from "../components/AuthLayout.js";
 import { InputGroup } from "../components/ui/input.js";
 import { Alert } from "../components/ui/alert.js";
 import { Button } from "../components/ui/button.js";
-import { GoogleButton } from "../components/GoogleButton.js";
 
 export function Login() {
   const { t } = useI18n();
@@ -50,12 +44,6 @@ export function Login() {
       )}
 
       <div className="flex flex-col gap-4">
-        <GoogleButton type="button" className="h-10 w-full">
-          {t("auth.continueGoogle")}
-        </GoogleButton>
-
-        <AuthOrDivider label={t("auth.or")} />
-
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <InputGroup
             id="login-email"

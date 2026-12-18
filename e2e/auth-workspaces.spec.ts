@@ -36,4 +36,13 @@ test.describe("auth & workspaces", () => {
     await page.goto("/members");
     await expect(page).toHaveURL(/\/login/);
   });
+
+  test("Tab moves from email straight to password", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Correo electrónico").focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Contraseña")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "¿Olvidaste tu contraseña?" })).toBeFocused();
+  });
 });

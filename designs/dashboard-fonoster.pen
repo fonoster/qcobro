@@ -229,28 +229,6 @@
   "children": [
     {
       "type": "frame",
-      "id": "qcLogo",
-      "name": "QCobro/Logo",
-      "x": 0,
-      "y": -1400,
-      "reusable": true,
-      "alignItems": "center",
-      "children": [
-        {
-          "type": "text",
-          "id": "qcLogoText",
-          "name": "QCobro",
-          "fill": "$text-1",
-          "content": "QCobro",
-          "fontFamily": "Inter",
-          "fontSize": 22,
-          "fontWeight": "800",
-          "letterSpacing": -0.5
-        }
-      ]
-    },
-    {
-      "type": "frame",
       "id": "qcMark",
       "name": "QCobro/Mark",
       "x": 400,
@@ -273,6 +251,37 @@
           "width": 26,
           "height": 26,
           "fill": "$text-1"
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "qcFavicon",
+      "name": "QCobro/Favicon",
+      "x": 480,
+      "y": -1400,
+      "width": 32,
+      "height": 32,
+      "cornerRadius": 7,
+      "fill": "#171717",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "path",
+          "id": "qcFaviconMark",
+          "name": "QCobro mark",
+          "viewBox": [
+            0,
+            0,
+            24,
+            24
+          ],
+          "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+          "fillRule": "evenodd",
+          "width": 22,
+          "height": 22,
+          "fill": "#FFFFFF"
         }
       ]
     },
@@ -628,8 +637,14 @@
             {
               "type": "ref",
               "id": "ac000r",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -690,59 +705,6 @@
                   "width": "fill_container",
                   "gap": 16,
                   "children": [
-                    {
-                      "type": "ref",
-                      "id": "ac0001",
-                      "ref": "ui:4x7RU",
-                      "name": "Continuar con Google",
-                      "descendants": {
-                        "ui:r97g1": {
-                          "enabled": false
-                        },
-                        "ui:7ZVG7": {
-                          "content": "Continuar con Google",
-                          "fontWeight": "normal",
-                          "fill": "$text-2"
-                        }
-                      },
-                      "width": "fill_container"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "ac0005",
-                      "name": "Or",
-                      "width": "fill_container",
-                      "gap": 12,
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "ac0002",
-                          "name": "Divider",
-                          "fill": "$ui:--border",
-                          "width": "fill_container",
-                          "height": 1
-                        },
-                        {
-                          "type": "text",
-                          "id": "ac0003",
-                          "name": "o",
-                          "fill": "$text-3",
-                          "content": "o",
-                          "fontFamily": "$ui:--font-secondary",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "ac0004",
-                          "name": "Divider",
-                          "fill": "$ui:--border",
-                          "width": "fill_container",
-                          "height": 1
-                        }
-                      ]
-                    },
                     {
                       "type": "frame",
                       "id": "ac000a",
@@ -971,8 +933,14 @@
             {
               "type": "ref",
               "id": "ac001l",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -1047,59 +1015,6 @@
                           "content": "El correo o la contraseña no coinciden."
                         }
                       }
-                    },
-                    {
-                      "type": "ref",
-                      "id": "ac000v",
-                      "ref": "ui:4x7RU",
-                      "name": "Continuar con Google",
-                      "descendants": {
-                        "ui:r97g1": {
-                          "enabled": false
-                        },
-                        "ui:7ZVG7": {
-                          "content": "Continuar con Google",
-                          "fontWeight": "normal",
-                          "fill": "$text-2"
-                        }
-                      },
-                      "width": "fill_container"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "ac000z",
-                      "name": "Or",
-                      "width": "fill_container",
-                      "gap": 12,
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "ac000w",
-                          "name": "Divider",
-                          "fill": "$ui:--border",
-                          "width": "fill_container",
-                          "height": 1
-                        },
-                        {
-                          "type": "text",
-                          "id": "ac000x",
-                          "name": "o",
-                          "fill": "$text-3",
-                          "content": "o",
-                          "fontFamily": "$ui:--font-secondary",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "ac000y",
-                          "name": "Divider",
-                          "fill": "$ui:--border",
-                          "width": "fill_container",
-                          "height": 1
-                        }
-                      ]
                     },
                     {
                       "type": "frame",
@@ -1329,8 +1244,14 @@
             {
               "type": "ref",
               "id": "ac002h",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -1585,59 +1506,6 @@
                         }
                       },
                       "width": "fill_container"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "ac0027",
-                      "name": "Or",
-                      "width": "fill_container",
-                      "gap": 12,
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "ac0024",
-                          "name": "Divider",
-                          "fill": "$ui:--border",
-                          "width": "fill_container",
-                          "height": 1
-                        },
-                        {
-                          "type": "text",
-                          "id": "ac0025",
-                          "name": "o",
-                          "fill": "$text-3",
-                          "content": "o",
-                          "fontFamily": "$ui:--font-secondary",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "ac0026",
-                          "name": "Divider",
-                          "fill": "$ui:--border",
-                          "width": "fill_container",
-                          "height": 1
-                        }
-                      ]
-                    },
-                    {
-                      "type": "ref",
-                      "id": "ac0028",
-                      "ref": "ui:4x7RU",
-                      "name": "Continuar con Google",
-                      "descendants": {
-                        "ui:r97g1": {
-                          "enabled": false
-                        },
-                        "ui:7ZVG7": {
-                          "content": "Continuar con Google",
-                          "fontWeight": "normal",
-                          "fill": "$text-2"
-                        }
-                      },
-                      "width": "fill_container"
                     }
                   ]
                 }
@@ -1713,8 +1581,14 @@
             {
               "type": "ref",
               "id": "ac0036",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -2028,8 +1902,14 @@
             {
               "type": "ref",
               "id": "ac003n",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -2239,8 +2119,14 @@
             {
               "type": "ref",
               "id": "ac003z",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -2392,8 +2278,14 @@
             {
               "type": "ref",
               "id": "ac004l",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -2659,8 +2551,14 @@
             {
               "type": "ref",
               "id": "ac004y",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
@@ -2851,8 +2749,14 @@
                 {
                   "type": "ref",
                   "id": "ac006g",
-                  "ref": "qcLogo",
-                  "name": "Logo"
+                  "ref": "qcMark",
+                  "name": "Mark",
+                  "descendants": {
+                    "qcMarkPath": {
+                      "width": 26,
+                      "height": 26
+                    }
+                  }
                 },
                 {
                   "type": "frame",
@@ -3440,8 +3344,14 @@
                 {
                   "type": "ref",
                   "id": "ac007x",
-                  "ref": "qcLogo",
-                  "name": "Logo"
+                  "ref": "qcMark",
+                  "name": "Mark",
+                  "descendants": {
+                    "qcMarkPath": {
+                      "width": 26,
+                      "height": 26
+                    }
+                  }
                 },
                 {
                   "type": "frame",
@@ -4199,8 +4109,14 @@
                 {
                   "type": "ref",
                   "id": "ac008m",
-                  "ref": "qcLogo",
-                  "name": "Logo"
+                  "ref": "qcMark",
+                  "name": "Mark",
+                  "descendants": {
+                    "qcMarkPath": {
+                      "width": 26,
+                      "height": 26
+                    }
+                  }
                 },
                 {
                   "type": "frame",
@@ -4498,8 +4414,14 @@
                     {
                       "type": "ref",
                       "id": "ac00a3",
-                      "ref": "qcLogo",
-                      "name": "Logo"
+                      "ref": "qcMark",
+                      "name": "Mark",
+                      "descendants": {
+                        "qcMarkPath": {
+                          "width": 26,
+                          "height": 26
+                        }
+                      }
                     },
                     {
                       "type": "frame",
@@ -5538,8 +5460,14 @@
             {
               "type": "ref",
               "id": "ac00by",
-              "ref": "qcLogo",
-              "name": "Logo"
+              "ref": "qcMark",
+              "name": "Mark",
+              "descendants": {
+                "qcMarkPath": {
+                  "width": 44,
+                  "height": 44
+                }
+              }
             },
             {
               "type": "frame",
