@@ -120,6 +120,16 @@ export interface RecoverySummary {
   averageAssignedPrincipal: number | null;
   /** Active accounts with no stored `outstandingPrincipal` now. Null without `portfolioId`. */
   accountsWithoutPrincipal: number | null;
+  /**
+   * The counted payments, with and without gestión, dated on the period's days with a known
+   * total, over `averageAssignedPrincipal` (0.0427 is 4.27%). Null without `portfolioId`, or
+   * when the average is null or 0.
+   */
+  collectionRate: number | null;
+  /** Days of the period, up to today, with a known principal total. Null without `portfolioId`. */
+  knownDays: number | null;
+  /** Days of the period, up to today. Null without `portfolioId`. */
+  periodDays: number | null;
 }
 
 export interface RecoveryBreakdownRow {

@@ -37,7 +37,10 @@ describe("recovery.summary", () => {
       pendingExits: 0,
       currency: "DOP",
       averageAssignedPrincipal: null,
-      accountsWithoutPrincipal: null
+      accountsWithoutPrincipal: null,
+      collectionRate: null,
+      knownDays: null,
+      periodDays: null
     });
   });
 
@@ -372,6 +375,100 @@ describe("recovery.summary", () => {
       ];
       const result = await summary({ accounts }, "2026-10-01", "2026-10-31");
       assert.equal(result.accountsWithoutPrincipal, 1);
+    });
+  });
+  describe("collection rate", () => {
+    const day = (date: string, assignedPrincipal: number | null) => ({
+      portfolioId: "p1",
+      portfolio: { workspaceRef: "ws" },
+      day: new Date(`${date}T00:00:00Z`),
+      assignedPrincipal
+    });
+
+    it("collection rate uses known days only", async () => {
+      // 10 days at 100,000, then an unknown total for the rest of October.
+      const w = world();
+      const acc = w.account("p1", "LN-1");
+      w.payment(acc, { date: "2026-10-05", amount: 13190 });
+      w.payment(acc, { date: "2026-10-20", amount: 26810 });
+      const dailyPrincipals = [day("2026-10-01", 100000), day("2026-10-11", null)];
+      const result = await createRecoverySummary(
+        w.client({ dailyPrincipals }) as never,
+        "ws"
+      )({ ...OCT, portfolioId: "p1" });
+      assert.equal(result.recovered + result.withoutGestion, 40000);
+      assert.equal(result.collectionRate, 0.1319);
+      assert.equal(result.knownDays, 10);
+      assert.equal(result.periodDays, 31);
+    });
+
+    it("counts payments with and without gestión, and exceeds 1 above the principal", async () => {
+      const w = world();
+      const acc = w.account("p1", "LN-1");
+      w.gestion(acc, { contactedAt: at("2026-10-09") });
+      w.payment(acc, { date: "2026-10-10", amount: 6000 });
+      w.payment(acc, { date: "2026-10-25", amount: 3000 });
+      const summary = (principal: number) =>
+        createRecoverySummary(
+          w.client({ dailyPrincipals: [day("2026-09-30", principal)] }) as never,
+          "ws"
+        )({ ...OCT, portfolioId: "p1" });
+      const result = await summary(90000);
+      assert.equal(result.recovered, 6000);
+      assert.equal(result.withoutGestion, 3000);
+      assert.equal(result.collectionRate, 0.1);
+      assert.equal(result.knownDays, 31);
+      assert.equal((await summary(4500)).collectionRate, 2);
+    });
+
+    it("0 with principal and no payments", async () => {
+      const w = world();
+      const result = await createRecoverySummary(
+        w.client({ dailyPrincipals: [day("2026-10-01", 90000)] }) as never,
+        "ws"
+      )({ ...OCT, portfolioId: "p1" });
+      assert.equal(result.collectionRate, 0);
+    });
+
+    it("null when no day is known, or the average is 0", async () => {
+      const w = world();
+      const acc = w.account("p1", "LN-1");
+      w.payment(acc, { date: "2026-10-10", amount: 900 });
+      const rate = async (dailyPrincipals: ReturnType<typeof day>[]) =>
+        createRecoverySummary(
+          w.client({ dailyPrincipals }) as never,
+          "ws"
+        )({ ...OCT, portfolioId: "p1" });
+      const unknown = await rate([day("2026-11-01", 500)]);
+      assert.equal(unknown.collectionRate, null);
+      assert.equal(unknown.knownDays, 0);
+      assert.equal(unknown.periodDays, 31);
+      assert.equal((await rate([day("2026-10-01", 0)])).collectionRate, null);
+    });
+
+    it("counts the period's days up to today", async (t) => {
+      t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-10-03T01:00:00Z") });
+      // 21:00 on Oct 2 in Santo Domingo.
+      const w = world();
+      const result = await createRecoverySummary(
+        w.client({ dailyPrincipals: [day("2026-10-02", 1000)] }) as never,
+        "ws"
+      )({ ...OCT, portfolioId: "p1" });
+      assert.equal(result.knownDays, 1);
+      assert.equal(result.periodDays, 2);
+    });
+
+    it("null without portfolioId", async () => {
+      const w = world();
+      const acc = w.account("p1", "LN-1");
+      w.payment(acc, { date: "2026-10-10", amount: 900 });
+      const result = await createRecoverySummary(
+        w.client({ dailyPrincipals: [day("2026-10-01", 1000)] }) as never,
+        "ws"
+      )(OCT);
+      assert.equal(result.collectionRate, null);
+      assert.equal(result.knownDays, null);
+      assert.equal(result.periodDays, null);
     });
   });
 });

@@ -1,13 +1,27 @@
 import { useState } from "react";
 import { skipToken } from "@tanstack/react-query";
 import { Activity } from "lucide-react";
-import { localDateString, recoveryPeriodRange, type ContactStatsPeriod } from "@qcobro/common";
+import {
+  localDateString,
+  recoveryPeriodRange,
+  type ContactStatsPeriod,
+  type RecoverySummary
+} from "@qcobro/common";
 import { trpc } from "../lib/trpc.js";
 import { useAuth } from "../lib/auth.js";
 import { deliveryLabel, outcomeLabel } from "../lib/contactAxes.js";
 import { useI18n, type Language, type MessageId } from "../lib/i18n.js";
-import { useCurrencySymbol, useMoney, useWorkspaceTimezone } from "../lib/useWorkspaceCurrency.js";
+import {
+  useCurrencySymbol,
+  useMoney,
+  useRate,
+  useWorkspaceTimezone
+} from "../lib/useWorkspaceCurrency.js";
 import { KpiCard } from "../components/kpi-card.js";
+import {
+  PortfolioProgressRow,
+  type PortfolioProgressFigures
+} from "../components/portfolio-progress-row.js";
 import { PageHeader } from "../components/page-header.js";
 import { SegmentedControl } from "../components/ui/segmented.js";
 import { Input } from "../components/ui/input.js";
@@ -52,12 +66,6 @@ function formatRelative(date: Date | string, language: Language): string {
   return rtf.format(Math.round(diffHr / 24), "day");
 }
 
-/** Real recovery progress for a cartera: recovered / (recovered + outstanding). */
-function recoveryPct(recovered: number, outstanding: number): number {
-  const denom = recovered + outstanding;
-  return denom > 0 ? Math.min(100, Math.round((recovered / denom) * 100)) : 0;
-}
-
 /** `YYYY-MM-DD` shifted by `days` (calendar arithmetic, no timezone involved). */
 function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
@@ -87,6 +95,7 @@ export function Home() {
   const currencySymbol = useCurrencySymbol();
   const { t, language } = useI18n();
   const money = useMoney();
+  const formatRate = useRate();
   const workspaces = trpc.workspaces.list.useQuery();
   const active =
     workspaces.data?.items.find((w) => w.accessKeyId === workspace) ?? workspaces.data?.items[0];
@@ -172,6 +181,42 @@ export function Home() {
           .replace("{amount}", money(rs.withoutGestion))
           .replace("{count}", rs.withoutGestionCount.toLocaleString())
       : undefined;
+
+  // A cartera's row: what it collected in the period, with and without gestión, and its
+  // collection rate from the server. Only the name until the figures arrive.
+  const progressFigures = (summary?: RecoverySummary): PortfolioProgressFigures | undefined => {
+    if (!summary) return undefined;
+    const collected = money(summary.recovered + summary.withoutGestion);
+    const rate = summary.collectionRate;
+    if (rate === null) {
+      const missing = summary.accountsWithoutPrincipal ?? 0;
+      return {
+        rate: null,
+        fraction: 0,
+        collected,
+        note:
+          missing > 0
+            ? t(`home.progress.missingPrincipal.${missing === 1 ? "one" : "other"}`).replace(
+                "{count}",
+                missing.toLocaleString()
+              )
+            : t("home.progress.noPrincipal")
+      };
+    }
+    const known = summary.knownDays ?? 0;
+    const total = summary.periodDays ?? 0;
+    return {
+      rate: formatRate(rate),
+      fraction: rate,
+      collected,
+      note:
+        known > 0 && known < total
+          ? t("home.progress.partialDays")
+              .replace("{known}", known.toLocaleString())
+              .replace("{total}", total.toLocaleString())
+          : undefined
+    };
+  };
 
   const shortDate = (date: string) =>
     new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(
@@ -356,33 +401,26 @@ export function Home() {
           aria-labelledby="home-progress-by-portfolio"
           className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
         >
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="home-progress-by-portfolio" className="text-sm font-medium text-fg">
-              {t("home.progressTitle")}
-            </h2>
-            <span className="text-xs text-fg-muted">{periodInline}</span>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="home-progress-by-portfolio" className="text-sm font-medium text-fg">
+                {t("home.progressTitle")}
+              </h2>
+              <span className="text-xs text-fg-muted">{periodInline}</span>
+            </div>
+            <p className="text-xs text-fg-muted">{t("home.progress.caption")}</p>
           </div>
           {carteras.length === 0 ? (
             <p className="py-6 text-sm text-fg-muted">{t("home.noPortfolios")}</p>
           ) : (
             <div className="flex flex-col gap-4">
-              {carteras.map((p, i) => {
-                const recovered = recoveryByPortfolio[i]?.data?.recovered ?? 0;
-                const pct = recoveryPct(recovered, p.totalOutstandingBalance ?? 0);
-                return (
-                  <div key={p.id} className="flex flex-col gap-1.5">
-                    <div className="flex justify-between gap-3 text-[13px]">
-                      <span className="truncate text-fg-muted">{p.name}</span>
-                      <span className="shrink-0 font-mono text-xs text-fg">
-                        {pct}% · {money(recovered)}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-elevated">
-                      <div className="h-1.5 rounded-full bg-primary" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
+              {carteras.map((p, i) => (
+                <PortfolioProgressRow
+                  key={p.id}
+                  name={p.name}
+                  figures={progressFigures(recoveryByPortfolio[i]?.data)}
+                />
+              ))}
             </div>
           )}
         </section>
