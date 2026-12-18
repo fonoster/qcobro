@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.1.0](https://github.com/fonoster/qcobro/compare/v6.0.0...v6.1.0) (2026-12-18)
+
+### Features
+
+- **webapp:** refresh the console text, icons and Panel ([#303](https://github.com/fonoster/qcobro/issues/303)) ([aa99b58](https://github.com/fonoster/qcobro/commit/aa99b58f614a2371dba5446bf9fc135a0161a22f))
+
 # [6.0.0](https://github.com/fonoster/qcobro/compare/v5.0.0...v6.0.0) (2026-12-18)
 
 - feat(portfolios)!: remove syncAccounts and the exits flow; count only real updates; scope gestión creation to the workspace (#302) ([1d448c8](https://github.com/fonoster/qcobro/commit/1d448c837fa57089679ac3501a6c0599182404ab)), closes [#302](https://github.com/fonoster/qcobro/issues/302)
