@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { localDateString, type SyncRejectedEntry } from "@qcobro/common";
 import {
   accountStays,
@@ -12,6 +12,8 @@ import {
 const IN_BATCH = 10_000;
 // A created payment binds about 9 values.
 const CREATE_BATCH = 2_000;
+// A corrected payment binds 3 values.
+const UPDATE_BATCH = 1_000;
 
 const chunks = <T>(items: T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
@@ -94,8 +96,15 @@ export async function applyPayments(
       }))
     });
   }
-  for (const { id, date, amount } of plan.updates) {
-    await tx.payment.update({ where: { id }, data: { date: dateOnly(date), amount } });
+  for (const batch of chunks(plan.updates, UPDATE_BATCH)) {
+    const values = Prisma.join(
+      batch.map(({ id, date, amount }) => Prisma.sql`(${id}, ${date}::date, ${amount}::float8)`)
+    );
+    await tx.$executeRaw`
+      UPDATE "payments" AS p
+      SET "date" = v."date", "amount" = v."amount", "updatedAt" = ${now}
+      FROM (VALUES ${values}) AS v("id", "date", "amount")
+      WHERE p."id" = v."id"`;
   }
   for (const batch of chunks(plan.voids, IN_BATCH)) {
     await tx.payment.updateMany({ where: { id: { in: batch } }, data: { voidedAt: now } });

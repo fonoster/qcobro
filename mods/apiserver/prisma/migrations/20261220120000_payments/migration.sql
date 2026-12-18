@@ -19,6 +19,9 @@ CREATE TABLE "payments" (
 
 CREATE UNIQUE INDEX "payments_portfolioAccountId_paymentId_key" ON "payments"("portfolioAccountId", "paymentId");
 
+-- Each sync looks its payments up by portfolio and paymentId.
+CREATE INDEX "payments_portfolioId_paymentId_idx" ON "payments"("portfolioId", "paymentId");
+
 CREATE INDEX "payments_portfolioId_date_idx" ON "payments"("portfolioId", "date");
 
 ALTER TABLE "payments" ADD CONSTRAINT "payments_portfolioId_fkey" FOREIGN KEY ("portfolioId") REFERENCES "portfolios"("id") ON DELETE CASCADE ON UPDATE CASCADE;
