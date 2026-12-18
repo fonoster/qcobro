@@ -1,6 +1,6 @@
 ---
 title: "Leer la recuperación"
-description: "Lee con client.recovery cuánto se recuperó en un período, su desglose por campaña, canal, resultado o días desde la última gestión, y la lista de recuperaciones detectadas."
+description: "Lee con client.recovery cuánto se recuperó en un período, su desglose por campaña, canal, resultado o días desde la última gestión, y la lista de pagos."
 ---
 
 El recurso `client.recovery` responde a una pregunta: **¿cuánto se recuperó en un período, y
@@ -8,43 +8,26 @@ qué lo explica?** Expone tres métodos de solo lectura: `summary`, `breakdown` 
 
 Todos los métodos están **acotados al workspace activo** y validan su entrada en el cliente
 antes de enviar la petición: una entrada inválida lanza un `ValidationError` y nunca llega a la
-red. Un período son dos fechas `from` y `to` en formato `YYYY-MM-DD`, **ambas incluidas**, en la
-zona horaria del workspace. `from` debe ser igual o anterior a `to`.
+red. Un período son dos fechas `from` y `to` en formato `YYYY-MM-DD`, **ambas incluidas**. `from`
+debe ser igual o anterior a `to`.
 
 ## Qué cuenta como una recuperación
 
-QCobro registra una recuperación cuando una sincronización de cuentas muestra que se pagaron
-cuotas vencidas. Hay tres tipos (`kind`):
-
-| `kind`      | Cuándo se registra                                                                            | Importe                                                 |
-| ----------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `PARTIAL`   | Una cuenta sigue en el lote con menos `missedInstallments` que en la sincronización anterior. | Las cuotas que bajaron × el `termsAmount` de la cuenta. |
-| `CAUGHT_UP` | Envías la cuenta en `exits` con `reason: "CAUGHT_UP"` (se puso al día).                       | `missedInstallments × termsAmount` de la salida.        |
-| `PAID_OFF`  | Envías la cuenta en `exits` con `reason: "PAID_OFF"` (saldó la deuda).                        | `missedInstallments × termsAmount` de la salida.        |
-
-En las salidas, `missedInstallments` son las cuotas que estaban vencidas y ahora están pagadas,
-y `termsAmount` es el importe de cada cuota. Consulta
-[Sincronizar cuentas](/sdk/sync-accounts#informa-las-salidas) para enviarlas.
-
-Al registrar una recuperación, QCobro guarda una **instantánea** de las gestiones que tuvo la
-cuenta entre la sincronización anterior y la que la detectó: canal, resultado, campañas activas
-y días desde la última gestión. Esa instantánea **nunca se recalcula**, aunque después edites o
-elimines las campañas que nombra.
-
-Una recuperación cuenta en el período en que se detectó. Hay una excepción: si das motivo
-`CAUGHT_UP` o `PAID_OFF` a una salida que se registró **sin motivo** (`UNKNOWN`), la recuperación
-cuenta en la fecha en que la cuenta salió. Por eso la cifra de un período ya cerrado puede
-subir al clasificar salidas (ver [Clasifica las salidas sin motivo](/sdk/portfolios#clasifica-las-salidas-sin-motivo)).
+Una recuperación es un **pago** que tu sistema envía en
+[`recentPayments`](/sdk/sync#los-pagos-recientes), y cuenta en el período de su `date`. Un pago
+anulado no cuenta. Las salidas, los saldos y las cuotas vencidas no suman dinero. Las reglas de
+**con gestión** están en [Recuperado](/sdk/sync#recuperado): QCobro las aplica cada vez que lees,
+con las gestiones de ese momento.
 
 <Note>
-  QCobro solo ve lo que le envían tus exportaciones. Si no envías `missedInstallments` en las filas
-  ni motivos en las salidas, no detecta ninguna recuperación.
+  Si tu sistema no envía `recentPayments`, Recuperado está vacío, también en los meses pasados.
 </Note>
 
 ## Obtén el resumen de un período
 
-`summary` devuelve el importe recuperado en el período, separado según la cuenta tuviera o no
-una gestión entre sincronizaciones, y cuántas salidas esperan todavía un motivo. Con `portfolioId`
+`summary` devuelve la suma de los pagos del período, separada según cada pago sea o no con
+gestión, y cuántas salidas esperan todavía un motivo. Sin `portfolioId`, un pago que tienen
+varias carteras del mismo cliente cuenta una sola vez. Con `portfolioId`
 devuelve además el principal asignado promedio de la cartera.
 
 ```ts
@@ -71,17 +54,16 @@ const summary = await client.recovery.summary({
 </ParamField>
 
 <ResponseField name="recovered" type="number">
-  Suma de las recuperaciones detectadas en el período cuya cuenta tuvo al menos una gestión entre
-  sincronizaciones. Es la cifra de **Recuperado**.
+  Suma de los pagos del período con gestión. Es la cifra de **Recuperado**.
 </ResponseField>
 <ResponseField name="count" type="number">
-  Número de esas recuperaciones.
+  Número de esos pagos.
 </ResponseField>
 <ResponseField name="withoutGestion" type="number">
-  Suma de las recuperaciones del período sin ninguna gestión entre sincronizaciones.
+  Suma de los pagos del período sin gestión.
 </ResponseField>
 <ResponseField name="withoutGestionCount" type="number">
-  Número de esas recuperaciones.
+  Número de esos pagos.
 </ResponseField>
 <ResponseField name="pendingExits" type="number">
   Salidas sin motivo (`UNKNOWN`) que siguen abiertas **ahora**, con el mismo filtro de cartera. No
@@ -92,20 +74,23 @@ const summary = await client.recovery.summary({
 </ResponseField>
 <ResponseField name="averageAssignedPrincipal" type="number | null">
   Promedio, en los días del período hasta hoy, del principal pendiente que suman las cuentas activas
-  de la cartera. Se calcula con el [`outstandingPrincipal`](/sdk/sync-accounts#importancia-de-cada-campo)
-  que envías. Un día sin sincronización usa el último total anterior. No cuentan los días anteriores a
-  la primera sincronización con este dato, ni aquellos cuyo último total se desconoce porque a alguna
-  cuenta activa le faltaba. Es `null` si no envías `portfolioId` o si no se conoce ningún día.
+  de la cartera. Se calcula con el
+  [`outstandingPrincipal`](/sdk/sync-accounts#importancia-de-cada-campo) que envías. Un día sin
+  sincronización usa el último total anterior. No cuentan los días anteriores a la primera
+  sincronización con este dato, ni aquellos cuyo último total se desconoce porque a alguna cuenta
+  activa le faltaba. Es `null` si no envías `portfolioId` o si no se conoce ningún día.
 </ResponseField>
 <ResponseField name="accountsWithoutPrincipal" type="number | null">
-  Cuentas activas que **ahora** no tienen `outstandingPrincipal`. No depende del período. Si es mayor
-  que 0, el total del día no se conoce. Es `null` si no envías `portfolioId`.
+  Cuentas activas que **ahora** no tienen `outstandingPrincipal`. No depende del período. Si es
+  mayor que 0, el total del día no se conoce. Es `null` si no envías `portfolioId`.
 </ResponseField>
 
 ## Desglosa lo recuperado
 
-`breakdown` reparte la cifra de **Recuperado** (solo las recuperaciones con gestión) según una
-dimensión `by`. Las filas vienen ordenadas de mayor a menor importe.
+`breakdown` reparte la cifra de **Recuperado** (solo los pagos con gestión) según una dimensión
+`by` de la gestión que lo explica: la última gestión que cuenta o, si el pago es con gestión solo por
+una promesa, la gestión que registró la promesa. Una gestión de otra cartera del cliente muestra su
+propia campaña. Las filas vienen ordenadas de mayor a menor importe.
 
 ```ts
 const breakdown = await client.recovery.breakdown({
@@ -129,31 +114,26 @@ const breakdown = await client.recovery.breakdown({
   Limita el resultado a una cartera.
 </ParamField>
 
-| `by`               | `key` de cada fila                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `CAMPAIGN`         | El id de cada campaña activa en la cuenta; `name` trae su nombre en ese momento.                              |
-| `CHANNEL`          | El canal de la última gestión (por ejemplo `VOICE_AI` o `WHATSAPP`).                                          |
-| `OUTCOME`          | El resultado de la última gestión o, si no tuvo resultado, su camino.                                         |
-| `DAYS_SINCE_TOUCH` | Días desde la última gestión hasta la sincronización que detectó la recuperación: `0-1`, `2-3`, `4-7` u `8+`. |
+| `by`               | `key` de cada fila                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `CAMPAIGN`         | El id de la campaña de la gestión, o `NONE` si no tiene; `name` trae su nombre actual. |
+| `CHANNEL`          | El canal de la gestión (por ejemplo `VOICE_AI` o `WHATSAPP`).                          |
+| `OUTCOME`          | El resultado de la gestión o, si no tuvo resultado, su camino.                         |
+| `DAYS_SINCE_TOUCH` | Días desde el día de la gestión hasta la fecha del pago: `0-1`, `2-3`, `4-7` u `8+`.   |
 
 <ResponseField name="additive" type="boolean">
-  `true` cuando la suma de las filas es el total recuperado. Es `false` solo con `CAMPAIGN`.
+  Siempre `true`: cada pago cuenta en una sola fila, así que las filas suman `recovered`.
 </ResponseField>
 <ResponseField name="rows" type="array">
   Una fila por valor de la dimensión, con `key`, `name` (el nombre de la campaña con `CAMPAIGN`,
-  `null` en las demás), `amount` (suma de importes) y `count` (número de recuperaciones).
+  `null` en las demás), `amount` (suma de importes) y `count` (número de pagos).
 </ResponseField>
 
-<Warning>
-  Con `CAMPAIGN`, cada campaña activa en una cuenta recibe el importe **completo** de su
-  recuperación. Una recuperación con dos campañas cuenta en las dos filas, así que no sumes las
-  filas para obtener el total: usa `summary`.
-</Warning>
+## Lista los pagos
 
-## Lista las recuperaciones
-
-`list` devuelve una página de las recuperaciones detectadas en el período, de la más reciente a
-la más antigua, junto con el total.
+`list` devuelve una página de los pagos con fecha en el período, del más reciente al más antiguo,
+junto con el total. Un pago que tienen varias carteras del mismo cliente aparece una vez en cada
+una.
 
 ```ts
 const { items, total } = await client.recovery.list({
@@ -173,24 +153,29 @@ const { items, total } = await client.recovery.list({
 <ParamField body="portfolioId" type="string">
   Limita el resultado a una cartera.
 </ParamField>
-<ParamField body="kind" type="string">
-  Solo las recuperaciones de este tipo: `PARTIAL`, `CAUGHT_UP` o `PAID_OFF`.
-</ParamField>
 <ParamField body="hasGestion" type="boolean">
-  `true` para solo las que tuvieron una gestión entre sincronizaciones; `false` para solo las que
-  no. Omítelo para todas.
+  `true` para solo los pagos con gestión; `false` para solo los que no. Omítelo para todos.
 </ParamField>
 <ParamField body="limit" type="number" default="50">
-  Número máximo de recuperaciones a devolver (1–200).
+  Número máximo de pagos a devolver (1–200).
 </ParamField>
 <ParamField body="offset" type="number" default="0">
-  Número de recuperaciones a omitir desde el inicio (para paginar).
+  Número de pagos a omitir desde el inicio (para paginar).
 </ParamField>
 
-Cada elemento de `items` describe una recuperación:
+Cada elemento de `items` describe un pago:
+
+```ts
+{
+  id: "…", portfolioId: "f47ac10b-...", portfolioAccountId: "…",
+  externalId: "LN001023", fullName: "Ana Pérez",
+  paymentId: "RC-88121", date: "2026-10-14", amount: 1500,
+  source: "CLIENT", counted: true, context: { … }
+}
+```
 
 <ResponseField name="id" type="string">
-  Id de la recuperación.
+  Id del pago en QCobro.
 </ResponseField>
 <ResponseField name="portfolioId" type="string">
   Id de la cartera.
@@ -204,43 +189,47 @@ Cada elemento de `items` describe una recuperación:
 <ResponseField name="fullName" type="string">
   Nombre completo del titular.
 </ResponseField>
-<ResponseField name="kind" type="string">
-  `PARTIAL`, `CAUGHT_UP` o `PAID_OFF`.
+<ResponseField name="paymentId" type="string">
+  Tu identificador del pago.
 </ResponseField>
-<ResponseField name="installments" type="number">
-  Cuotas recuperadas.
+<ResponseField name="date" type="string">
+  El día en que el cliente pagó (`YYYY-MM-DD`).
 </ResponseField>
 <ResponseField name="amount" type="number">
-  Importe recuperado: `installments × termsAmount`.
+  El monto pagado.
 </ResponseField>
-<ResponseField name="detectedAt" type="string">
-  Cuándo se detectó (ISO 8601). En una salida clasificada más tarde, la fecha en que la cuenta
-  salió.
+<ResponseField name="source" type="string">
+  `CLIENT` si lo envió tu sistema; `CONSOLE` si se registró al quitar la cuenta en la consola.
 </ResponseField>
-<ResponseField name="previousSyncAt" type="string">
-  La sincronización anterior (ISO 8601): el inicio del intervalo de la instantánea.
+<ResponseField name="counted" type="boolean">
+  `false` en un pago de la consola que un pago de tu sistema de la misma estancia reemplazó; no
+  suma en Recuperado.
 </ResponseField>
 <ResponseField name="context" type="object">
-  La instantánea de las gestiones entre `previousSyncAt` y `detectedAt`:
+  Las gestiones que hacen el pago con gestión, calculadas al leer:
 
-- `hasGestion`: si hubo al menos una gestión.
-- `touches`: número de gestiones.
+- `hasGestion`: si el pago es con gestión.
+- `touches`: número de gestiones que cuentan.
 - `activeCampaigns`: las campañas de esas gestiones, cada una con `id` y `name`.
-- `lastTouch`: la última gestión (`contactLogId`, `agentType`, `delivery`, `path`,
-  `outcome`, `contactedAt`), o `null` si no hubo ninguna.
-- `daysSinceLastTouch`: días enteros desde la última gestión hasta la sincronización, o
-  `null`.
+- `lastTouch`: la gestión que lo explica (`contactLogId`, `agentType`, `delivery`, `path`,
+  `outcome`, `contactedAt`), o `null` sin gestión.
+- `daysSinceLastTouch`: días desde el día de esa gestión hasta la fecha del pago, o `null`.
 
 </ResponseField>
+
+<Warning>
+  Cambia desde la versión anterior: `list` ya no acepta `kind`, y sus elementos ya no traen `kind`,
+  `installments`, `detectedAt` ni `previousSyncAt`. Un SDK anterior que envía `kind` recibe todos
+  los pagos.
+</Warning>
 
 ## Siguientes pasos
 
 <CardGroup cols={2}>
   <Card title="Sincronizar cuentas" icon="arrows-rotate" href="/sdk/sync-accounts">
-    Envía las filas y las salidas de las que salen las recuperaciones.
+    Envía las filas y las salidas de tus carteras.
   </Card>
   <Card title="Gestionar carteras" icon="folder-open" href="/sdk/portfolios">
     Lista las salidas de una cartera y clasifica las que salieron sin motivo.
   </Card>
 </CardGroup>
-

@@ -85,8 +85,8 @@ qcobro portfolios:get <id>
 ```
 
 `portfolios:get` muestra el id, el nombre, el cliente, las cuentas, el saldo pendiente, la
-última sincronización y si la cartera está archivada. El importe recuperado no aparece ahí:
-consúltalo por período con `recovery:summary --portfolio-id <id>`.
+última sincronización y si la cartera está archivada. Recuperado no aparece ahí: consúltalo por
+período con `recovery:summary --portfolio-id <id>`.
 
 ### Sincroniza con `--missing-accounts`
 
@@ -141,20 +141,18 @@ Sin `--missing-accounts`, `portfolios:sync` lee un archivo JSON con un arreglo d
 de los modos de fusión de `--mode`: `APPEND_ONLY` (por defecto), `UPDATE_EXISTING` o `REPLACE`.
 
 Con `--exits`, `portfolios:sync` informa además las cuentas que salieron de la cartera. El
-archivo es un arreglo JSON de `{ externalId, reason, missedInstallments, termsAmount }`; los dos
-últimos campos solo van en `CAUGHT_UP` y `PAID_OFF`.
+archivo es un arreglo JSON de `{ externalId, reason }`.
 
 ```bash
 # Sincroniza las filas e informa las salidas en el mismo lote.
 qcobro portfolios:sync --portfolio-id <id> --file cuentas.json --exits salidas.json --mode REPLACE
 ```
 
-La salida resume lo que cambió. Las líneas `Recovered` y `Exits` solo aparecen cuando alguna de
-sus cifras no es cero:
+La salida resume lo que cambió. La línea `Exits` solo aparece cuando alguna de sus cifras no es
+cero:
 
 ```
 Synced: 3 created, 412 updated, 21 archived (total 415).
-Recovered: 4 partial, 12 caught up, 1 paid off (amount 61500).
 Exits: 12 caught up, 1 paid off, 1 written off, 0 other, 7 unknown.
 ```
 
@@ -168,25 +166,31 @@ código de país) o el correo (`--email`) de una cuenta en la cartera. Lo que no
 
 ## Recuperación
 
-Lee cuánto se recuperó en un período, su desglose y las recuperaciones detectadas. Las fechas
-van en formato `YYYY-MM-DD`, ambas incluidas, en la zona horaria del workspace. Todos los
-comandos aceptan `--portfolio-id` para limitarse a una cartera.
+Lee los pagos de un período que envías con `--payments`, con y sin gestión, su desglose y la lista
+de pagos. Las fechas van en formato `YYYY-MM-DD`, ambas incluidas. Todos los comandos aceptan
+`--portfolio-id` para limitarse a una cartera.
 
 ```bash
-# Importe recuperado, con y sin gestión, y las salidas por clasificar.
+# Los pagos con y sin gestión, y las salidas por clasificar.
 qcobro recovery:summary --from 2026-10-01 --to 2026-10-31
 
 # Desglose por CAMPAIGN, CHANNEL, OUTCOME o DAYS_SINCE_TOUCH.
 qcobro recovery:breakdown --by CHANNEL --from 2026-10-01 --to 2026-10-31
 
-# Recuperaciones detectadas, filtradas por tipo y sin gestión.
-qcobro recovery:list --from 2026-10-01 --to 2026-10-31 --kind CAUGHT_UP --no-has-gestion
+# Los pagos sin gestión.
+qcobro recovery:list --from 2026-10-01 --to 2026-10-31 --no-has-gestion
 ```
 
-`recovery:breakdown` termina con una fila `TOTAL`, salvo con `--by CAMPAIGN`: cada campaña
-activa en una cuenta recibe el importe completo de su recuperación, así que las filas no se
-suman y la CLI lo indica en lugar del total. `recovery:list` pagina con `--limit` (por defecto
-50, máximo 200) y `--offset`.
+`recovery:breakdown` termina con una fila `TOTAL`, con cualquier `--by`. `recovery:list` muestra
+las columnas `DATE`, `PAYMENT ID`, `EXTERNAL ID`, `AMOUNT` y `GESTION`; un pago de la consola que
+ya no cuenta aparece con el importe entre paréntesis. Pagina con `--limit` (por defecto 50, máximo 200) y `--offset`.
+
+<Warning>
+  Cambia desde la versión anterior: `recovery:list` ya no acepta `--kind`, `portfolios:sync` ya no
+  imprime la línea `Recovered`, `portfolios:list-exits` ya no muestra `AMOUNT IF RECOVERED` y
+  `portfolios:classify-exits` imprime `Classified N; M promises met.`. Los archivos de salidas ya no
+  necesitan `missedInstallments` ni `termsAmount`.
+</Warning>
 
 Para las cuentas que salieron de una cartera, lista las salidas y da motivo a las que salieron
 sin él:
@@ -199,8 +203,8 @@ qcobro portfolios:list-exits --portfolio-id <id> --reason UNKNOWN
 qcobro portfolios:classify-exits --portfolio-id <id> --file clasificar.json
 ```
 
-El archivo de `portfolios:classify-exits` tiene el mismo formato que el de `--exits`. Consulta
-[Leer la recuperación](/sdk/recovery) para saber qué cuenta como una recuperación.
+El archivo de `portfolios:classify-exits` tiene el mismo formato que el de `--exits`. Un motivo no
+suma dinero: consulta [Leer la recuperación](/sdk/recovery) para saber qué cuenta.
 
 ## Agentes
 

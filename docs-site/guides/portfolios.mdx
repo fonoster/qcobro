@@ -17,9 +17,8 @@ campañas o contacto manual.
   <Step title="Abre Carteras">
     En el menú lateral, entra en **Carteras**. Verás la lista de carteras del espacio de
     trabajo con sus columnas: **Nombre**, **Cliente**, **Cuentas**, **Saldo pendiente** y
-    **Recuperado · este mes**. Esta última suma los pagos detectados desde el día 1 del mes en
-    curso en cuentas que recibieron alguna gestión desde la sincronización anterior. Más
-    detalles en [Recuperado](/guides/recovery).
+    **Recuperado · este mes**. Esta última suma los pagos con gestión que tu sistema envió con
+    fecha desde el día 1 del mes en curso. Más detalles en [Recuperado](/guides/recovery).
   </Step>
   <Step title="Crea una nueva">
     Pulsa **Nueva cartera** y completa el **Nombre de la cartera** y el **ID del cliente** al
@@ -66,15 +65,15 @@ contactarla y su historial se conserva.
 
 | Motivo | Cuándo usarlo | Recuperado | Promesas pendientes |
 | --- | --- | --- | --- |
-| **Al día** | Pagó sus cuotas vencidas. | Suma las cuotas pagadas por el monto por cuota. | Pasan a **Cumplida**. |
-| **Saldada** | Pagó toda la deuda. | Suma las cuotas pagadas por el monto por cuota. | Pasan a **Cumplida**. |
+| **Al día** | Pagó sus cuotas vencidas. | Suma el pago que registras. | Pasan a **Cumplida**. |
+| **Saldada** | Pagó toda la deuda. | Suma el pago que registras. | Pasan a **Cumplida**. |
 | **Castigada** | El cliente la dio por incobrable. | No cambia. | Pasan a **Expirada**. |
 | **Otro motivo** | Está duplicada, se cargó por error u otra causa. | No cambia. | Pasan a **Expirada**. |
 
 En **Al día** y **Saldada**, revisa las **Cuotas pagadas** y el **Monto por cuota** antes de
 confirmar: **Pago que se registrará** muestra el monto exacto del pago que QCobro registra con fecha
 de hoy. Ese pago cuenta en [Recuperado](/guides/recovery) hasta que tu sistema envíe un pago de esa
-cuenta; desde entonces cuentan los pagos de tu sistema. Si la confirmación falla y la repites, el
+cuenta con fecha de su misma estancia en la cartera; desde entonces cuenta solo el de tu sistema. Si la confirmación falla y la repites, el
 pago se registra una sola vez.
 
 <Warning>
@@ -86,7 +85,7 @@ pago se registra una sola vez.
 ## Recuperación por cartera
 
 La consola muestra lo recuperado por cartera en **Progreso por cartera**, en el Panel. Para
-el resumen, el desglose y la lista de pagos detectados de una sola cartera, usa
+el resumen, el desglose y la lista de pagos de una sola cartera, usa
 [Recuperado con el SDK](/sdk/recovery), la CLI o el servidor MCP.
 
 ## Edita, archiva o elimina

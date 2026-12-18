@@ -1,26 +1,24 @@
 ---
 title: "Recuperado"
-description: "Lee en el Panel de control cuánto se recuperó en un período, con y sin gestión reciente, a partir de las sincronizaciones de tus carteras."
+description: "Lee en el Panel de control cuánto se recuperó en un período, con y sin gestión reciente, a partir de los pagos que envía tu sistema."
 ---
 
-**Recuperado** es lo que tus cuentas pagaron en un período. QCobro lo calcula a partir de las
-sincronizaciones de tus carteras: cada vez que importas o sincronizas cuentas, compara lo que
-envías con lo que tenía y registra los pagos que detecta.
+**Recuperado** es lo que tus cuentas pagaron en un período. QCobro lo calcula solo con los pagos
+que tu sistema envía al sincronizar cada cartera, en la fecha en que el cliente pagó.
 
 ## Lee la tarjeta Recuperado
 
 En el menú lateral, entra en **Panel**. La tarjeta **Recuperado** muestra:
 
-- **El monto recuperado con gestión**: la suma de los pagos detectados en el período en
-  cuentas que recibieron al menos una gestión desde la sincronización anterior.
-- **Cuántas cuentas con gestión**: por ejemplo, `13 cuentas con gestión`.
-- **Pagos sin gestión reciente**: la suma y el número de cuentas que pagaron sin haber
-  recibido ninguna gestión desde la sincronización anterior. Esta línea solo aparece cuando hay
-  al menos uno.
+- **El monto recuperado con gestión**: la suma de los pagos del período que son
+  [con gestión](#cuándo-un-pago-es-con-gestión).
+- **Cuántos pagos con gestión**: por ejemplo, `38 pagos con gestión`.
+- **Sin gestión reciente**: la suma y el número de los demás pagos del período, por ejemplo
+  `Sin gestión reciente: RD$ 32,400 · 5 pagos`. Esta línea solo aparece cuando hay al menos uno.
 
 Si en el período solo hubo pagos sin gestión, el monto principal es `RD$ 0` con
-`0 cuentas con gestión`, y la línea **Pagos sin gestión reciente** muestra esos pagos. Si no
-se detectó ningún pago, la tarjeta muestra `—` y **Sin pagos detectados en el período**.
+`0 pagos con gestión`, y la línea **Sin gestión reciente** muestra esos pagos. Si no hay ningún
+pago, la tarjeta muestra `—` y **Sin pagos en el período**.
 
 <Note>
   Los montos usan la moneda del espacio de trabajo. Puedes cambiarla en la configuración del
@@ -39,40 +37,52 @@ se calculan en la zona horaria del espacio de trabajo, no en la de tu equipo.
 | **Este año** | Del 1 de enero hasta hoy. |
 
 El mismo período se aplica a **Progreso por cartera**, junto a la tarjeta. Cada cartera muestra
-su monto recuperado con gestión y el porcentaje que representa sobre lo recuperado más su saldo
+la suma de sus pagos con gestión y el porcentaje que representa sobre lo recuperado más su saldo
 pendiente.
 
-En **Carteras**, la columna **Recuperado · este mes** muestra el monto recuperado con gestión de
-cada cartera en el mes en curso.
+En **Carteras**, la columna **Recuperado · este mes** muestra la suma de los pagos con gestión de
+cada cartera en el mes en curso. Si un mismo pago está en dos carteras del mismo cliente, cada
+cartera lo muestra, y el total de la tarjeta lo cuenta una sola vez.
 
 Para ver la recuperación de una sola cartera, con su desglose por campaña, canal, resultado o
-días desde la última gestión y la lista de pagos detectados, consulta
+días desde la última gestión y la lista de sus pagos, consulta
 [Recuperado con el SDK](/sdk/recovery).
 
-## Por qué la cifra viene de la sincronización
+## De dónde salen los pagos
 
-QCobro no recibe los pagos de tus clientes: los deduce de los datos que le envías al
-sincronizar. Detecta un pago cuando:
+QCobro no recibe los pagos de tus clientes: tu sistema se los envía al
+[sincronizar la cartera](/sdk/sync#los-pagos-recientes), cada uno con su fecha y su monto. Cada pago
+cuenta en el período de la fecha en que el cliente pagó, no en el día en que sincronizas.
 
-- Una cuenta sigue en el archivo con **menos cuotas vencidas** que en la sincronización
-  anterior (pago parcial). Esto requiere el modo **Agregar y actualizar** o **Reemplazar todo**.
-- Una cuenta sale de la cartera y se informa que salió **al día** o **saldada**. Lo informas al
-  [quitar la cuenta](/guides/portfolios#quita-una-cuenta) desde la consola, o desde el
-  [SDK](/sdk/sync-accounts#informa-las-salidas).
-
-El pago cuenta en el período en que se detectó o en que quitaste la cuenta, no en la fecha en que tu
-cliente pagó. Sincroniza con frecuencia para que Recuperado refleje lo más reciente.
+Nada más suma dinero. Un saldo más bajo, menos cuotas vencidas o una cuenta que sale **al día** o
+**saldada** no cambian Recuperado. La excepción es el pago que registras al
+[quitar una cuenta](/guides/portfolios#quita-una-cuenta) desde la consola: cuenta hasta que tu
+sistema envía un pago de esa cuenta con fecha de su misma estancia en la cartera, y desde entonces
+cuenta solo el de tu sistema.
 
 <Warning>
-  Si tus archivos no incluyen la columna `missed_installments`, o si las cuentas que salen no
-  llevan su motivo, QCobro no puede detectar los pagos y Recuperado queda vacío.
+  Si tu sistema no envía los pagos, Recuperado queda vacío, también en los meses pasados. Un archivo
+  CSV de cuentas no trae pagos.
 </Warning>
+
+## Cuándo un pago es con gestión
+
+Un pago es **con gestión** cuando se cumple una de estas condiciones:
+
+- El préstamo recibió una gestión **entregada** el día del pago o en los 7 días anteriores. Cuenta
+  una gestión del mismo préstamo en cualquier cartera del mismo cliente.
+- Antes del pago, una gestión registró una **promesa de pago** de ese préstamo con fecha de no más
+  de 3 días antes del pago. Pagar antes de la fecha prometida también cuenta, sea cual sea el estado
+  de la promesa.
+
+Una llamada fallida, un mensaje que no llegó o una gestión marcada solo para **Dar seguimiento**
+no cuentan. Los días se cuentan en la zona horaria del espacio de trabajo.
 
 ## Siguientes pasos
 
 <CardGroup cols={2}>
   <Card title="Importar cuentas" icon="file-csv" href="/guides/import-accounts">
-    Mantén tus carteras al día para que se detecten los pagos.
+    Mantén tus carteras al día.
   </Card>
   <Card title="Carteras" icon="folder-open" href="/guides/portfolios">
     Crea y organiza las carteras que trabajas.

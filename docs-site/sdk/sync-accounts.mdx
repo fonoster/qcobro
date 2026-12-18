@@ -56,14 +56,13 @@ elegiste.
   </Step>
   <Step title="Lee los conteos">
     La llamada devuelve cuántas cuentas se crearon, actualizaron y archivaron, el nuevo total
-    activo de la cartera, las salidas por motivo y las recuperaciones detectadas.
+    activo de la cartera y las salidas por motivo.
 
     ```ts
     console.log(result);
     // {
     //   created: 2, updated: 0, archived: 0, total: 2,
-    //   exitsByReason: { CAUGHT_UP: 0, PAID_OFF: 0, WRITTEN_OFF: 0, OTHER: 0, UNKNOWN: 0, classified: 0, skipped: 0 },
-    //   recoveries: { partial: 0, caughtUp: 0, paidOff: 0, amount: 0 }
+    //   exitsByReason: { CAUGHT_UP: 0, PAID_OFF: 0, WRITTEN_OFF: 0, OTHER: 0, UNKNOWN: 0, classified: 0, skipped: 0 }
     // }
     ```
 
@@ -143,9 +142,9 @@ lanzas al mismo tiempo pueden viajar juntas en una sola.
 
 ## Informa las salidas
 
-Una cuenta que se pone al día suele desaparecer de tu exportación de cuentas en mora. Eso es lo
-esperado, pero QCobro solo la cuenta como recuperada si le dices por qué salió. Envía esas
-cuentas en `exits`, en cualquier modo, junto a `rows` o solas.
+Una cuenta que se pone al día suele desaparecer de tu exportación de cuentas en mora. Dile a QCobro
+por qué salió: envía esas cuentas en `exits`, en cualquier modo, junto a `rows` o solas. Una salida
+no suma dinero: [Recuperado](/sdk/sync#recuperado) sale solo de los pagos que envías.
 
 ```ts
 await client.portfolios.syncAccounts({
@@ -153,7 +152,7 @@ await client.portfolios.syncAccounts({
   mode: "UPDATE_EXISTING",
   rows: [],
   exits: [
-    { externalId: "A-1", reason: "CAUGHT_UP", missedInstallments: 3, termsAmount: 1500 },
+    { externalId: "A-1", reason: "CAUGHT_UP" },
     { externalId: "A-2", reason: "WRITTEN_OFF" }
   ]
 });
@@ -165,64 +164,50 @@ await client.portfolios.syncAccounts({
   existir en la cartera.
 </ParamField>
 
-| `reason`      | Significado    | Campos adicionales                                        | Registra una recuperación                 |
-| ------------- | -------------- | --------------------------------------------------------- | ----------------------------------------- |
-| `CAUGHT_UP`   | Se puso al día | `missedInstallments` y `termsAmount`, ambos mayores que 0 | Sí, de `missedInstallments × termsAmount` |
-| `PAID_OFF`    | Saldó la deuda | `missedInstallments` y `termsAmount`, ambos mayores que 0 | Sí, de `missedInstallments × termsAmount` |
-| `WRITTEN_OFF` | Castigada      | Ninguno                                                   | No                                        |
-| `OTHER`       | Otro motivo    | Ninguno                                                   | No                                        |
+| `reason`      | Significado    | Promesas pendientes  |
+| ------------- | -------------- | -------------------- |
+| `CAUGHT_UP`   | Se puso al día | Pasan a **Cumplida** |
+| `PAID_OFF`    | Saldó la deuda | Pasan a **Cumplida** |
+| `WRITTEN_OFF` | Castigada      | Pasan a **Expirada** |
+| `OTHER`       | Otro motivo    | Pasan a **Expirada** |
 
-En `CAUGHT_UP` y `PAID_OFF`, `missedInstallments` son las cuotas que estaban vencidas y ahora están
-pagadas, y `termsAmount` es el importe de cada cuota. Las promesas de pago pendientes de la
-cuenta pasan a **Cumplida**.
+Una salida solo lleva `externalId` y `reason`. Si envías también `missedInstallments` o
+`termsAmount`, se ignoran.
 
-Si la cuenta ya había salido sin motivo, la salida recibe el motivo que envías y la recuperación
-cuenta en la fecha en que salió, así que la cifra de un período ya cerrado puede subir. Las
-promesas que esa salida había expirado pasan a **Cumplida**. Enviar de nuevo una salida que ya
+Si la cuenta ya había salido sin motivo, la salida recibe el motivo que envías. Con `CAUGHT_UP` o
+`PAID_OFF`, las promesas que esa salida había expirado pasan a **Cumplida**. Enviar de nuevo una salida que ya
 tiene motivo no cambia nada (`exitsByReason.skipped`), así que puedes reintentar una
 sincronización sin duplicar nada.
-
-## Cómo se detectan los pagos parciales
-
-En `UPDATE_EXISTING` y `REPLACE`, si una cuenta sigue en el lote con menos `missedInstallments`
-que en la sincronización anterior, QCobro registra un pago parcial: las cuotas que bajaron por el
-`termsAmount` que tenía guardado la cuenta. Un aumento no registra nada. `APPEND_ONLY` no compara,
-porque no actualiza las cuentas existentes.
-
-Con cada recuperación y cada salida, QCobro guarda qué gestiones tuvo la cuenta entre la
-sincronización anterior y esta: canal, resultado, campañas y días desde la última gestión. Ese
-registro no se recalcula después.
 
 ## Da forma a las filas de cuenta
 
 Cada entrada de `rows` se valida contra el esquema de cuenta compartido. Solo tres campos son
 obligatorios; el resto es opcional. Al actualizar una cuenta, un campo opcional que omites pierde
 el valor guardado: los que muestran un valor por defecto vuelven a `0` y los demás quedan vacíos. La
-excepción son `termsAmount` y `missedInstallments`: si los omites, se conserva el valor guardado (y no
-se detecta ningún pago parcial).
+excepción son `termsAmount` y `missedInstallments`: si los omites, se conserva el valor guardado.
 
 ### Importancia de cada campo
 
 Solo `externalId`, `fullName` y `outstandingBalance` son obligatorios: sin ellos, QCobro rechaza el
 lote. Los demás son opcionales, pero cada uno alimenta algo. Usa esta tabla para decidir qué enviar.
 
-| Campo                                                     | Importancia                                          | Qué pasa si no lo envías                                                                                                                                                      |
-| --------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `externalId`                                              | Obligatorio                                          | Se rechaza el lote. Identifica la cuenta entre sincronizaciones.                                                                                                              |
-| `fullName`                                                | Obligatorio                                          | Se rechaza el lote. Es el nombre que ven tus operadores y que usan los mensajes y los agentes.                                                                                |
-| `outstandingBalance`                                      | Obligatorio                                          | Se rechaza el lote. Es el saldo que se comunica al cliente y el que suma el saldo pendiente de la cartera.                                                                    |
-| `phone`                                                   | Muy importante                                       | Las campañas de voz, SMS y WhatsApp omiten la cuenta.                                                                                                                         |
-| `email`                                                   | Muy importante si usas correo                        | Las campañas de correo omiten la cuenta.                                                                                                                                      |
-| `exits`                                                   | Muy importante                                       | Las cuentas que se ponen al día o saldan su deuda no cuentan como recuperadas. No es un campo de la fila: va junto a `rows`. Ver [Informa las salidas](#informa-las-salidas). |
-| `missedInstallments`                                      | Muy importante                                       | No se detectan pagos parciales. Los agentes no saben cuántas cuotas debe.                                                                                                     |
-| `termsAmount`                                             | Muy importante                                       | Los pagos parciales se registran con importe `0` si la cuenta nunca lo tuvo. Los agentes no saben de cuánto es la cuota.                                                      |
-| `outstandingPrincipal`                                    | Muy importante                                       | QCobro no puede calcular el principal asignado de la cartera. Basta con que falte en una cuenta activa.                                                                       |
-| `daysPastDue`                                             | Muy importante                                       | La cuenta figura con 0 días de atraso.                                                                                                                                        |
-| `principalAmount`                                         | Recomendado                                          | Los agentes no pueden decir el monto original del préstamo.                                                                                                                   |
-| `termsFrequency`, `termsLength`                           | Recomendado                                          | Los agentes no saben cada cuánto vence la cuota ni cuántas son.                                                                                                               |
-| `lastPaymentDate`, `lastPaymentAmount`                    | Recomendado                                          | Los agentes no pueden decir cuándo ni de cuánto fue el último pago. No se usan para detectar pagos.                                                                           |
-| `preferredLanguage`                                       | Recomendado si tus clientes hablan distintos idiomas | Las respuestas automáticas por correo y WhatsApp pueden salir en otro idioma.                                                                                                 |
-| `negotiationOptions`, `customerSegment`, `bestTimeToCall` | Opcional                                             | Solo quedan vacías sus variables en tus mensajes.                                                                                                                             |
+| Campo                                                     | Importancia                                          | Qué pasa si no lo envías                                                                                                                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `externalId`                                              | Obligatorio                                          | Se rechaza el lote. Identifica la cuenta entre sincronizaciones.                                                                                                                  |
+| `fullName`                                                | Obligatorio                                          | Se rechaza el lote. Es el nombre que ven tus operadores y que usan los mensajes y los agentes.                                                                                    |
+| `outstandingBalance`                                      | Obligatorio                                          | Se rechaza el lote. Es el saldo que se comunica al cliente y el que suma el saldo pendiente de la cartera.                                                                        |
+| `phone`                                                   | Muy importante                                       | Las campañas de voz, SMS y WhatsApp omiten la cuenta.                                                                                                                             |
+| `email`                                                   | Muy importante si usas correo                        | Las campañas de correo omiten la cuenta.                                                                                                                                          |
+| `exits`                                                   | Muy importante                                       | Las cuentas que salieron quedan sin motivo y sus promesas no pasan a **Cumplida**. No es un campo de la fila: va junto a `rows`. Ver [Informa las salidas](#informa-las-salidas). |
+| `missedInstallments`                                      | Muy importante                                       | Los agentes no saben cuántas cuotas debe.                                                                                                                                         |
+| `termsAmount`                                             | Muy importante                                       | Los agentes no saben de cuánto es la cuota.                                                                                                                                       |
+| `outstandingPrincipal`                                    | Muy importante                                       | QCobro no puede calcular el principal asignado de la cartera. Basta con que falte en una cuenta activa.                                                                           |
+| `daysPastDue`                                             | Muy importante                                       | La cuenta figura con 0 días de atraso.                                                                                                                                            |
+| `principalAmount`                                         | Recomendado                                          | Los agentes no pueden decir el monto original del préstamo.                                                                                                                       |
+| `termsFrequency`, `termsLength`                           | Recomendado                                          | Los agentes no saben cada cuánto vence la cuota ni cuántas son.                                                                                                                   |
+| `lastPaymentDate`, `lastPaymentAmount`                    | Recomendado                                          | Los agentes no pueden decir cuándo ni de cuánto fue el último pago. No se usan para detectar pagos.                                                                               |
+| `preferredLanguage`                                       | Recomendado si tus clientes hablan distintos idiomas | Las respuestas automáticas por correo y WhatsApp pueden salir en otro idioma.                                                                                                     |
+| `negotiationOptions`, `customerSegment`, `bestTimeToCall` | Opcional                                             | Solo quedan vacías sus variables en tus mensajes.                                                                                                                                 |
 
 <ParamField body="externalId" type="string" required>
   Tu identificador estable de la cuenta. Las cuentas se emparejan entre sincronizaciones por este
@@ -275,7 +260,7 @@ lote. Los demás son opcionales, pero cada uno alimenta algo. Usa esta tabla par
 </ParamField>
 <ParamField body="missedInstallments" type="number">
   Número de cuotas impagadas. `0` en una cuenta nueva si se omite; en una existente, se conserva el
-  valor guardado. Una bajada entre sincronizaciones registra un pago parcial.
+  valor guardado.
 </ParamField>
 <ParamField body="lastPaymentDate" type="string">
   Fecha del último pago, como cadena de fecha ISO.
@@ -309,10 +294,6 @@ lote. Los demás son opcionales, pero cada uno alimenta algo. Usa esta tabla par
   `UNKNOWN` (sin motivo). `classified` cuenta las salidas sin motivo que esta llamada clasificó (no
   se suman a los motivos) y `skipped` las entradas de `exits` que no cambiaron nada.
 </ResponseField>
-<ResponseField name="recoveries" type="object">
-  Recuperaciones registradas por esta llamada: `partial`, `caughtUp`, `paidOff`, y `amount`, la suma
-  de sus importes.
-</ResponseField>
 
 ## Maneja los errores de validación
 
@@ -324,8 +305,7 @@ ninguna llamada de red:
 - un `mode` desconocido o un `email` malformado;
 - un `externalId` en `rows` y en `exits`: `externalId "A-1" appears in both rows and exits`;
 - un `externalId` repetido en `exits`: `externalId "A-1" appears twice in exits`;
-- un `reason` desconocido: `reason must be one of CAUGHT_UP, PAID_OFF, WRITTEN_OFF, OTHER`;
-- una salida `CAUGHT_UP` o `PAID_OFF` sin `missedInstallments` o `termsAmount` (`required when reason is CAUGHT_UP or PAID_OFF`), o con valores de 0 o menos (`must be greater than 0`).
+- un `reason` desconocido: `reason must be one of CAUGHT_UP, PAID_OFF, WRITTEN_OFF, OTHER`.
 
 El servidor rechaza además, sin escribir nada, una salida cuyo `externalId` no existe en la
 cartera (`externalId(s) not in this portfolio: A-9`).

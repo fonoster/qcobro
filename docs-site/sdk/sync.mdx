@@ -151,6 +151,29 @@ Si guardas la hora del pago, conviértela a tu zona horaria antes de cortar la f
 const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(paidAt);
 ```
 
+### Recuperado
+
+**Recuperado** se calcula solo con los pagos que envías en `recentPayments`. Si no los envías,
+QCobro no muestra dinero cobrado. Un saldo más bajo, menos cuotas vencidas, el último pago de la
+cuenta o una salida como `CAUGHT_UP` o `PAID_OFF` no suman dinero. Cada pago cuenta en el período
+de su `date`.
+
+Un pago es **con gestión** cuando se cumple una de estas condiciones:
+
+- El préstamo (el mismo `externalId`, en cualquier cartera con el mismo `clientId`) recibió una
+  gestión entregada el día del pago o en los 7 días anteriores, en la zona horaria de tu workspace.
+  Una llamada fallida o un mensaje que no llegó no cuentan.
+- Una gestión de esas carteras registró, antes del pago, una promesa de pago con fecha de no más de
+  3 días antes del pago. Pagar antes de la fecha prometida también cuenta, sea cual sea el estado
+  de la promesa.
+
+QCobro lo decide cada vez que lees Recuperado, con las gestiones de ese momento. Si varias carteras
+del mismo cliente tienen el mismo pago (el mismo `externalId` y `paymentId`), cada cartera lo
+cuenta y el total del workspace lo cuenta una sola vez.
+
+El pago que registras al quitar una cuenta en la consola cuenta hasta que tu sistema envía un pago
+de esa cuenta con fecha de la misma estancia en la cartera. Desde entonces cuenta solo el tuyo.
+
 ## Referencia
 
 <ParamField body="portfolioId" type="string" required>

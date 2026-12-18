@@ -524,7 +524,7 @@ and different ones are all rejected as `DUPLICATE`. A missing value SHALL reject
 `REQUIRED`, an unusable one as `INVALID_VALUE`, and a date after today as `FUTURE_DATE`; the rest
 is saved. A `paymentId` starting with `console-` SHALL be stored with source `CONSOLE`. The same
 payment sent to several portfolios SHALL be stored in each one whose stay covers its date,
-independently. Nothing SHALL read payments yet.
+independently.
 
 #### Scenario: A payment in and out of the stay
 
@@ -546,6 +546,57 @@ independently. Nothing SHALL read payments yet.
 
 - **WHEN** a stored payment is voided and then sent again
 - **THEN** it stays voided and the resent entry counts as `ignored.VOIDED`
+
+### Requirement: Recuperado comes only from payments
+
+Recuperado (`recovery.summary`, `recovery.breakdown`, `recovery.list`, the Panel card, Progreso por
+cartera and the Carteras column) SHALL add up only the stored, non-voided payments, each in the
+period of its `date`. A status, a lower balance or `missedInstallments`, `lastPayment*`, or an exit
+of any reason SHALL add no money, and no `Recovery` estimate SHALL be written or read. An exit SHALL
+need only `externalId` and `reason`; `missedInstallments` and `termsAmount` on an exit SHALL be
+accepted and ignored, and `recovery.list` SHALL take no `kind`.
+
+A payment SHALL be _con gestión_ when either holds:
+
+- a gestión with delivery `DELIVERED` on the same `externalId`, in any portfolio of the workspace
+  with the same `clientId`, has its `contactedAt` on the payment's date or in the 7 days before it,
+  in the workspace's timezone;
+- a promise of that loan, recorded by a gestión in those portfolios on or before the payment's date,
+  has a due date no more than 3 days before the payment's date (an early payment counts), whatever
+  the promise's status.
+
+Failed and dispatched gestiones SHALL never count. Con gestión SHALL be computed on read. A
+`CONSOLE` payment SHALL count until a `CLIENT` payment of the same account is dated in the same
+stay. A portfolio's figures SHALL count each of its payments; workspace figures SHALL count a
+payment present in several portfolios of one client (same `externalId` and `paymentId`) once.
+
+#### Scenario: Payments count on their own dates
+
+- **WHEN** a loan's client sends a payment of 2000 dated October 31 and one of 3000 dated November 1,
+  after a delivered gestión on October 28
+- **THEN** October's Recuperado is 2000 and November's is 3000
+
+#### Scenario: An exit adds no money
+
+- **WHEN** an account leaves as `PAID_OFF` and no payment is sent
+- **THEN** Recuperado is unchanged
+
+#### Scenario: The 7-day window
+
+- **WHEN** a payment is dated 7 days after a delivered gestión, and another 8 days after
+- **THEN** the first is con gestión and the second is not
+
+#### Scenario: A promise kept early
+
+- **WHEN** a gestión recorded a promise due on day 20 and the payment is dated day 12, with no other
+  gestión in the 7 days before
+- **THEN** the payment is con gestión
+
+#### Scenario: A console payment replaced by the client's
+
+- **WHEN** an account removed as Al día in the console has a `CONSOLE` payment, and the client later
+  sends a payment dated in the same stay
+- **THEN** only the client's payment counts
 
 ### Requirement: Outreach templates read the new loan names
 
