@@ -114,52 +114,100 @@ After mutating account rows the transaction SHALL recompute and persist `account
 - **THEN** the entire operation is rolled back
 - **AND** the portfolio's accounts, aggregate stats, and `lastSyncedAt` remain unchanged from before the sync
 
+### Requirement: Console CSV import through portfolios.sync
+
+The console's "Importar cuentas" dialog SHALL send the file through `portfolios.sync`. The operator
+SHALL choose what happens to the accounts not in the file, "Salen de la cartera" (`REMOVE`) or
+"Siguen en la cartera" (`KEEP`), with neither preselected and "Revisar" disabled until one is
+chosen. "Revisar" SHALL send the call with `dryRun: true` and show what it would change: new,
+updated and returning accounts, the accounts leaving by status, the accounts leaving because they
+are not in the file (first, as a warning, when the server returns `LARGE_REMOVAL`), the rows the
+server rejected and its warnings, each named by its file row and CSV column. "Importar" SHALL send
+the same input without `dryRun`. A row the server rejects SHALL keep its account as it was and SHALL
+NOT block the rest. A failed call (`EMPTY_REMOVE`, `FIELD_UNUSABLE` or any other) SHALL show its
+message in the review with "Importar" disabled.
+
+#### Scenario: Revisar waits for a choice
+
+- **WHEN** an operator picks a valid file
+- **THEN** "Revisar" stays disabled until one of the two options is chosen
+
+#### Scenario: The review saves nothing
+
+- **WHEN** a file leaves 3 accounts of the portfolio out under "Salen de la cartera"
+- **THEN** the review shows 3 accounts leaving because they are not in the file
+- **AND** nothing is saved until the operator presses "Importar"
+
+#### Scenario: A rejected row doesn't block the import
+
+- **WHEN** a row has a negative `outstanding_balance`
+- **THEN** the review lists it by row, `loan_id` and column, the rest is imported, and that account
+  keeps its values
+
 ### Requirement: CSV column validation
 
-The webapp CSV parser SHALL validate that required columns are present and that required fields in each row are non-empty before submitting rows to the API. Invalid files SHALL surface structured errors to the operator before any API call is made.
+The CSV parser (`parseCsv` in `@qcobro/common`) SHALL read a file into `portfolios.sync` entries and
+report file errors, each as `{ code, row, column }`, before any call is made. `loan_id` is the only
+required header. `status` is optional; empty means `IN_PORTFOLIO`; the others are `CAUGHT_UP`,
+`PAID_OFF`, `WRITTEN_OFF` and `OTHER`, and a leaving row needs only `loan_id` and `status`. The old
+header names `principal_amount`, `terms_amount`, `terms_frequency` and `terms_length` and the new
+`original_principal`, `installment_amount`, `installment_frequency` and `total_installments` SHALL
+both be accepted. Counts SHALL accept `15` and `15.0`; money SHALL accept `1500.50` and `1,500.50`;
+dates SHALL be `YYYY-MM-DD`. An empty cell SHALL be sent as an empty value, never 0; without an
+`outstanding_principal` column, `IN_PORTFOLIO` entries send `outstandingPrincipal: null`. Row numbers
+count the header as row 1.
 
-#### Scenario: Missing required columns are detected before upload
+File errors, which block the file: a missing `loan_id` header, an unknown header, both names of one
+field, a row with an empty `loan_id`, an unknown `status`, and a number or date its column can't
+hold. A missing `full_name` or `outstanding_balance` on an `IN_PORTFOLIO` row is the server's to
+reject.
 
-- **WHEN** an operator uploads a CSV that is missing any of `loan_id`, `full_name`, or `outstanding_balance` columns
-- **THEN** parsing fails immediately with a message identifying the missing columns
-- **AND** no rows are submitted to the API
+#### Scenario: Unknown column
 
-#### Scenario: Rows with empty required fields are flagged
+- **WHEN** a file has a `phone` header
+- **THEN** the dialog shows "Columna desconocida: phone" and nothing is sent
 
-- **WHEN** a CSV row has an empty `loan_id`, `full_name`, or `outstanding_balance`
-- **THEN** that row is excluded from the valid set
-- **AND** a per-row error message is reported to the operator (e.g., "Row 4: loan_id is empty")
-- **AND** only valid rows are submitted to the API
+#### Scenario: A count with a fraction
+
+- **WHEN** `days_past_due` is `15.0`
+- **THEN** 15 is stored
+- **AND** `15.5` is a file error naming its row and column
+
+#### Scenario: Old and new header names
+
+- **WHEN** one file has `terms_amount` and another `installment_amount`
+- **THEN** both store the installment amount
+- **AND** a file with both is a file error
 
 #### Scenario: loan_id is unique per portfolio
 
 - **WHEN** the database already contains a `PortfolioAccount` with the same `portfolioId` and `loan_id`
-- **THEN** the behavior is determined by the sync mode (skip, update, or replace) — never a duplicate-key error from the API
+- **THEN** the sync updates that account — never a duplicate-key error from the API
 
 ### Requirement: Account data fields
 
-Each `PortfolioAccount` record SHALL carry the following fields derived from the CSV. Optional fields are omitted when the CSV cell is empty.
+Each `PortfolioAccount` record SHALL carry the following fields derived from the CSV. An empty optional cell is stored empty. Where two CSV columns are listed, either name is accepted.
 
-| CSV column              | Field                  | Required | Type                                                                   |
-| ----------------------- | ---------------------- | -------- | ---------------------------------------------------------------------- |
-| `loan_id`               | `externalId`           | yes      | string                                                                 |
-| `full_name`             | `fullName`             | yes      | string                                                                 |
-| `phone_number`          | `phone`                |          | string, normalized to E.164 at write time (see below)                  |
-| `email`                 | `email`                |          | string                                                                 |
-| `preferred_language`    | `preferredLanguage`    |          | string (BCP-47, e.g. `es-DO`)                                          |
-| `best_time_to_call`     | `bestTimeToCall`       |          | string                                                                 |
-| `customer_segment`      | `customerSegment`      |          | string                                                                 |
-| `principal_amount`      | `principalAmount`      |          | decimal, the original loan amount                                      |
-| `outstanding_principal` | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell isn't a number       |
-| `terms_amount`          | `termsAmount`          |          | decimal                                                                |
-| `terms_frequency`       | `termsFrequency`       |          | string                                                                 |
-| `terms_length`          | `termsLength`          |          | integer                                                                |
-| `outstanding_balance`   | `outstandingBalance`   | yes      | decimal                                                                |
-| `days_past_due`         | `daysPastDue`          |          | integer                                                                |
-| `missed_installments`   | `missedInstallments`   |          | integer                                                                |
-| `last_payment_date`     | `lastPaymentDate`      |          | ISO date                                                               |
-| `last_payment_amount`   | `lastPaymentAmount`    |          | decimal                                                                |
-| `negotiation_options`   | `negotiationOptions`   |          | JSON string — array of `{terms_amount, terms_frequency, terms_length}` |
+| CSV column                                 | Field                  | Required | Type                                                                   |
+| ------------------------------------------ | ---------------------- | -------- | ---------------------------------------------------------------------- |
+| `loan_id`                                  | `externalId`           | yes      | string                                                                 |
+| `full_name`                                | `fullName`             | yes      | string                                                                 |
+| `phone_number`                             | `phone`                |          | string, normalized to E.164 at write time (see below)                  |
+| `email`                                    | `email`                |          | string                                                                 |
+| `preferred_language`                       | `preferredLanguage`    |          | string (BCP-47, e.g. `es-DO`)                                          |
+| `best_time_to_call`                        | `bestTimeToCall`       |          | string                                                                 |
+| `customer_segment`                         | `customerSegment`      |          | string                                                                 |
+| `original_principal`, `principal_amount`   | `principalAmount`      |          | decimal, the original loan amount                                      |
+| `outstanding_principal`                    | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell is empty             |
+| `installment_amount`, `terms_amount`       | `termsAmount`          |          | decimal                                                                |
+| `installment_frequency`, `terms_frequency` | `termsFrequency`       |          | string                                                                 |
+| `total_installments`, `terms_length`       | `termsLength`          |          | integer                                                                |
+| `outstanding_balance`                      | `outstandingBalance`   | yes      | decimal                                                                |
+| `days_past_due`                            | `daysPastDue`          |          | integer                                                                |
+| `missed_installments`                      | `missedInstallments`   |          | integer                                                                |
+| `last_payment_date`                        | `lastPaymentDate`      |          | ISO date                                                               |
+| `last_payment_amount`                      | `lastPaymentAmount`    |          | decimal                                                                |
+| `negotiation_options`                      | `negotiationOptions`   |          | JSON string — array of `{terms_amount, terms_frequency, terms_length}` |
 
 `fullName`, `phone` and `email` can also be corrected by hand (see "Account contact correction").
 

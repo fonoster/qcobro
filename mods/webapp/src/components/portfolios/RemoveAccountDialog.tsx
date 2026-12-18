@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { EXIT_REASONS, type ExitEntryInput, type ExitReasonInput } from "@qcobro/common";
+import {
+  EXIT_REASONS,
+  localDateString,
+  type ExitReasonInput,
+  type PortfolioSyncInput
+} from "@qcobro/common";
 import { useI18n } from "../../lib/i18n.js";
 import { ChoiceCardGroup } from "../ui/choice-cards.js";
 import { Dialog } from "../ui/dialog.js";
@@ -13,15 +18,20 @@ export interface RemovableAccount {
   termsAmount: number;
 }
 
+/** The `portfolios.sync` entries a removal sends; the page adds the portfolio and KEEP. */
+export type RemoveAccountCall = Pick<PortfolioSyncInput, "accounts" | "recentPayments">;
+
 /**
  * Takes one account out of its portfolio with a reason. Al día and Saldada also record a payment
- * of installments × amount, prefilled from the account.
+ * of installments × amount, prefilled from the account, dated today in the workspace's timezone.
+ * The payment's id is made when the dialog opens, so a retry sends the same payment again.
  */
 export function RemoveAccountDialog({
   account,
   portfolioName,
   money,
   currency,
+  timeZone,
   isPending,
   error,
   onClose,
@@ -32,14 +42,17 @@ export function RemoveAccountDialog({
   /** The workspace's money formatter (`useMoney`) and its symbol (`useCurrencySymbol`). */
   money: (value: number) => string;
   currency: string;
+  /** The workspace's timezone; a paid removal can't be confirmed until it has loaded. */
+  timeZone: string | undefined;
   isPending?: boolean;
   /** The failed removal's message, already translated. */
   error?: string | null;
   onClose: () => void;
-  onRemove: (exit: ExitEntryInput) => void;
+  onRemove: (call: RemoveAccountCall) => void;
 }) {
   const { t } = useI18n();
   const [reason, setReason] = useState<ExitReasonInput | null>(null);
+  const [paymentId] = useState(() => `console-${crypto.randomUUID()}`);
   // A stored 0 means "unknown" here, so the field starts empty instead of with a wrong value.
   const [installments, setInstallments] = useState(String(account.missedInstallments || ""));
   const [amount, setAmount] = useState(String(account.termsAmount || ""));
@@ -54,9 +67,20 @@ export function RemoveAccountDialog({
   function remove() {
     if (!reason || isPending) return;
     setSubmitted(true);
-    if (!paid) return onRemove({ externalId: account.externalId, reason });
-    if (!installmentsOk || !amountOk) return;
-    onRemove({ externalId: account.externalId, reason, missedInstallments, termsAmount });
+    const accounts = [{ externalId: account.externalId, status: reason }];
+    if (!paid) return onRemove({ accounts });
+    if (!installmentsOk || !amountOk || !timeZone) return;
+    onRemove({
+      accounts,
+      recentPayments: [
+        {
+          externalId: account.externalId,
+          paymentId,
+          date: localDateString(new Date(), timeZone),
+          amount: missedInstallments * termsAmount
+        }
+      ]
+    });
   }
 
   const reasonTitle = (r: ExitReasonInput) =>
@@ -74,7 +98,7 @@ export function RemoveAccountDialog({
       }
       confirmLabel={isPending ? t("portfolios.remove.removing") : t("portfolios.remove.confirm")}
       confirmVariant="destructive"
-      confirmDisabled={!reason || isPending}
+      confirmDisabled={!reason || isPending || (paid && !timeZone)}
       onSubmit={remove}
       error={error}
     >

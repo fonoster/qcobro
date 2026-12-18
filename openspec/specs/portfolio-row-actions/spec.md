@@ -85,7 +85,10 @@ A portfolio's recovered amount (Recuperado) SHALL come only from the `Recovery` 
 records (installments × `termsAmount`), read through `recovery.summary` for a period. A
 portfolio SHALL store no recovered-amount field, and no form SHALL let the operator enter or
 override a portfolio's recovered amount. The dialog that removes one account as Al día or Saldada
-SHALL take the installments paid and the amount of each, which the sync records as a `Recovery`.
+SHALL take the installments paid and the amount of each, and SHALL send them in the same
+`portfolios.sync` call that removes the account, as one payment of installments × amount dated today
+in the workspace's timezone, with a `paymentId` of `console-` plus a UUID made when the dialog opens
+and kept on retry.
 
 #### Scenario: Edit modal does not expose recovered amount
 
@@ -98,10 +101,17 @@ SHALL take the installments paid and the amount of each, which the sync records 
 - **THEN** `recovery.summary` for a period that includes it counts that recovery's amount
 - **AND** the operator cannot override this computed value
 
-#### Scenario: Removing an account as paid records a recovery
+#### Scenario: Removing an account as paid records a payment
 
 - **WHEN** an operator removes an account as Al día with 3 installments of 4,200
-- **THEN** one `Recovery` of 12,600 is recorded for that account
+- **THEN** one call archives the account with `CAUGHT_UP` and stores one console payment of 12,600
+  dated today
+- **AND** a retry stores no second payment
+
+#### Scenario: Removing an account as written off records no payment
+
+- **WHEN** an operator removes an account as Castigada
+- **THEN** the call carries only the account's entry and no payment is stored
 
 ### Requirement: Delete action removed from edit modal
 

@@ -153,3 +153,21 @@ export async function createPortfolio(page: Page, name: string, clientId: string
   await expect(page).toHaveURL(/\/portfolios\/[a-f0-9-]+$/);
   return page.url().split("/portfolios/")[1];
 }
+
+/**
+ * Imports a CSV from the open "Importar cuentas" dialog: picks the file and what happens to the
+ * accounts not in it, reviews, imports and closes the result.
+ */
+export async function importCsv(
+  page: Page,
+  file: string | { name: string; mimeType: string; buffer: Buffer },
+  missing: "Salen de la cartera" | "Siguen en la cartera" = "Siguen en la cartera"
+) {
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await page.getByRole("radio", { name: new RegExp(`^${missing}`) }).check();
+  await page.getByRole("button", { name: "Revisar", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Revisar importación" })).toBeVisible();
+  await page.getByRole("button", { name: "Importar", exact: true }).click();
+  await expect(page.getByText("Importación completada")).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+}
