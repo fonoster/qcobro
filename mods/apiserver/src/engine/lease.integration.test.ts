@@ -79,6 +79,20 @@ describe("engine lease (integration)", { skip: SKIP }, () => {
     assert.equal(await b.acquire(), true, "after the holder releases, a peer takes over at once");
   });
 
+  it("a peer takes over right after a release, in the same millisecond too", async () => {
+    // expiresAt keeps milliseconds: a release stamped with now() could round up past the
+    // peer's next now(), so the peer saw the lease as still held.
+    const a = createEngineLease(prisma, { ttlSeconds: 3600, holder: "instance-a" });
+    const b = createEngineLease(prisma, { ttlSeconds: 3600, holder: "instance-b" });
+    for (let i = 0; i < 200; i++) {
+      await prisma.engineLease.deleteMany({ where: { id: LEASE_ID } });
+      assert.equal(await a.acquire(), true);
+      await a.release();
+      assert.equal(await b.acquire(), true, `handover ${i}: the peer was refused after a release`);
+      await b.release();
+    }
+  });
+
   it("survives the connection-pool hop that broke the advisory lock", async () => {
     // The regression this whole change exists for. Establishing it as a real defect first:
     // pg_try_advisory_lock is SESSION scoped, so acquiring on one pooled connection and
