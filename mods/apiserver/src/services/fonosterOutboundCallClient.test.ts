@@ -23,10 +23,13 @@ describe("classifyVoiceError", () => {
     assert.equal(err.kind, "DELIVERY_REJECTED");
   });
 
-  it("classifies FAILED_PRECONDITION (carrier rejected) as DELIVERY_REJECTED", () => {
-    const err = classifyVoiceError({ code: 9, message: "carrier declined the call" });
-    assert.equal(err.kind, "DELIVERY_REJECTED");
-  });
+  for (const reason of ["insufficient_balance", "trial_ended", "concurrency_limit"]) {
+    it(`classifies a call refused for ${reason} as SYSTEM_ERROR`, () => {
+      const err = classifyVoiceError({ code: 9, message: `The call was refused: ${reason}` });
+      assert.equal(err.kind, "SYSTEM_ERROR");
+      assert.match(err.message, new RegExp(reason));
+    });
+  }
 
   it("classifies UNAUTHENTICATED as SYSTEM_ERROR", () => {
     const err = classifyVoiceError({ code: 16, message: "invalid api key/secret" });
