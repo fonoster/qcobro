@@ -20,6 +20,7 @@ import { formatRelativeDate } from "../lib/relativeDate.js";
 import { SAMPLE_ACCOUNT } from "../lib/sampleAccount.js";
 import { useWorkspaceCurrency, useWorkspaceLocale } from "../lib/useWorkspaceCurrency.js";
 import { PageHeader } from "../components/page-header.js";
+import { QuickLinks } from "../components/quick-links.js";
 import { DataTable } from "../components/ui/data-table.js";
 import { Dialog } from "../components/ui/dialog.js";
 import { Drawer } from "../components/ui/drawer.js";
@@ -275,6 +276,17 @@ export function AgentTemplates() {
         actions={newAgentButton}
       />
 
+      <QuickLinks
+        id="agents-quick-create"
+        title={t("agents.quickCreate.title")}
+        links={CREATABLE_TYPES.map((type) => ({
+          label: t(`agents.type.${type}` as MessageId),
+          icon: channelIcon(type),
+          accentClassName: CHANNEL_ACCENT[type],
+          onClick: () => setCreateType(type)
+        }))}
+      />
+
       {isFirstRun ? (
         <EmptyState
           icon={<SmartToyIcon />}
@@ -493,7 +505,7 @@ function ArchiveAgentDialog({
   );
 }
 
-/** Picker order, per the design: the two voice channels, then the text ones. */
+/** Order of the channels in the quick links and the picker, per the design: the two voice channels, then the text ones. */
 const CREATABLE_TYPES: AgentType[] = ["VOICE_AI", "VOICE_PRERECORDED", "SMS", "WHATSAPP", "EMAIL"];
 
 /** First step of "Nuevo agente": pick the channel (it can't change later). */

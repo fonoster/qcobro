@@ -27,7 +27,8 @@ export function channelIcon(channel: string): Icon {
   return CHANNEL_ICON[channel as Channel] ?? SmsIcon;
 }
 
-/** Each channel's accent. Only for a selected channel; lists and tables stay neutral. */
+/** Each channel's accent. Only for the create tiles and a selected channel; lists and
+ * tables stay neutral. */
 export const CHANNEL_ACCENT: Record<Channel, string> = {
   VOICE_AI: "bg-accent-violet text-accent-violet-fg",
   VOICE_PRERECORDED: "bg-accent-plum text-accent-plum-fg",

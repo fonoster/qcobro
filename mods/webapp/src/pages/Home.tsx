@@ -404,12 +404,7 @@ export function Home() {
         ))}
       </div>
 
-      <section aria-labelledby="home-quick-links" className="flex flex-col gap-3">
-        <h2 id="home-quick-links" className="text-sm font-medium text-fg">
-          {t("home.quickLinks.title")}
-        </h2>
-        <QuickLinks links={quickLinks} />
-      </section>
+      <QuickLinks id="home-quick-links" title={t("home.quickLinks.title")} links={quickLinks} />
 
       {attention.length > 0 && (
         <section aria-labelledby="home-attention" className="flex flex-col gap-3">
