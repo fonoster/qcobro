@@ -89,9 +89,11 @@ export function createEngineLease(client: LeaseClient, opts: EngineLeaseOptions)
 
     async release(): Promise<void> {
       // Scoped to this holder so a late release can never expire a peer's fresh claim.
+      // A second in the past: expiresAt keeps milliseconds, and now() rounded up could
+      // still be ahead of a peer's next now(), refusing its claim.
       await client.$queryRaw`
         UPDATE engine_lease
-           SET "expiresAt" = now()
+           SET "expiresAt" = now() - interval '1 second'
          WHERE id = ${id} AND holder = ${holder}`;
     }
   };
