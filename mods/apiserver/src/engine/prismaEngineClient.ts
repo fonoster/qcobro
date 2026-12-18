@@ -107,6 +107,7 @@ export function createPrismaEngineClient(prisma: PrismaClient): EngineClient {
         email: a.email,
         intentStatus: a.intentStatus,
         suppressUntil: a.suppressUntil,
+        syncRejectedAt: a.syncRejectedAt,
         outstandingBalance: a.outstandingBalance,
         fullName: a.fullName,
         campaignStates: a.campaignStates.map((s) => ({

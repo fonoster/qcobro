@@ -12,16 +12,16 @@ dedicado para registrar gestiones desde integraciones externas.
 
 <CardGroup cols={2}>
   <Card title="Con el SDK (recomendado)" icon="cube" href="/sdk/overview">
-    `@qcobro/sdk` envuelve la API tRPC con recursos tipados, valida en el cliente y gestiona
-    los tokens por ti. Es la vía recomendada para la mayoría de integraciones.
+    `@qcobro/sdk` envuelve la API tRPC con recursos tipados, valida en el cliente y gestiona los
+    tokens por ti. Es la vía recomendada para la mayoría de integraciones.
   </Card>
   <Card title="tRPC directo" icon="plug" href="/sdk/reference">
-    Llama a cualquier procedimiento por el proxy tipado `client.trpc` del SDK, incluso a los
-    que aún no tienen método de recurso.
+    Llama a cualquier procedimiento por el proxy tipado `client.trpc` del SDK, incluso a los que aún
+    no tienen método de recurso.
   </Card>
   <Card title="Endpoint REST de gestiones" icon="paper-plane" href="/api/contact-log">
-    Un endpoint HTTP sencillo para registrar el resultado de una gestión en un workspace desde
-    un sistema externo.
+    Un endpoint HTTP sencillo para registrar el resultado de una gestión en un workspace desde un
+    sistema externo.
   </Card>
   <Card title="Autenticación" icon="key" href="/api/authentication">
     Cómo autenticar las peticiones y acotarlas a un workspace.
@@ -58,6 +58,35 @@ Las entradas se validan contra los esquemas compartidos de QCobro. Una entrada i
 produce un error de validación estructurado, con detalle por campo (`code`, `message`,
 `fieldErrors`). El SDK lo expone como [`ValidationError`](/sdk/errors) y, además, valida en el
 cliente **antes** de enviar la petición.
+
+Si llamas a un procedimiento directamente, cualquier error de validación responde
+`BAD_REQUEST` y trae ese detalle en `data.validation`. Este ejemplo muestra el error de una
+llamada sin un campo obligatorio:
+
+```json
+{
+  "data": {
+    "code": "BAD_REQUEST",
+    "httpStatus": 400,
+    "path": "portfolios.sync",
+    "category": "BAD_REQUEST",
+    "validation": {
+      "code": "VALIDATION_ERROR",
+      "message": "missingAccounts: missingAccounts is required: REMOVE or KEEP",
+      "fieldErrors": [
+        {
+          "field": "missingAccounts",
+          "code": "REQUIRED",
+          "message": "missingAccounts is required: REMOVE or KEEP"
+        }
+      ]
+    }
+  }
+}
+```
+
+Cada elemento de `validation.fieldErrors` indica el campo (`field`), un código (`code`) y el
+motivo (`message`). Ramifica tu código por `code`, no por el texto del mensaje.
 
 ## Siguientes pasos
 

@@ -81,6 +81,17 @@ The apiserver SHALL maintain `accountCount`, `totalOutstandingBalance`, and `las
 - **THEN** `accountCount` and `totalOutstandingBalance` are updated
 - **AND** `lastSyncedAt` is unchanged
 
+### Requirement: Validation failures carry field errors
+
+Every tRPC procedure that fails validation SHALL answer `BAD_REQUEST` with `data.validation`, the
+`ValidationError` as JSON: `code` `VALIDATION_ERROR`, `message` and `fieldErrors` (`field`, `code`,
+`message`). `portfolios.sync` SHALL use QCobro's codes; the other procedures keep the validator's.
+
+#### Scenario: A sync without missingAccounts
+
+- **WHEN** `portfolios.sync` is called without `missingAccounts`
+- **THEN** the error's `data.validation.fieldErrors` holds `{ field: "missingAccounts", code: "REQUIRED" }`
+
 ### Requirement: Workspace contact rate is windowed and counted per account
 
 The system SHALL expose a workspace-scoped contact statistic over a caller-selected period, one

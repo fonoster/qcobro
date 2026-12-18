@@ -31,11 +31,15 @@ export class ValidationError extends Error {
   }
 
   private static extractFieldErrors(zodError: z.ZodError): FieldError[] {
-    return zodError.issues.map((issue) => ({
-      field: issue.path.join(".") || "root",
-      message: issue.message,
-      code: issue.code
-    }));
+    // A custom issue may carry QCobro's own code in `params.code` (see `addSyncIssue`).
+    return zodError.issues.map((issue) => {
+      const own = issue.code === "custom" ? issue.params?.code : undefined;
+      return {
+        field: issue.path.join(".") || "root",
+        message: issue.message,
+        code: typeof own === "string" ? own : issue.code
+      };
+    });
   }
 
   private static formatMessage(fieldErrors: FieldError[]): string {

@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
   createValidatePhoneE164,
-  localDateString,
   normalizePhoneE164,
   syncAccountsInputSchema,
   withErrorHandlingAndValidation,
@@ -19,6 +18,7 @@ import {
 import { businessError } from "../businessError.js";
 import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
 import { classifyOpenExit } from "./classifyOpenExit.js";
+import { lockPortfolio, recordPortfolioTotals } from "./portfolioTotals.js";
 import {
   buildRecoveryContext,
   CONTACT_LOG_TOUCH_SELECT,
@@ -33,7 +33,7 @@ const SYNC_TIMEOUT_MS = 60_000;
  * What a row may write over an account's hand-corrected contact fields. A correction stays while
  * the file sends the value it had before it, or none; any other value wins and ends it.
  */
-function applyContactCorrections(
+export function applyContactCorrections(
   corrections: ContactCorrections,
   incoming: { fullName: string; phone: string | null; email: string | null }
 ) {
@@ -86,7 +86,7 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
 
     return client.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT id FROM portfolios WHERE id = ${portfolioId} FOR UPDATE`;
+        await lockPortfolio(tx, portfolioId);
         const now = new Date();
 
         const existing = (await tx.portfolioAccount.findMany({
@@ -207,7 +207,9 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
                 ...applyContactCorrections(account.contactCorrections, contact),
                 ...(termsAmount !== undefined ? { termsAmount } : {}),
                 ...(missedInstallments !== undefined ? { missedInstallments } : {}),
-                archivedAt: null
+                archivedAt: null,
+                // A row this sync writes ends a portfolios.sync hold.
+                syncRejectedAt: null
               }
             });
             updated++;
@@ -394,36 +396,14 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
           if (outcome.recovery) lateRecoveries.push(outcome.recovery);
         }
 
-        const [total, totals] = await Promise.all([
-          tx.portfolioAccount.count({ where: { portfolioId, archivedAt: null } }),
-          tx.portfolioAccount.aggregate({
-            where: { portfolioId, archivedAt: null },
-            _sum: { outstandingBalance: true, outstandingPrincipal: true },
-            _count: { outstandingPrincipal: true }
-          })
-        ]);
-
-        await tx.portfolio.update({
-          where: { id: portfolioId },
-          data: {
-            accountCount: total,
-            totalOutstandingBalance: totals._sum.outstandingBalance ?? 0,
-            // A call with only exits isn't a sync of the client's file: the date stays.
-            ...(rows.length > 0 || mode === "REPLACE" ? { lastSyncedAt: now } : {})
-          }
-        });
-
-        // `_sum` skips nulls, so the total is known only when every active account has a value.
-        const assignedPrincipal =
-          totals._count.outstandingPrincipal === total
-            ? (totals._sum.outstandingPrincipal ?? 0)
-            : null;
-        const day = new Date(`${localDateString(now, timezone)}T00:00:00Z`);
-        await tx.portfolioDailyPrincipal.upsert({
-          where: { portfolioId_day: { portfolioId, day } },
-          create: { portfolioId, day, assignedPrincipal },
-          update: { assignedPrincipal }
-        });
+        // A call with only exits isn't a sync of the client's file: the date stays.
+        const total = await recordPortfolioTotals(
+          tx,
+          portfolioId,
+          now,
+          timezone,
+          rows.length > 0 || mode === "REPLACE"
+        );
 
         const allRecoveries = [...recoveries, ...lateRecoveries];
         const exitsByReason: SyncResult["exitsByReason"] = {

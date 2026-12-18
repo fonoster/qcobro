@@ -56,6 +56,20 @@ describe("runFunnel", () => {
     assert.equal(byId.daily, "daily_cap");
   });
 
+  it("holds an account whose sync entry was rejected, before any other check", () => {
+    const { eligible, decisions } = runFunnel(
+      CAMPAIGN,
+      [acct("held", { syncRejected: true, phone: null }), acct("ok")],
+      NOW,
+      TZ
+    );
+    assert.deepEqual(
+      eligible.map((a) => a.portfolioAccountId),
+      ["ok"]
+    );
+    assert.deepEqual(decisions, [{ portfolioAccountId: "held", decision: "sync_rejected" }]);
+  });
+
   /**
    * The engine benches nobody for a bad number or an opt-out claim any more. Both are recorded
    * on the gestión; suppressing a contact point is an explicit Do Not Contact entry, reached

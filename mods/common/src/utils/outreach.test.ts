@@ -54,6 +54,35 @@ describe("renderTemplate + buildOutreachContext", () => {
     assert.equal(out, "Hola María, su saldo es 1,500 CRC");
   });
 
+  it("renders the new loan names, and a null under them as empty", () => {
+    const sent = buildOutreachContext(
+      makeAccount({
+        principalAmount: 21000,
+        termsAmount: 2500,
+        termsFrequency: "MONTHLY",
+        termsLength: 12
+      }),
+      { currency: "CRC", locale: esDO }
+    );
+    const names =
+      "{{originalPrincipal}}|{{installmentAmount}}|{{installmentFrequency}}|{{totalInstallments}}";
+    assert.equal(renderTemplate(names, sent), "21,000|2,500|MONTHLY|12");
+
+    const unknown = buildOutreachContext(
+      { ...makeAccount(), principalAmount: null, termsAmount: null, termsLength: null },
+      { currency: "CRC", locale: esDO }
+    );
+    assert.equal(renderTemplate(names, unknown), "|||");
+    const old = "{{principalAmount}}|{{termsAmount}}|{{termsFrequency}}|{{termsLength}}";
+    assert.equal(renderTemplate(old, unknown), "|||");
+    const counts = buildOutreachContext(
+      { ...makeAccount(), daysPastDue: null, missedInstallments: null },
+      { currency: "CRC", locale: esDO }
+    );
+    assert.equal(renderTemplate("{{daysPastDue}}|{{missedInstallments}}", counts), "|");
+    assert.equal(counts.isDue, false);
+  });
+
   it("renders a missing field as empty without throwing", () => {
     const ctx = buildOutreachContext(makeAccount(), { currency: "CRC", locale: esDO });
     const out = renderTemplate("Hola {{firstName}} {{unknownField}}!", ctx);

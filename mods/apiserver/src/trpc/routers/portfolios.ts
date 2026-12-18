@@ -8,6 +8,7 @@ import {
   updatePortfolioSchema,
   deletePortfolioSchema,
   syncAccountsInputSchema,
+  portfolioSyncInputSchema,
   contactStatsInputSchema
 } from "@qcobro/common";
 import { router, workspaceProcedure } from "../trpc.js";
@@ -15,6 +16,7 @@ import { createCreatePortfolio } from "../../functions/portfolios/createPortfoli
 import { createUpdatePortfolio } from "../../functions/portfolios/updatePortfolio.js";
 import { createDeletePortfolio } from "../../functions/portfolios/deletePortfolio.js";
 import { createSyncAccounts } from "../../functions/portfolios/syncAccounts.js";
+import { createPortfolioSync } from "../../functions/portfolios/sync.js";
 import { createContactStats } from "../../functions/portfolios/contactStats.js";
 import { createListAccounts } from "../../functions/portfolios/listAccounts.js";
 import { createUpdateAccount } from "../../functions/portfolios/updateAccount.js";
@@ -91,6 +93,15 @@ export const portfoliosRouter = router({
         createSyncAccounts(ctx.prisma as never, ctx.workspace.accessKeyId)(input)
       );
     }),
+
+  // Describes the whole portfolio, one entry per account with its status. A bad entry is
+  // rejected on its own; the call fails only on its shape or a file that is clearly wrong.
+  sync: workspaceProcedure.input(portfolioSyncInputSchema).mutation(async ({ input, ctx }) => {
+    await assertPortfolioInWorkspace(ctx.prisma, input.portfolioId, ctx.workspace.accessKeyId);
+    return asBadRequest(() =>
+      createPortfolioSync(ctx.prisma as never, ctx.workspace.accessKeyId)(input)
+    );
+  }),
 
   // Accounts that left the portfolio and haven't come back, newest first.
   listExits: workspaceProcedure.input(listExitsInputSchema).query(async ({ input, ctx }) => {

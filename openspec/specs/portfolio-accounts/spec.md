@@ -15,6 +15,24 @@ With it, only active accounts whose `fullName` or `externalId` contains the text
 accents, SHALL be returned, and the total SHALL count the matches. `phone` SHALL be matched by its
 digits, and only when the whole text is made of phone characters (digits, spaces, `+ - ( ) .`).
 
+The listing SHALL accept an optional `status`, defaulting to `IN_PORTFOLIO`: `IN_PORTFOLIO` lists
+the active accounts, and `CAUGHT_UP`, `PAID_OFF`, `WRITTEN_OFF`, `OTHER` or `UNKNOWN` lists the
+accounts that left with that status (the reason of their latest exit; an account archived without
+an exit reads as `UNKNOWN`). Each row SHALL carry its `status` and the names `originalPrincipal`,
+`installmentAmount`, `installmentFrequency` and `totalInstallments` beside `principalAmount`,
+`termsAmount`, `termsFrequency` and `termsLength`. The old names SHALL read an unknown value as 0;
+the new names SHALL return `null`.
+
+#### Scenario: Accounts that left are listed by status
+
+- **WHEN** an operator lists a portfolio with `status: "PAID_OFF"`
+- **THEN** only the accounts whose latest exit is `PAID_OFF` are returned, each with that `status`
+
+#### Scenario: An unknown value reads as 0 under the old name and null under the new one
+
+- **WHEN** an account's installment amount is stored as null
+- **THEN** its row carries `termsAmount: 0` and `installmentAmount: null`
+
 #### Scenario: Operator browses accounts in a portfolio
 
 - **WHEN** an authenticated operator requests the account list for a portfolio with optional `limit` and `offset` parameters
@@ -288,3 +306,158 @@ SHALL end the correction. The record is internal and SHALL NOT appear in any API
 
 - **WHEN** an operator corrects a field that already has a correction
 - **THEN** the recorded value stays the one from before the first correction
+
+### Requirement: Portfolio sync with one status per account
+
+The apiserver SHALL expose the tRPC mutation `portfolios.sync`, taking `portfolioId`,
+`missingAccounts` (`REMOVE` or `KEEP`, required), `accounts` and an optional `dryRun`. Each entry
+SHALL name one account by `externalId` (compared after trimming, case-sensitive) and give its
+`status`: `IN_PORTFOLIO` with the account's values, or a leaving status `CAUGHT_UP`, `PAID_OFF`,
+`WRITTEN_OFF` or `OTHER`. `UNKNOWN` SHALL be set only by QCobro. `syncAccounts`, `classifyExits` and
+`listExits` SHALL keep working unchanged.
+
+With `REMOVE`, an account in the portfolio that `accounts` does not name SHALL leave as `UNKNOWN`;
+with `KEEP` it SHALL be untouched. A rejected entry, of any status, SHALL count as named. Each entry
+SHALL have the effect and counter below:
+
+| Stored             | Sent                               | Effect                                                                                   | Counter     |
+| :----------------- | :--------------------------------- | :--------------------------------------------------------------------------------------- | :---------- |
+| Never seen         | `IN_PORTFOLIO`                     | Created                                                                                  | `created`   |
+| In the portfolio   | `IN_PORTFOLIO`                     | Replaced in full; promises untouched                                                     | `updated`   |
+| Left               | `IN_PORTFOLIO`                     | Back in the portfolio                                                                    | `returned`  |
+| In the portfolio   | `CAUGHT_UP`, `PAID_OFF`            | Leaves; its PENDING promises become MET                                                  | `left`      |
+| In the portfolio   | `WRITTEN_OFF`, `OTHER`             | Leaves; its PENDING promises become EXPIRED, or for `OTHER` follow the loan              | `left`      |
+| Left as `UNKNOWN`  | Any leaving status                 | The exit takes that status; the promises it expired become MET for the two paid statuses | `corrected` |
+| Left with status X | X                                  | Nothing                                                                                  | `unchanged` |
+| Left with status X | Another, within 7 days of the exit | The exit takes the new status; the promises that exit resolved follow it                 | `corrected` |
+| Left with status X | Another, later                     | Nothing; warning `STATUS_NOT_CHANGED`                                                    | `unchanged` |
+| Never seen         | Any leaving status                 | Nothing is stored                                                                        | `notFound`  |
+
+An account archived without an exit SHALL read as `UNKNOWN`, and a leaving status for it SHALL count
+as `unchanged`. A promise an exit resolved, MET or EXPIRED, SHALL carry that exit's id. The number of
+entries SHALL always equal `created + updated + returned + corrected + unchanged + notFound` plus the
+four sent leaving statuses in `left` plus the rejected entries; `notListed` SHALL count the accounts
+in the portfolio that were not named, and with `REMOVE` it SHALL equal `left.UNKNOWN`.
+
+An `IN_PORTFOLIO` entry SHALL replace the account: an optional value that is omitted, `null` or not
+usable SHALL be stored as null, never as 0, also over a stored 0, and `cleared` SHALL count per field
+the accounts whose stored value was emptied. Hand-corrected `fullName`, `phone` and `email` SHALL
+stay while the entry sends the value from before the correction, or none. A phone SHALL be stored
+normalized to E.164 and SHALL be usable only with its country code.
+
+A rejected entry for an account in the portfolio SHALL leave the account as it was and SHALL hold it
+from contact (`syncRejectedAt`) until an accepted entry for it. `dryRun: true` SHALL return the
+result the call would have and write nothing. Every call that saves SHALL write the day's principal
+total from the accounts in the portfolio after it, and the portfolio's `accountCount`,
+`totalOutstandingBalance` and `lastSyncedAt`.
+
+An `IN_PORTFOLIO` entry within 7 days of an `UNKNOWN` exit SHALL undo that exit: every promise it
+expired SHALL be PENDING again, due or not, and campaign counters and suppression SHALL stay. Any
+other return SHALL start a new stay: `intentStatus` and `suppressUntil` cleared, and each of the
+account's campaign states with `attemptCount` 0, `attemptsToday` 0 and `suppressUntil` null; no
+promise reopens and the gestiones and promises stay. Both SHALL set the exit's `reenteredAt`.
+
+#### Scenario: An account not named leaves and comes back
+
+- **WHEN** a `REMOVE` call leaves out an account with a PENDING promise
+- **THEN** the account leaves as `UNKNOWN` and the promise is EXPIRED
+- **AND WHEN** it comes back as `IN_PORTFOLIO` 2 days later, even past the promise's due date
+- **THEN** the promise is PENDING again
+
+#### Scenario: A late correction is refused with a warning
+
+- **WHEN** an exit sent as `OTHER` is sent as `CAUGHT_UP` 2 days later
+- **THEN** the promise that exit expired is MET
+- **AND WHEN** the correction comes 30 days later instead
+- **THEN** nothing changes and the warning `STATUS_NOT_CHANGED` is returned
+
+#### Scenario: A return after a paid exit starts a new stay
+
+- **WHEN** an account with `intentStatus` INTENT_MET, at a campaign's attempt cap, left as
+  `PAID_OFF` and comes back as `IN_PORTFOLIO` 30 days later
+- **THEN** the next tick dispatches to it
+- **AND** its earlier gestiones are still listed
+
+#### Scenario: One bad entry doesn't fail the call
+
+- **WHEN** one of 300 entries has a negative balance
+- **THEN** 299 are saved and that entry is in `rejected`
+- **AND** its account stays in the portfolio with its stored values and is held from contact
+
+#### Scenario: The same call twice
+
+- **WHEN** the same call is sent twice
+- **THEN** the second changes no account, exit or promise
+
+### Requirement: Two layers of sync validation
+
+A strict shape schema SHALL decide whether a `portfolios.sync` call fails, with QCobro's own codes
+and never the validator's: `REQUIRED` (a missing `portfolioId`, `missingAccounts`, `accounts` or
+entry `externalId`), `INVALID_VALUE` (`missingAccounts` not `REMOVE` or `KEEP`, `accounts` not a
+list of objects) and `UNKNOWN_FIELD` (a key that doesn't exist, at the top or in an entry). The
+function SHALL also fail the call with `EMPTY_REMOVE` when `REMOVE` has no `IN_PORTFOLIO` entry and
+would remove accounts as missing, and with `FIELD_UNUSABLE` when one field is unusable in more than
+half of the entries that carry it, and in at least 10. Nothing SHALL be saved when the call fails.
+
+Entry values SHALL be checked one entry at a time. An entry SHALL be rejected with `REQUIRED`
+(`status`, `fullName`, `outstandingBalance` or the `outstandingPrincipal` key missing on an
+`IN_PORTFOLIO` entry), `INVALID_VALUE` (an unknown status, a required value that is not usable) or
+`DUPLICATE` (every entry with an `externalId` that appears more than once). The result SHALL carry
+the warnings `VALUE_DROPPED`, `NO_CONTACT_DATA`, `PRINCIPAL_ABOVE_BALANCE`, `STATUS_NOT_CHANGED`
+and `LARGE_REMOVAL`, each with its count and its first 100 entries. The values of a leaving entry
+other than `externalId` and `status` SHALL be neither checked nor stored.
+
+#### Scenario: A call without missingAccounts fails
+
+- **WHEN** a call omits `missingAccounts`, or carries a key such as `termsAmount`
+- **THEN** it fails with `REQUIRED` or `UNKNOWN_FIELD` and nothing is saved
+
+#### Scenario: National phones
+
+- **WHEN** 300 entries carry phones in national format (`809-555-0123`)
+- **THEN** the call fails with `FIELD_UNUSABLE`
+- **AND WHEN** only 3 of 300 do
+- **THEN** those accounts are saved without phone and listed in `VALUE_DROPPED`
+
+#### Scenario: An empty REMOVE
+
+- **WHEN** a `REMOVE` call has `accounts: []` and the portfolio has accounts
+- **THEN** it fails with `EMPTY_REMOVE`
+- **AND WHEN** a `REMOVE` call has only leaving entries that name every account
+- **THEN** it is accepted
+
+### Requirement: A promise follows its loan between portfolios of one client
+
+A _sibling_ SHALL be the account with the same `externalId` in another portfolio of the workspace
+with the same `clientId` (compared exactly); with more than one, the one created last. When an
+account with a PENDING promise leaves as `UNKNOWN` or `OTHER` while a sibling is in its portfolio,
+the promise SHALL move to the sibling and stay PENDING. When an account is created or returns within
+7 days of a sibling's `UNKNOWN` or `OTHER` exit, the promises that exit expired SHALL move to it and
+be PENDING again, due or not, with no exit linked. A moved promise due today or later SHALL suppress
+the receiving account until the end of its due date in the workspace's timezone, unless it is already
+suppressed later; a new stay clears suppression first. A `PAID_OFF`, `CAUGHT_UP` or `WRITTEN_OFF`
+exit SHALL never move a promise, and a correction or an undo SHALL not touch a promise that moved.
+Calls for portfolios with the same `clientId` SHALL run one at a time.
+
+#### Scenario: The loan moves to the next portfolio
+
+- **WHEN** a loan with a PENDING promise due in 5 days is in portfolio A, and portfolio B with the
+  same `clientId` adds it before or after A's `REMOVE` call leaves it out, or at the same time
+- **THEN** the promise is PENDING on B's account and A's account has no PENDING promise
+- **AND** the next tick excludes B's account as `account_suppressed` until the due date
+
+#### Scenario: Another client
+
+- **WHEN** the same move happens between portfolios with different `clientId`
+- **THEN** the promise expires in A and B's account is contacted
+
+### Requirement: Outreach templates read the new loan names
+
+The outreach render context SHALL carry `originalPrincipal`, `installmentAmount`,
+`installmentFrequency` and `totalInstallments` beside the old names, which stay. A null SHALL render
+empty under the new names.
+
+#### Scenario: An installment amount the lender didn't send
+
+- **WHEN** a template renders `{{installmentAmount}}` for an account whose installment amount is null
+- **THEN** it renders empty

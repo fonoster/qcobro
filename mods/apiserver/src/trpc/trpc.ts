@@ -1,15 +1,30 @@
 import { initTRPC, TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { ValidationError } from "@qcobro/common";
 import type { Context } from "./context.js";
+
+/**
+ * The field errors of a validation failure: an input schema's ZodError, or a ValidationError a
+ * procedure raised after its schema passed (see `asBadRequest`).
+ */
+function validationOf(cause: unknown) {
+  if (cause instanceof ValidationError) return cause.toJSON();
+  if (cause instanceof z.ZodError) return new ValidationError(cause).toJSON();
+  return undefined;
+}
 
 const t = initTRPC.context<Context>().create({
   // Surface a machine-readable category on every error so clients can branch
-  // on the failure type without parsing message strings.
+  // on the failure type without parsing message strings, and the field errors of a
+  // validation failure.
   errorFormatter({ shape, error }) {
+    const validation = error.code === "BAD_REQUEST" ? validationOf(error.cause) : undefined;
     return {
       ...shape,
       data: {
         ...shape.data,
-        category: error.code
+        category: error.code,
+        ...(validation ? { validation } : {})
       }
     };
   }

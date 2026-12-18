@@ -37,6 +37,7 @@ import type {
  */
 
 const SUPPRESSION_DECISIONS = new Set([
+  "sync_rejected",
   "no_phone",
   "no_email",
   "intent_suppressed",

@@ -53,7 +53,11 @@ export const listAccountsInputSchema = z.object({
   limit: z.number().int().min(1).max(200).default(50),
   offset: z.number().int().min(0).default(0),
   // Text contained in the name, externalId or phone; "" means no filter.
-  search: z.string().trim().optional()
+  search: z.string().trim().optional(),
+  // IN_PORTFOLIO lists the active accounts; any other status, those that left with it.
+  status: z
+    .enum(["IN_PORTFOLIO", "CAUGHT_UP", "PAID_OFF", "WRITTEN_OFF", "OTHER", "UNKNOWN"])
+    .default("IN_PORTFOLIO")
 });
 export type ListAccountsInput = z.infer<typeof listAccountsInputSchema>;
 

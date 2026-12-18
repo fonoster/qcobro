@@ -128,7 +128,7 @@ export interface PortfolioClient {
           PortfolioAccountRecord,
           "id" | "portfolioId" | "externalId" | "createdAt" | "updatedAt"
         >
-      > & { contactCorrections?: ContactCorrections };
+      > & { contactCorrections?: ContactCorrections; syncRejectedAt?: null };
     }): Promise<StoredPortfolioAccount>;
 
     updateMany(args: {
@@ -182,3 +182,50 @@ export interface UpdateAccountClient {
 }
 
 export type { CreatePortfolioInput, UpdatePortfolioInput, DeletePortfolioInput, AccountRowInput };
+
+/** Where a `portfolios.sync` entry was found: always the `accounts` list. */
+export interface SyncEntryRef {
+  list: "accounts";
+  index: number;
+  externalId: string;
+}
+
+export interface SyncRejectedEntry extends SyncEntryRef {
+  errors: { field: string; code: string; message: string }[];
+}
+
+export interface SyncWarning {
+  code: string;
+  message: string;
+  count: number;
+  /** The first 100 entries the warning concerns. */
+  entries: (SyncEntryRef & { field?: string })[];
+}
+
+export interface PortfolioSyncResult {
+  dryRun: boolean;
+  accounts: {
+    /** IN_PORTFOLIO, never seen. */
+    created: number;
+    /** IN_PORTFOLIO, was in the portfolio. */
+    updated: number;
+    /** IN_PORTFOLIO, had left. */
+    returned: number;
+    /** A leaving status that replaced a different stored one, UNKNOWN included. */
+    corrected: number;
+    /** A leaving status that changed nothing. */
+    unchanged: number;
+    /** A leaving status for an externalId never in the portfolio; nothing is stored. */
+    notFound: number;
+    /** Accounts that left in this call, by status. */
+    left: Record<"CAUGHT_UP" | "PAID_OFF" | "WRITTEN_OFF" | "OTHER" | "UNKNOWN", number>;
+    /** Accounts in the portfolio that `accounts` did not name; with REMOVE it equals left.UNKNOWN. */
+    notListed: number;
+    /** Accounts in the portfolio after the call. */
+    inPortfolio: number;
+    /** Per field: accounts whose stored value this call emptied. */
+    cleared: Record<string, number>;
+  };
+  rejected: SyncRejectedEntry[];
+  warnings: SyncWarning[];
+}

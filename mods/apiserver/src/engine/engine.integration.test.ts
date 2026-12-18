@@ -14,6 +14,7 @@ import { createEngine } from "./engine.js";
 import { createPrismaEngineClient } from "./prismaEngineClient.js";
 import { createEngineRunner } from "./runner.js";
 import { createEventPruner } from "./eventSink.js";
+import { createPortfolioSync } from "../functions/portfolios/sync.js";
 import {
   EmulatedOutboundCallClient,
   EmulatedSmsClient,
@@ -82,6 +83,7 @@ describe("campaigns engine (integration)", { skip: SKIP }, () => {
       billing?: BillingConfig;
       consecutiveSystemErrorPauseThreshold?: number;
       voice?: EmulatedOutboundCallClient;
+      now?: Date;
     } = {}
   ) {
     return createEngine({
@@ -95,7 +97,7 @@ describe("campaigns engine (integration)", { skip: SKIP }, () => {
       ],
       twilioFromNumbers: ["+15550009999"],
       fonosterPrerecordedAppRef: opts.voice ? "app-prerecorded" : null,
-      clock: { now: () => NOW },
+      clock: { now: () => opts.now ?? NOW },
       voicePerMinute: opts.voice ? 60 : 0,
       smsPerMinute: 60,
       emailPerMinute: 0,
@@ -539,5 +541,268 @@ describe("campaigns engine (integration)", { skip: SKIP }, () => {
     assert.equal(await prisma.engineEvent.findUnique({ where: { id: oldId } }), null);
     assert.ok(await prisma.engineEvent.findUnique({ where: { id: newId } }));
     await prisma.engineEvent.delete({ where: { id: newId } });
+  });
+
+  describe("portfolios.sync and who is dispatched", () => {
+    const DAY = 86_400_000;
+    const sync = createPortfolioSync(prisma, ws);
+    let line = 0;
+    const entry = (externalId: string, fields: Record<string, unknown> = {}) => ({
+      externalId,
+      status: "IN_PORTFOLIO",
+      fullName: `Cuenta ${externalId}`,
+      outstandingBalance: 8500,
+      outstandingPrincipal: 6000,
+      phone: `+1809555${String(1000 + (line++ % 9000))}`,
+      ...fields
+    });
+    const out = (externalId: string, status: string) => ({ externalId, status });
+
+    /** A campaign over the portfolios, open every day and hour, with room for many attempts. */
+    async function seedSyncCampaign(portfolioIds: string[], maxAttemptsPerAccount = 100) {
+      await prisma.campaign.updateMany({
+        where: { workspaceRef: ws, status: "ACTIVE" },
+        data: { status: "COMPLETED" }
+      });
+      const tmpl = await prisma.agentTemplate.create({
+        data: {
+          workspaceRef: ws,
+          name: "SMS agent",
+          type: "SMS",
+          smsConfig: { create: { messageBody: "Hola {{firstName}}" } }
+        }
+      });
+      const camp = await prisma.campaign.create({
+        data: {
+          workspaceRef: ws,
+          name: "Sync campaign",
+          agentTemplateId: tmpl.id,
+          status: "ACTIVE",
+          startDate: new Date("2026-01-01T00:00:00Z"),
+          endDate: new Date("2030-12-31T00:00:00Z"),
+          startTime: "00:00",
+          endTime: "23:59",
+          daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+          maxAttemptsPerAccount,
+          maxAttemptsPerDay: 100,
+          portfolios: { create: portfolioIds.map((portfolioId) => ({ portfolioId })) }
+        }
+      });
+      return camp.id;
+    }
+
+    const makePortfolio = async (clientId: string) =>
+      (await prisma.portfolio.create({ data: { workspaceRef: ws, name: clientId, clientId } })).id;
+
+    /** One tick at `at`: the accounts it dispatched to and every decision, by account. */
+    async function tickAt(campaignId: string, at = new Date()) {
+      const report = await makeEngine(new EmulatedSmsClient(), { now: at }).tick();
+      const decisions = report.campaigns.find((c) => c.campaignId === campaignId)?.decisions ?? [];
+      return {
+        dispatched: decisions
+          .filter((d) => d.decision === "dispatched")
+          .map((d) => d.portfolioAccountId)
+          .sort(),
+        decision: (id: string) => decisions.find((d) => d.portfolioAccountId === id)?.decision
+      };
+    }
+
+    const account = (portfolioId: string, externalId: string) =>
+      prisma.portfolioAccount.findFirstOrThrow({ where: { portfolioId, externalId } });
+
+    it("after each kind of entry, a tick dispatches to exactly the accounts in the portfolio not held", async () => {
+      const portfolioId = await makePortfolio(`cli-table-${tag}`);
+      const campaignId = await seedSyncCampaign([portfolioId]);
+      const expectTick = async () => {
+        const active = await prisma.portfolioAccount.findMany({
+          where: { portfolioId, archivedAt: null, syncRejectedAt: null },
+          select: { id: true }
+        });
+        const { dispatched } = await tickAt(campaignId);
+        assert.deepEqual(dispatched, active.map((a) => a.id).sort());
+        return dispatched.length;
+      };
+
+      // Created.
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: ["A", "B", "C", "D", "E"].map((id) => entry(id))
+      });
+      assert.equal(await expectTick(), 5);
+
+      // Updated, left with each status, and a rejected entry that holds E.
+      await sync({
+        portfolioId,
+        missingAccounts: "REMOVE",
+        accounts: [
+          entry("A", { outstandingBalance: 100 }),
+          out("B", "PAID_OFF"),
+          out("C", "WRITTEN_OFF"),
+          out("D", "OTHER"),
+          entry("E", { outstandingBalance: -1 })
+        ]
+      });
+      const e = await account(portfolioId, "E");
+      assert.equal((await tickAt(campaignId)).decision(e.id), "sync_rejected");
+      assert.equal(await expectTick(), 1);
+
+      // Returned, corrected, unchanged, not found, and E accepted again.
+      await sync({
+        portfolioId,
+        missingAccounts: "KEEP",
+        accounts: [
+          entry("B"),
+          out("C", "OTHER"),
+          out("D", "OTHER"),
+          out("F", "PAID_OFF"),
+          entry("E")
+        ]
+      });
+      assert.equal(await expectTick(), 3);
+
+      // Left as UNKNOWN, then corrected.
+      await sync({ portfolioId, missingAccounts: "REMOVE", accounts: [entry("A")] });
+      assert.equal(await expectTick(), 1);
+      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [out("B", "CAUGHT_UP")] });
+      assert.equal(await expectTick(), 1);
+    });
+
+    it("a return after a paid exit 30 days ago is a new stay: contacted again, history kept", async () => {
+      const portfolioId = await makePortfolio(`cli-stay-${tag}`);
+      const campaignId = await seedSyncCampaign([portfolioId], 1);
+      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("X")] });
+      const x = await account(portfolioId, "X");
+      assert.deepEqual((await tickAt(campaignId)).dispatched, [x.id]);
+      assert.equal((await tickAt(campaignId)).decision(x.id), "lifetime_cap");
+      await prisma.portfolioAccount.update({
+        where: { id: x.id },
+        data: { intentStatus: "INTENT_MET" }
+      });
+
+      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [out("X", "PAID_OFF")] });
+      await prisma.accountExit.updateMany({
+        where: { portfolioId },
+        data: { exitedAt: new Date(Date.now() - 30 * DAY) }
+      });
+      const back = await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("X")] });
+      assert.equal(back.accounts.returned, 1);
+
+      assert.deepEqual((await tickAt(campaignId)).dispatched, [x.id]);
+      assert.equal(
+        await prisma.accountContactLog.count({ where: { portfolioAccountId: x.id } }),
+        2
+      );
+    });
+
+    describe("a promise follows its loan to the next portfolio of the same client", () => {
+      /** Portfolio A holds loan L1 with a promise due in 5 days; B is the next portfolio. */
+      async function setup(name: string, sameClient = true) {
+        const clientId = `cli-${name}-${tag}`;
+        const a = await makePortfolio(clientId);
+        const b = await makePortfolio(sameClient ? clientId : `${clientId}-other`);
+        const campaignId = await seedSyncCampaign([a, b]);
+        await sync({
+          portfolioId: a,
+          missingAccounts: "KEEP",
+          accounts: [entry("L0"), entry("L1")]
+        });
+        const fromAccount = await account(a, "L1");
+        const log = await prisma.accountContactLog.create({
+          data: { portfolioAccountId: fromAccount.id, agentType: "SMS", contactedAt: new Date() }
+        });
+        const dueDate = new Date(Date.now() + 5 * DAY);
+        const promise = await prisma.paymentPromise.create({
+          data: { contactLogId: log.id, portfolioAccountId: fromAccount.id, dueDate }
+        });
+        return {
+          campaignId,
+          promise,
+          dueDate,
+          fromAccount,
+          removeFromA: () =>
+            sync({ portfolioId: a, missingAccounts: "REMOVE", accounts: [entry("L0")] }),
+          addToB: () => sync({ portfolioId: b, missingAccounts: "KEEP", accounts: [entry("L1")] }),
+          b
+        };
+      }
+
+      async function expectFollowed(s: Awaited<ReturnType<typeof setup>>) {
+        const to = await account(s.b, "L1");
+        const promise = await prisma.paymentPromise.findUniqueOrThrow({
+          where: { id: s.promise.id }
+        });
+        assert.deepEqual(
+          [promise.status, promise.portfolioAccountId, promise.expiredByExitId],
+          ["PENDING", to.id, null]
+        );
+        const left = await prisma.paymentPromise.count({
+          where: { portfolioAccountId: s.fromAccount.id, status: "PENDING" }
+        });
+        assert.equal(left, 0);
+        assert.equal((await tickAt(s.campaignId)).decision(to.id), "account_suppressed");
+        const after = await tickAt(s.campaignId, new Date(s.dueDate.getTime() + 2 * DAY));
+        assert.ok(after.dispatched.includes(to.id));
+      }
+
+      it("when B adds the loan before A's REMOVE leaves it out", async () => {
+        const s = await setup("b-first");
+        await s.addToB();
+        await s.removeFromA();
+        await expectFollowed(s);
+      });
+
+      it("when A's REMOVE comes first and B adds the loan the next day", async () => {
+        const s = await setup("a-first");
+        await s.removeFromA();
+        await s.addToB();
+        await expectFollowed(s);
+      });
+
+      it("when both calls run at the same time", async () => {
+        const s = await setup("together");
+        await Promise.all([s.removeFromA(), s.addToB()]);
+        await expectFollowed(s);
+      });
+
+      for (const order of ["b-first", "a-first"] as const) {
+        it(`when B's account returns after leaving as PAID_OFF 30 days earlier (${order})`, async () => {
+          const s = await setup(`return-${order}`);
+          await s.addToB();
+          await sync({
+            portfolioId: s.b,
+            missingAccounts: "KEEP",
+            accounts: [out("L1", "PAID_OFF")]
+          });
+          await prisma.accountExit.updateMany({
+            where: { portfolioId: s.b },
+            data: { exitedAt: new Date(Date.now() - 30 * DAY) }
+          });
+          if (order === "b-first") {
+            await s.addToB();
+            await s.removeFromA();
+          } else {
+            await s.removeFromA();
+            await s.addToB();
+          }
+          await expectFollowed(s);
+        });
+      }
+
+      it("but not between portfolios of different clients", async () => {
+        const s = await setup("other-client", false);
+        await s.addToB();
+        await s.removeFromA();
+        const promise = await prisma.paymentPromise.findUniqueOrThrow({
+          where: { id: s.promise.id }
+        });
+        assert.deepEqual(
+          [promise.status, promise.portfolioAccountId],
+          ["EXPIRED", s.fromAccount.id]
+        );
+        const to = await account(s.b, "L1");
+        assert.ok((await tickAt(s.campaignId)).dispatched.includes(to.id));
+      });
+    });
   });
 });
