@@ -192,7 +192,7 @@ DATABASE_URL=postgresql://qcobro:qcobro@postgres:5432/qcobro?schema=public \
 ```
 
 CI runs the integration tests too: `.devcontainer/ci-e2e.sh`, the e2e job's script, runs them
-against the dev container's database before Playwright, with `QCOBRO_REQUIRE_DB=1` so a suite
+one file at a time against the dev container's database before Playwright, with `QCOBRO_REQUIRE_DB=1` so a suite
 fails instead of skipping when `DATABASE_URL` is missing.
 
 Spec ↔ test map (a few):
