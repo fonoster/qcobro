@@ -6366,9 +6366,9 @@
                         {
                           "type": "text",
                           "id": "pn000o",
-                          "name": "RD$61,500",
+                          "name": "RD$246,000",
                           "fill": "$ui:--foreground",
-                          "content": "RD$61,500",
+                          "content": "RD$246,000",
                           "fontFamily": "$ui:--font-primary",
                           "fontSize": 24,
                           "fontWeight": "500"
@@ -6376,9 +6376,19 @@
                         {
                           "type": "text",
                           "id": "pn000p",
-                          "name": "13 cuentas con gestión",
+                          "name": "38 pagos con gestión",
                           "fill": "$ui:--muted-foreground",
-                          "content": "13 cuentas con gestión",
+                          "content": "38 pagos con gestión",
+                          "fontFamily": "$ui:--font-secondary",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "pn0r01",
+                          "name": "Sin gestión reciente: RD$32,400 · 5 pagos",
+                          "fill": "$ui:--muted-foreground",
+                          "content": "Sin gestión reciente: RD$32,400 · 5 pagos",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 12,
                           "fontWeight": "normal"
@@ -8749,9 +8759,9 @@
                         {
                           "type": "text",
                           "id": "pn006x",
-                          "name": "RD$61,500",
+                          "name": "RD$246,000",
                           "fill": "$ui:--foreground",
-                          "content": "RD$61,500",
+                          "content": "RD$246,000",
                           "fontFamily": "$ui:--font-primary",
                           "fontSize": 24,
                           "fontWeight": "500"
@@ -8759,9 +8769,19 @@
                         {
                           "type": "text",
                           "id": "pn006y",
-                          "name": "13 cuentas con gestión",
+                          "name": "38 pagos con gestión",
                           "fill": "$ui:--muted-foreground",
-                          "content": "13 cuentas con gestión",
+                          "content": "38 pagos con gestión",
+                          "fontFamily": "$ui:--font-secondary",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "pn0r02",
+                          "name": "Sin gestión reciente: RD$32,400 · 5 pagos",
+                          "fill": "$ui:--muted-foreground",
+                          "content": "Sin gestión reciente: RD$32,400 · 5 pagos",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 12,
                           "fontWeight": "normal"
