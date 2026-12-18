@@ -445,8 +445,8 @@ test.describe("console restyle — sign-in and workspaces", () => {
 });
 
 /**
- * Panel and Cartera detail (issue #250): the Panel leads with the portfolio's size, and the
- * Cartera detail goes straight from its header to the accounts, with no Recuperación section.
+ * Panel and Cartera detail (issues #250, #280): the Panel leads with what the active accounts
+ * owe, and the Cartera detail goes straight from its header to the accounts, with no Recuperación section.
  */
 test.describe("console restyle — Panel and Cartera detail", () => {
   test("panel: KPI order", async ({ page }) => {
@@ -462,20 +462,15 @@ test.describe("console restyle — Panel and Cartera detail", () => {
     await expect(page.getByText("ID del espacio")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Copiar ID del espacio" })).toHaveCount(0);
 
-    const names = [
-      "Cuentas en gestión",
-      "Saldo pendiente",
-      "Recuperado",
-      "Contacto",
-      "Promesas cumplidas"
-    ];
+    const names = ["Saldo pendiente", "Recuperado", "Contacto", "Promesas cumplidas"];
     await expect(page.getByRole("group", { name: "Promesas cumplidas" })).toBeVisible();
     const order = await page
+      .getByRole("main")
       .getByRole("group")
       .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") ?? ""));
     // Contacto's label names its window ("Contacto · 14 d"), which follows the page filter.
     const base = order.map((label) => label.split(" · ")[0]);
-    expect(base.filter((label) => names.includes(label))).toEqual(names);
+    expect(base).toEqual(names);
 
     // Each card shows its label and value on one line, unclipped, at 1280 px.
     for (const name of names) {
@@ -508,6 +503,52 @@ test.describe("console restyle — Panel and Cartera detail", () => {
     await expect(contact.getByText("—", { exact: true })).toBeVisible();
     await filter.getByRole("radio", { name: "Hoy" }).click();
     await expect(page.getByRole("group", { name: "Contacto · 24 h" })).toBeVisible();
+  });
+
+  test("panel: pending balance names its accounts", async ({ page }) => {
+    await signUpAndEnter(page, newOwner("panel-balance"), `QA Saldo ${Date.now()}`);
+    const stamp = Date.now();
+    const portfolioName = `Cartera ${stamp}`;
+    const balance = page.getByRole("group", { name: "Saldo pendiente" });
+
+    await page.getByRole("link", { name: "Carteras" }).click();
+    await page
+      .getByRole("button", { name: /Nueva cartera/ })
+      .first()
+      .click();
+    await page.getByLabel("Nombre de la cartera").fill(portfolioName);
+    await page.getByLabel("ID del cliente").fill(`cli-${stamp}`);
+    await page.getByRole("button", { name: "Crear cartera" }).click();
+    await page.getByText(portfolioName).click();
+    await expect(page).toHaveURL(/\/portfolios\/[a-f0-9-]+$/);
+    const portfolioUrl = page.url();
+
+    await page.getByRole("button", { name: "Sincronizar CSV" }).click();
+    await page.locator('input[type="file"]').setInputFiles(CSV);
+    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
+    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await page.goto("/");
+    await expect(balance).toContainText("4,800");
+    await expect(balance.getByText("por cobrar de 1 cuenta activa", { exact: true })).toBeVisible();
+
+    await page.goto(portfolioUrl);
+    await page.getByRole("button", { name: "Sincronizar CSV" }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "accounts-2.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "loan_id,full_name,phone_number,outstanding_balance,days_past_due\n" +
+          "FT-E2E-1,María E2E,+17853178070,4800,32\n" +
+          "FT-E2E-2,Ana E2E,+17853178071,6100,12\n"
+      )
+    });
+    await page.getByRole("button", { name: "Importar 2 cuentas" }).click();
+    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await page.goto("/");
+    await expect(balance).toContainText("10,900");
+    await expect(
+      balance.getByText("por cobrar de 2 cuentas activas", { exact: true })
+    ).toBeVisible();
   });
 
   test("cartera: no recovery section", async ({ page }) => {

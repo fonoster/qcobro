@@ -6289,55 +6289,6 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "pn000i",
-                      "name": "KPI Cuentas en gestión",
-                      "layout": "vertical",
-                      "width": "fill_container",
-                      "fill": "$ui:--card",
-                      "cornerRadius": 12,
-                      "stroke": "$ui:--border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "gap": 10,
-                      "padding": [
-                        16,
-                        18
-                      ],
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "pn000f",
-                          "name": "Cuentas en gestión",
-                          "fill": "$ui:--muted-foreground",
-                          "content": "Cuentas en gestión",
-                          "fontFamily": "$ui:--font-secondary",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "pn000g",
-                          "name": "12,430",
-                          "fill": "$ui:--foreground",
-                          "content": "12,430",
-                          "fontFamily": "$ui:--font-primary",
-                          "fontSize": 24,
-                          "fontWeight": "500"
-                        },
-                        {
-                          "type": "text",
-                          "id": "pn000h",
-                          "name": "activas",
-                          "fill": "$ui:--muted-foreground",
-                          "content": "activas",
-                          "fontFamily": "$ui:--font-secondary",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
                       "id": "pn000m",
                       "name": "KPI Saldo pendiente",
                       "layout": "vertical",
@@ -6376,9 +6327,9 @@
                         {
                           "type": "text",
                           "id": "pn000l",
-                          "name": "por cobrar",
+                          "name": "por cobrar de 12,430 cue",
                           "fill": "$ui:--muted-foreground",
-                          "content": "por cobrar",
+                          "content": "por cobrar de 12,430 cuentas activas",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 12,
                           "fontWeight": "normal"
@@ -8721,55 +8672,6 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "pn006r",
-                      "name": "KPI Cuentas en gestión",
-                      "layout": "vertical",
-                      "width": "fill_container",
-                      "fill": "$ui:--card",
-                      "cornerRadius": 12,
-                      "stroke": "$ui:--border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "gap": 10,
-                      "padding": [
-                        16,
-                        18
-                      ],
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "pn006o",
-                          "name": "Cuentas en gestión",
-                          "fill": "$ui:--muted-foreground",
-                          "content": "Cuentas en gestión",
-                          "fontFamily": "$ui:--font-secondary",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        },
-                        {
-                          "type": "text",
-                          "id": "pn006p",
-                          "name": "12,430",
-                          "fill": "$ui:--foreground",
-                          "content": "12,430",
-                          "fontFamily": "$ui:--font-primary",
-                          "fontSize": 24,
-                          "fontWeight": "500"
-                        },
-                        {
-                          "type": "text",
-                          "id": "pn006q",
-                          "name": "activas",
-                          "fill": "$ui:--muted-foreground",
-                          "content": "activas",
-                          "fontFamily": "$ui:--font-secondary",
-                          "fontSize": 12,
-                          "fontWeight": "normal"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
                       "id": "pn006v",
                       "name": "KPI Saldo pendiente",
                       "layout": "vertical",
@@ -8808,9 +8710,9 @@
                         {
                           "type": "text",
                           "id": "pn006u",
-                          "name": "por cobrar",
+                          "name": "por cobrar de 12,430 cue",
                           "fill": "$ui:--muted-foreground",
-                          "content": "por cobrar",
+                          "content": "por cobrar de 12,430 cuentas activas",
                           "fontFamily": "$ui:--font-secondary",
                           "fontSize": 12,
                           "fontWeight": "normal"

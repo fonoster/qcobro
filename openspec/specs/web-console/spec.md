@@ -579,7 +579,7 @@ fulfillment rate.
 ### Requirement: Panel de control reads live workspace data
 
 The Panel de control (home) SHALL source its activity and per-cartera widgets, and the
-"Cuentas en gestión" KPI, from live workspace data rather than mock constants.
+"Saldo pendiente" KPI, from live workspace data rather than mock constants.
 
 - "Gestiones recientes" SHALL list the most recent recorded outreach attempts
   (`AccountContactLog`) for the active workspace, each showing the account/customer
@@ -588,8 +588,11 @@ The Panel de control (home) SHALL source its activity and per-cartera widgets, a
   recovery-progress metric exists yet, each cartera's progress SHALL be a simulated value
   between 10% and 80%, derived deterministically from the cartera so it is stable across
   renders.
-- The "Cuentas en gestión" KPI SHALL show the total number of accounts under management,
-  computed as the sum of the active carteras' account counts.
+- The KPI row SHALL show exactly four cards, in this order: "Saldo pendiente", "Recuperado",
+  "Contacto" and "Promesas cumplidas".
+- The "Saldo pendiente" KPI SHALL show the total outstanding balance of the active carteras,
+  and beneath it how many active accounts owe it, computed as the sum of the active carteras'
+  account counts ("por cobrar de 2 cuentas activas"; "por cobrar de 1 cuenta activa").
 - The contact-rate KPI SHALL show the windowed, account-level contact rate as a percentage,
   with a period control **inside that card**. The control SHALL offer 24 hours, 7, 14 and 28
   days and SHALL default to 7 days, and changing it SHALL re-read the statistic for the new
@@ -598,7 +601,7 @@ The Panel de control (home) SHALL source its activity and per-cartera widgets, a
   rather than as a collapse.
 
   Periods SHALL be spelled out ("7 días"), both in the collapsed control and in the open menu.
-  Because that control shares its row with the card's label, and five cards share the page row,
+  Because that control shares its row with the card's label, and four cards share the page row,
   the card's label SHALL be the short form ("Contacto" / "Contact") rather than a full "contact
   rate" phrase — the percentage already establishes that it is a rate. Below roughly a 1280px
   viewport the two still compete and the label truncates; widening the row is tracked
@@ -620,6 +623,12 @@ semantics.
 - **THEN** "Gestiones recientes" shows real recent contact-log entries for the workspace
 - **AND** when there are no recorded attempts, the widget shows an empty state rather than
   mock rows
+
+#### Scenario: Pending balance names its accounts
+
+- **WHEN** the active carteras hold two active accounts
+- **THEN** "Saldo pendiente" shows their total balance and "por cobrar de 2 cuentas activas"
+- **AND** with a single active account the line reads "por cobrar de 1 cuenta activa"
 
 #### Scenario: Per-cartera progress is simulated within bounds
 
