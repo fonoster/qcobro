@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.8.0](https://github.com/fonoster/qcobro/compare/v4.7.0...v4.8.0) (2026-12-18)
+
+### Features
+
+- **portfolios:** sync a portfolio with one status per account ([#294](https://github.com/fonoster/qcobro/issues/294)) ([54a649d](https://github.com/fonoster/qcobro/commit/54a649dff7e027783f095959efc46fff5524a23f))
+
 # [4.7.0](https://github.com/fonoster/qcobro/compare/v4.6.1...v4.7.0) (2026-12-18)
 
 ### Features
