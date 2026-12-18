@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
+  DEFAULT_TIMEZONE,
   localDateString,
   portfolioSyncInputSchema,
   startOfLocalDay,
@@ -81,10 +82,16 @@ function toExisting(row: AccountRow): ExistingAccount {
   };
 }
 
-/** The instant a promise due on `dueDate` stops suppressing: the end of its local day. */
-function endOfDueDay(dueDate: Date, timeZone: string): Date {
-  const next = new Date(Date.parse(`${localDateString(dueDate, timeZone)}T00:00:00Z`) + DAY_MS);
-  return startOfLocalDay(next.toISOString().slice(0, 10), timeZone);
+/**
+ * Until when a moved promise keeps its receiving account quiet: the end of the promised date in
+ * the workspace's timezone, or null once that date has passed. The promised date is stored as
+ * midnight UTC of that date, so it is read as its UTC calendar date.
+ */
+export function promiseHoldUntil(dueDate: Date, now: Date, timeZone: string): Date | null {
+  const due = dueDate.toISOString().slice(0, 10);
+  if (due < localDateString(now, timeZone)) return null;
+  const next = new Date(Date.parse(`${due}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+  return startOfLocalDay(next, timeZone);
 }
 
 /**
@@ -104,7 +111,12 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
 
     // Read before the transaction: it may insert the settings row, and recovering from a
     // concurrent insert doesn't work inside a Postgres transaction.
-    const { timezone } = await getSettings(workspaceRef);
+    // A dry run writes nothing, not even the settings row a first read would seed.
+    const { timezone } = dryRun
+      ? ((await client.workspaceSettings.findUnique({ where: { workspaceRef } })) ?? {
+          timezone: DEFAULT_TIMEZONE
+        })
+      : await getSettings(workspaceRef);
 
     try {
       return await client.$transaction(
@@ -216,6 +228,7 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
                     exits: {
                       where: {
                         reason: { in: ["UNKNOWN", "OTHER"] },
+                        reenteredAt: null,
                         exitedAt: { gte: new Date(now.getTime() - CORRECTION_WINDOW_MS) }
                       },
                       select: { id: true }
@@ -328,13 +341,12 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
           }
 
           // --- A moved promise not yet due keeps the receiving account quiet until its date.
-          const today = localDateString(now, timezone);
           for (const [accountId, dueDates] of received) {
-            const upcoming = dueDates.filter((d) => localDateString(d, timezone) >= today);
-            if (upcoming.length === 0) continue;
-            const until = new Date(
-              Math.max(...upcoming.map((d) => endOfDueDay(d, timezone).getTime()))
-            );
+            const holds = dueDates
+              .map((d) => promiseHoldUntil(d, now, timezone))
+              .filter((d): d is Date => d !== null);
+            if (holds.length === 0) continue;
+            const until = new Date(Math.max(...holds.map((d) => d.getTime())));
             await tx.portfolioAccount.updateMany({
               where: {
                 id: accountId,

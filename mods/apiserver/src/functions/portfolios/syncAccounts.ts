@@ -207,7 +207,9 @@ export function createSyncAccounts(client: SyncAccountsClient, workspaceRef: str
                 ...applyContactCorrections(account.contactCorrections, contact),
                 ...(termsAmount !== undefined ? { termsAmount } : {}),
                 ...(missedInstallments !== undefined ? { missedInstallments } : {}),
-                archivedAt: null
+                archivedAt: null,
+                // A row this sync writes ends a portfolios.sync hold.
+                syncRejectedAt: null
               }
             });
             updated++;

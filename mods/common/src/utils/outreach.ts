@@ -174,7 +174,7 @@ export function extractTemplateTokens(template: string): string[] {
  * branch on it with Handlebars conditionals, e.g.
  * `{{#if isDue}}su pago está vencido{{else}}gracias por estar al día{{/if}}`.
  * These are the variables documented in the agent console. A loan column stored as null
- * (not sent) reads as 0.
+ * (not sent) renders empty, under its old and new names; `isDue` reads it as not past due.
  */
 export function buildOutreachContext(
   stored: StoredPortfolioAccount,
@@ -192,11 +192,14 @@ export function buildOutreachContext(
     // missedInstallments, termsLength) stay numeric: a count with a thousands separator is
     // wrong, and `{{daysPastDue}}` reads correctly as-is.
     outstandingBalance: money(account.outstandingBalance),
-    principalAmount: money(account.principalAmount),
-    termsAmount: money(account.termsAmount),
+    // A loan value the lender didn't send (null) renders empty, never as 0.
+    principalAmount: money(stored.principalAmount),
+    termsAmount: money(stored.termsAmount),
+    termsLength: stored.termsLength,
+    daysPastDue: stored.daysPastDue,
+    missedInstallments: stored.missedInstallments,
     lastPaymentAmount: money(account.lastPaymentAmount),
-    // The names portfolios.sync uses. Unlike the old names above, a value the lender didn't
-    // send (null) renders empty.
+    // The names portfolios.sync uses.
     originalPrincipal: money(stored.principalAmount),
     installmentAmount: money(stored.termsAmount),
     installmentFrequency: stored.termsFrequency,

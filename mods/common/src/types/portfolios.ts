@@ -128,7 +128,7 @@ export interface PortfolioClient {
           PortfolioAccountRecord,
           "id" | "portfolioId" | "externalId" | "createdAt" | "updatedAt"
         >
-      > & { contactCorrections?: ContactCorrections };
+      > & { contactCorrections?: ContactCorrections; syncRejectedAt?: null };
     }): Promise<StoredPortfolioAccount>;
 
     updateMany(args: {
