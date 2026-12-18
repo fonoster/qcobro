@@ -204,15 +204,15 @@ model PortfolioAccount {
   preferredLanguage  String?
   bestTimeToCall     String?
   customerSegment    String?
-  principalAmount    Float                  @default(0)
+  principalAmount    Float?                 @default(0)
   // Principal still owed, from the last sync that wrote the account. Null: not sent.
   outstandingPrincipal Float?
-  termsAmount        Float                  @default(0)
+  termsAmount        Float?                 @default(0)
   termsFrequency     String?
-  termsLength        Int                    @default(0)
+  termsLength        Int?                   @default(0)
   outstandingBalance Float                  @default(0)
-  daysPastDue        Int                    @default(0)
-  missedInstallments Int                    @default(0)
+  daysPastDue        Int?                   @default(0)
+  missedInstallments Int?                   @default(0)
   lastPaymentDate    DateTime?
   lastPaymentAmount  Float?
   negotiationOptions String?
@@ -556,8 +556,8 @@ model AccountExit {
   exitedAt           DateTime
   previousSyncAt     DateTime
   // Sent values for CAUGHT_UP/PAID_OFF; otherwise the account's values before archiving.
-  missedInstallments Int
-  termsAmount        Float
+  missedInstallments Int?
+  termsAmount        Float?
   // RecoveryContext, computed once at exit and never recomputed.
   context            Json
   classifiedAt       DateTime?

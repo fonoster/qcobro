@@ -2,6 +2,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
+import { buildOutreachContext, renderTemplate } from "@qcobro/common";
 import { appRouter } from "../index.js";
 import type { Context } from "../context.js";
 
@@ -206,5 +207,67 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
       await rejects("LN-1");
       assert.equal((await read()).fullName, "María González");
     });
+  });
+
+  it("reads null loan columns as 0", async () => {
+    const portfolioId = await makePortfolio("null-loan");
+    const row = (externalId: string) => ({
+      externalId,
+      fullName: "María González",
+      phone: FILE_PHONE,
+      outstandingBalance: 1000
+    });
+    await caller.portfolios.syncAccounts({
+      portfolioId,
+      mode: "REPLACE",
+      rows: [row("LN-1"), row("LN-2")]
+    });
+    await prisma.$executeRaw`
+      UPDATE portfolio_accounts SET "principalAmount" = NULL, "termsAmount" = NULL,
+        "termsLength" = NULL, "daysPastDue" = NULL, "missedInstallments" = NULL
+      WHERE "portfolioId" = ${portfolioId}`;
+
+    const { items } = await caller.portfolios.listAccounts({ portfolioId });
+    const loan = (a: Record<string, unknown>) => [
+      a.principalAmount,
+      a.termsAmount,
+      a.termsLength,
+      a.daysPastDue,
+      a.missedInstallments
+    ];
+    assert.deepEqual(items.map(loan), [
+      [0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0]
+    ]);
+
+    const stored = await prisma.portfolioAccount.findFirstOrThrow({
+      where: { portfolioId, externalId: "LN-1" }
+    });
+    const context = buildOutreachContext(stored, { currency: "DOP", locale: "es-DO" });
+    assert.equal(
+      renderTemplate(
+        "{{principalAmount}} {{termsAmount}} {{termsLength}} {{daysPastDue}} {{missedInstallments}}",
+        context
+      ),
+      "0 0 0 0 0"
+    );
+    assert.equal(context.isDue, false);
+
+    // LN-2 leaves without a reason, then its exit's loan columns read as null too.
+    await caller.portfolios.syncAccounts({ portfolioId, mode: "REPLACE", rows: [row("LN-1")] });
+    await prisma.$executeRaw`
+      UPDATE account_exits SET "missedInstallments" = NULL, "termsAmount" = NULL
+      WHERE "portfolioId" = ${portfolioId}`;
+    const exits = await caller.portfolios.listExits({ portfolioId });
+    assert.deepEqual(
+      exits.items.map((e) => [e.missedInstallments, e.termsAmount, e.amountIfRecovered]),
+      [[0, 0, 0]]
+    );
+
+    const classified = await caller.portfolios.classifyExits({
+      portfolioId,
+      exits: [{ externalId: "LN-2", reason: "WRITTEN_OFF" }]
+    });
+    assert.equal(classified.classified, 1);
   });
 });

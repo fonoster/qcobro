@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import {
   listAccountsInputSchema,
+  readLoanColumns,
   withErrorHandlingAndValidation,
   type ListAccountsInput
 } from "@qcobro/common";
@@ -50,7 +51,7 @@ export function createListAccounts(
         }),
         client.portfolioAccount.count({ where })
       ]);
-      return { items, total };
+      return { items: items.map(readLoanColumns), total };
     }
 
     const where = searchWhere(portfolioId, search);
@@ -66,7 +67,7 @@ export function createListAccounts(
       omit: OMIT,
       orderBy: ORDER
     });
-    return { items, total };
+    return { items: items.map(readLoanColumns), total };
   };
 
   return withErrorHandlingAndValidation(fn, listAccountsInputSchema);

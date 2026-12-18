@@ -1,8 +1,9 @@
 import Handlebars from "handlebars";
-import type { PortfolioAccountRecord } from "../types/portfolios.js";
+import type { StoredPortfolioAccount } from "../types/portfolios.js";
 import type { NumberSelector, WhatsAppTemplateParam } from "../types/dispatch.js";
 import { DEFAULT_LOCALE, type Locale } from "../schemas/workspaceSettings.js";
 import { formatMoney, toNumber } from "./money.js";
+import { readLoanColumns } from "./loanColumns.js";
 
 /**
  * The workspace locale for the render in progress, read off the root context that
@@ -172,12 +173,14 @@ export function extractTemplateTokens(template: string): string[] {
  * is past due, i.e. `daysPastDue > 0`). `isDue` is a boolean so templates can
  * branch on it with Handlebars conditionals, e.g.
  * `{{#if isDue}}su pago está vencido{{else}}gracias por estar al día{{/if}}`.
- * These are the variables documented in the agent console.
+ * These are the variables documented in the agent console. A loan column stored as null
+ * (not sent) reads as 0.
  */
 export function buildOutreachContext(
-  account: PortfolioAccountRecord,
+  stored: StoredPortfolioAccount,
   opts: { currency: string; locale: Locale }
 ): Record<string, unknown> {
+  const account = readLoanColumns(stored);
   const firstName = account.fullName.trim().split(/\s+/)[0] ?? "";
   const money = (value: number | null): string | null =>
     value === null ? null : formatMoney(value, opts.locale);
