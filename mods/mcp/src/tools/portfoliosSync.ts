@@ -32,10 +32,20 @@ const entrySchema = z.strictObject({
   negotiationOptions: text
 });
 
+/** One payment the lender received; a void needs only its ids. */
+const paymentSchema = z.strictObject({
+  externalId: z.string().min(1),
+  paymentId: z.string().min(1).describe("the lender's own id for the payment; never changes"),
+  date: z.string().optional().describe("YYYY-MM-DD, the day the customer paid"),
+  amount: z.number().optional().describe("above 0"),
+  voided: z.boolean().optional().describe("true: the payment no longer exists")
+});
+
 /** The `portfolios_sync` tool input: strict at every depth, and without `missingAccounts`. */
 export const portfoliosSyncToolSchema = z.strictObject({
   portfolioId: z.string().min(1),
   accounts: z.array(entrySchema),
+  recentPayments: z.array(paymentSchema).optional(),
   dryRun: z.boolean().optional()
 });
 export type PortfoliosSyncToolInput = z.infer<typeof portfoliosSyncToolSchema>;
