@@ -148,7 +148,7 @@ export function createPrismaWhatsAppInboundClient(prisma: PrismaClient): WhatsAp
       if (!normalizedCustomer) return null;
 
       // Direct, exact match: `channelData.to` and `portfolioAccount.phone` are both written
-      // canonical E.164 at dispatch/import time (see syncAccounts.ts, dispatchOutreach.ts), so
+      // canonical E.164 at dispatch/import time (see syncEntries.ts, dispatchOutreach.ts), so
       // a JSON-path equality filter replaces the bounded recent-log scan + in-process
       // normalization this used as a stopgap (see PR #62) before phone was canonical at rest.
       //

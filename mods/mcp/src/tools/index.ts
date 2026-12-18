@@ -5,9 +5,6 @@ import {
   createPortfolioSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
-  syncAccountsInputSchema,
-  listExitsInputSchema,
-  classifyExitsInputSchema,
   recoverySummaryInputSchema,
   recoveryBreakdownInputSchema,
   recoveryListInputSchema,
@@ -19,11 +16,8 @@ import { createPortfoliosCreate } from "./portfoliosCreate.js";
 import { createPortfoliosUpdate } from "./portfoliosUpdate.js";
 import { createPortfoliosDelete } from "./portfoliosDelete.js";
 import { createPortfoliosListAccounts } from "./portfoliosListAccounts.js";
-import { createPortfoliosSyncAccounts } from "./portfoliosSyncAccounts.js";
 import { createPortfoliosSync, portfoliosSyncToolSchema } from "./portfoliosSync.js";
 import { createPortfoliosUpdateAccount } from "./portfoliosUpdateAccount.js";
-import { createPortfoliosListExits } from "./portfoliosListExits.js";
-import { createPortfoliosClassifyExits } from "./portfoliosClassifyExits.js";
 import { createRecoverySummary } from "./recoverySummary.js";
 import { createRecoveryBreakdown } from "./recoveryBreakdown.js";
 import { createRecoveryList } from "./recoveryList.js";
@@ -83,31 +77,10 @@ export function registerTools(server: McpServer, client: Client): void {
     "portfolios_sync",
     {
       description:
-        "Sends accounts of a portfolio, one entry per account with its status. IN_PORTFOLIO puts the account in the portfolio and replaces the whole account: every field left out is stored empty, so send fullName, outstandingBalance, outstandingPrincipal and every value you have. To change only contact data, use portfolios_update_account instead. CAUGHT_UP, PAID_OFF, WRITTEN_OFF and OTHER take the account out. Accounts not sent are left as they are. Pass recentPayments, the payments of the last 30 days, in every call: each is stored only when the day it was paid falls while the account was in this portfolio, and the rest are counted as ignored; resending one doesn't duplicate it, and voided: true cancels it. Pass dryRun: true to check and count without saving. Entries with a bad value come back in rejected; the rest is saved.",
+        "Sends accounts of a portfolio, one entry per account with its status. IN_PORTFOLIO puts the account in the portfolio and replaces the whole account: every field left out is stored empty, so send fullName, outstandingBalance, outstandingPrincipal and every value you have. To change only contact data, use portfolios_update_account instead. CAUGHT_UP, PAID_OFF, WRITTEN_OFF and OTHER take the account out. Accounts not sent are left as they are. Pass recentPayments, the payments of the last 30 days, in every call: each is stored only when the day it was paid falls while the account was in this portfolio, and the rest are counted as ignored; resending one doesn't duplicate it, and voided: true cancels it. Pass dryRun: true to check and count without saving. In the result, accounts.updated counts the accounts whose stored values changed; an entry identical to what is stored counts in accounts.unchanged. Entries with a bad value come back in rejected; the rest is saved.",
       inputSchema: portfoliosSyncToolSchema
     },
     createPortfoliosSync(client)
-  );
-
-  server.tool(
-    "portfolios_sync_accounts",
-    "Synchronizes a batch of account rows into a portfolio (APPEND_ONLY, UPDATE_EXISTING, or REPLACE mode). Pass exits to record accounts that left, each with an externalId and a reason. An exit records no money.",
-    syncAccountsInputSchema.shape,
-    createPortfoliosSyncAccounts(client)
-  );
-
-  server.tool(
-    "portfolios_list_exits",
-    "Lists the accounts that left a portfolio and have not come back, optionally filtered by reason.",
-    listExitsInputSchema.shape,
-    createPortfoliosListExits(client)
-  );
-
-  server.tool(
-    "portfolios_classify_exits",
-    "Assigns a reason (externalId and reason) to exits recorded as UNKNOWN. CAUGHT_UP or PAID_OFF turn the promises the exit expired MET; no reason records money.",
-    classifyExitsInputSchema.shape,
-    createPortfoliosClassifyExits(client)
   );
 
   server.tool(

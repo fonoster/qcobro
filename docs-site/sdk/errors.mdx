@@ -5,7 +5,7 @@ description: "El SDK lanza un ValidationError estructurado, con detalle por camp
 
 El SDK valida las entradas de cada método **en el cliente**, contra los mismos esquemas de
 `@qcobro/common` que usa la API, **antes** de enviar la petición. Una entrada inválida (un
-lote vacío, un enum desconocido, un email malformado) lanza un `ValidationError` y **no
+nombre vacío, un enum desconocido, un email malformado) lanza un `ValidationError` y **no
 realiza ninguna llamada de red**.
 
 ## Captura un ValidationError
@@ -44,7 +44,7 @@ campo.
 Cada entrada de `fieldErrors` tiene esta forma:
 
 <ResponseField name="field" type="string">
-  Ruta del campo inválido (por ejemplo `rows.0.email`), o `"root"` si el error no es de un campo
+  Ruta del campo inválido (por ejemplo `accounts.0.externalId`), o `"root"` si el error no es de un campo
   concreto.
 </ResponseField>
 <ResponseField name="message" type="string">
@@ -62,11 +62,7 @@ representación serializable.
 
 ```ts
 try {
-  await client.portfolios.syncAccounts({
-    portfolioId: "f47ac10b-...",
-    mode: "APPEND_ONLY",
-    rows: []
-  });
+  await client.portfolios.create({ name: "", clientId: "acme" });
 } catch (err) {
   if (err instanceof ValidationError) {
     res.status(400).json(err.toJSON());

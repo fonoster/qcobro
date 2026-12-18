@@ -102,16 +102,21 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
   });
 
   describe("updateAccount", () => {
-    const row = { externalId: "LN-1", fullName: "María González", outstandingBalance: 1000 };
+    const row = {
+      externalId: "LN-1",
+      fullName: "María González",
+      outstandingBalance: 1000,
+      outstandingPrincipal: null
+    };
 
     /** A portfolio with one account loaded by a sync, as in production. */
     async function synced(name: string) {
       const portfolioId = await makePortfolio(name);
       const sync = (fields: Record<string, unknown>) =>
-        caller.portfolios.syncAccounts({
+        caller.portfolios.sync({
           portfolioId,
-          mode: "UPDATE_EXISTING",
-          rows: [{ ...row, ...fields }]
+          missingAccounts: "KEEP",
+          accounts: [{ status: "IN_PORTFOLIO", ...row, ...fields }]
         });
       const read = () =>
         prisma.portfolioAccount.findFirstOrThrow({ where: { portfolioId, externalId: "LN-1" } });
@@ -143,10 +148,11 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
           {
             ...updated,
             status: "IN_PORTFOLIO",
-            originalPrincipal: 0,
-            installmentAmount: 0,
+            // The sync stores the loan values it wasn't sent as null.
+            originalPrincipal: null,
+            installmentAmount: null,
             installmentFrequency: null,
-            totalInstallments: 0
+            totalInstallments: null
           }
         ]);
       }
@@ -208,11 +214,10 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
             err.message === `externalId: no active account "${externalId}" in this portfolio`
         );
       await rejects("LN-9");
-      await caller.portfolios.syncAccounts({
+      await caller.portfolios.sync({
         portfolioId,
-        mode: "UPDATE_EXISTING",
-        rows: [],
-        exits: [{ externalId: "LN-1", reason: "OTHER" }]
+        missingAccounts: "KEEP",
+        accounts: [{ externalId: "LN-1", status: "OTHER" }]
       });
       await rejects("LN-1");
       assert.equal((await read()).fullName, "María González");
@@ -223,14 +228,16 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
     const portfolioId = await makePortfolio("null-loan");
     const row = (externalId: string) => ({
       externalId,
+      status: "IN_PORTFOLIO" as const,
       fullName: "María González",
       phone: FILE_PHONE,
-      outstandingBalance: 1000
+      outstandingBalance: 1000,
+      outstandingPrincipal: null
     });
-    await caller.portfolios.syncAccounts({
+    await caller.portfolios.sync({
       portfolioId,
-      mode: "REPLACE",
-      rows: [row("LN-1"), row("LN-2")]
+      missingAccounts: "REMOVE",
+      accounts: [row("LN-1"), row("LN-2")]
     });
     await prisma.$executeRaw`
       UPDATE portfolio_accounts SET "principalAmount" = NULL, "termsAmount" = NULL,
@@ -262,23 +269,6 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
       "    "
     );
     assert.equal(context.isDue, false);
-
-    // LN-2 leaves without a reason, then its exit's loan columns read as null too.
-    await caller.portfolios.syncAccounts({ portfolioId, mode: "REPLACE", rows: [row("LN-1")] });
-    await prisma.$executeRaw`
-      UPDATE account_exits SET "missedInstallments" = NULL, "termsAmount" = NULL
-      WHERE "portfolioId" = ${portfolioId}`;
-    const exits = await caller.portfolios.listExits({ portfolioId });
-    assert.deepEqual(
-      exits.items.map((e) => [e.missedInstallments, e.termsAmount]),
-      [[0, 0]]
-    );
-
-    const classified = await caller.portfolios.classifyExits({
-      portfolioId,
-      exits: [{ externalId: "LN-2", reason: "WRITTEN_OFF" }]
-    });
-    assert.equal(classified.classified, 1);
   });
 
   describe("sync", () => {
@@ -455,18 +445,10 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
 
     it("stores an omitted value as null, also over a stored 0, and counts it in cleared", async () => {
       const portfolioId = await makePortfolio("sync-cleared");
-      await caller.portfolios.syncAccounts({
+      await sync({
         portfolioId,
-        mode: "REPLACE",
-        rows: [
-          {
-            externalId: "LN-1",
-            fullName: "Ana",
-            outstandingBalance: 100,
-            daysPastDue: 12,
-            termsAmount: 0
-          }
-        ]
+        missingAccounts: "KEEP",
+        accounts: [entry("LN-1", { daysPastDue: 12, installmentAmount: 0 })]
       });
       const result = await sync({
         portfolioId,
@@ -680,23 +662,6 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
       assert.equal(result.accounts.created, 1);
       assert.equal(await prisma.workspaceSettings.count({ where: { workspaceRef: fresh } }), 0);
       assert.equal((await stored(portfolioId)).length, 0);
-    });
-
-    it("syncAccounts releases an account portfolios.sync held", async () => {
-      const portfolioId = await makePortfolio("sync-held-csv");
-      await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
-      await sync({
-        portfolioId,
-        missingAccounts: "KEEP",
-        accounts: [entry("LN-1", { outstandingBalance: -1 })]
-      });
-      assert.ok((await stored(portfolioId))[0].syncRejectedAt);
-      await caller.portfolios.syncAccounts({
-        portfolioId,
-        mode: "UPDATE_EXISTING",
-        rows: [{ externalId: "LN-1", fullName: "María Pérez", outstandingBalance: 100 }]
-      });
-      assert.equal((await stored(portfolioId))[0].syncRejectedAt, null);
     });
 
     it("a new sibling doesn't take the promises of an exit whose account came back", async () => {

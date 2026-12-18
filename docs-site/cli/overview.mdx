@@ -88,20 +88,29 @@ qcobro portfolios:get <id>
 última sincronización y si la cartera está archivada. Recuperado no aparece ahí: consúltalo por
 período con `recovery:summary --portfolio-id <id>`.
 
-### Sincroniza con `--missing-accounts`
+### Sincroniza una cartera
 
-Con `--missing-accounts`, `portfolios:sync` envía el archivo a
-[`client.portfolios.sync`](/sdk/sync). El archivo es un arreglo JSON de cuentas, cada una con su
-`status`. `--missing-accounts` no tiene valor por defecto: `REMOVE` saca de la cartera las cuentas
-que el archivo no nombra, `KEEP` las deja como están. No se puede combinar con `--mode` ni con
-`--exits`.
+`portfolios:sync` envía el archivo a [`client.portfolios.sync`](/sdk/sync). El archivo es un
+arreglo JSON de cuentas, cada una con su `status`. `--missing-accounts` es obligatorio y no tiene
+valor por defecto: `REMOVE` saca de la cartera las cuentas que el archivo no nombra, `KEEP` las deja
+como están. Para corregir el motivo de una cuenta que salió, inclúyela con el motivo correcto en su
+`status`.
+
+<Warning>
+  Cambia desde la versión anterior: `portfolios:sync` ya no acepta `--mode` ni `--exits`, y
+  `portfolios:list-exits` y `portfolios:classify-exits` ya no existen. Para ver las cuentas que
+  salieron, lista las cuentas de la cartera por estado con el SDK
+  ([`listAccounts`](/sdk/portfolios#lista-las-cuentas-de-una-cartera)).
+</Warning>
 
 ```bash
 # Revisa el archivo sin guardar nada e imprime el resultado completo en JSON.
 qcobro portfolios:sync --portfolio-id <id> --missing-accounts KEEP --file cuentas.json --dry-run --json
 ```
 
-La salida imprime cada conteo que no es cero. Las cuentas rechazadas y las advertencias se
+La salida imprime cada conteo que no es cero. `updated` cuenta solo las cuentas en las que cambió
+algún valor guardado; una cuenta igual a la guardada cuenta como `unchanged`, así que enviar dos
+veces el mismo archivo no muestra cuentas actualizadas. Las cuentas rechazadas y las advertencias se
 identifican por posición, `externalId`, campo y código, nunca por nombre ni teléfono:
 
 ```
@@ -134,31 +143,6 @@ scripts, también con `--dry-run` y `--json`:
 
 Las demás advertencias terminan con `0`.
 
-### Sincroniza sin `--missing-accounts`
-
-Sin `--missing-accounts`, `portfolios:sync` lee un archivo JSON con un arreglo de filas de cuenta
-(el mismo formato que acepta [`client.portfolios.syncAccounts`](/sdk/sync-accounts)) y aplica uno
-de los modos de fusión de `--mode`: `APPEND_ONLY` (por defecto), `UPDATE_EXISTING` o `REPLACE`.
-
-Con `--exits`, `portfolios:sync` informa además las cuentas que salieron de la cartera. El
-archivo es un arreglo JSON de `{ externalId, reason }`.
-
-```bash
-# Sincroniza las filas e informa las salidas en el mismo lote.
-qcobro portfolios:sync --portfolio-id <id> --file cuentas.json --exits salidas.json --mode REPLACE
-```
-
-La salida resume lo que cambió. La línea `Exits` solo aparece cuando alguna de sus cifras no es
-cero:
-
-```
-Synced: 3 created, 412 updated, 21 archived (total 415).
-Exits: 12 caught up, 1 paid off, 1 written off, 0 other, 7 unknown.
-```
-
-En `APPEND_ONLY` y `UPDATE_EXISTING` puedes enviar solo `--exits`, sin `--file`. En `REPLACE`,
-`--file` es obligatorio: un lote vacío archivaría todas las cuentas.
-
 ### Corrige una cuenta
 
 `portfolios:update-account` corrige a mano el nombre (`--full-name`), el teléfono (`--phone`, con
@@ -171,7 +155,7 @@ de pagos. Las fechas van en formato `YYYY-MM-DD`, ambas incluidas. Todos los com
 `--portfolio-id` para limitarse a una cartera.
 
 ```bash
-# Los pagos con y sin gestión, y las salidas por clasificar.
+# Los pagos con y sin gestión, y las salidas sin motivo.
 qcobro recovery:summary --from 2026-10-01 --to 2026-10-31
 
 # Desglose por CAMPAIGN, CHANNEL, OUTCOME o DAYS_SINCE_TOUCH.
@@ -186,25 +170,9 @@ las columnas `DATE`, `PAYMENT ID`, `EXTERNAL ID`, `AMOUNT` y `GESTION`; un pago 
 ya no cuenta aparece con el importe entre paréntesis. Pagina con `--limit` (por defecto 50, máximo 200) y `--offset`.
 
 <Warning>
-  Cambia desde la versión anterior: `recovery:list` ya no acepta `--kind`, `portfolios:sync` ya no
-  imprime la línea `Recovered`, `portfolios:list-exits` ya no muestra `AMOUNT IF RECOVERED` y
-  `portfolios:classify-exits` imprime `Classified N; M promises met.`. Los archivos de salidas ya no
-  necesitan `missedInstallments` ni `termsAmount`.
+  Cambia desde la versión anterior: `recovery:list` ya no acepta `--kind` y `portfolios:sync` ya no
+  imprime la línea `Recovered`.
 </Warning>
-
-Para las cuentas que salieron de una cartera, lista las salidas y da motivo a las que salieron
-sin él:
-
-```bash
-# Salidas que aún esperan un motivo.
-qcobro portfolios:list-exits --portfolio-id <id> --reason UNKNOWN
-
-# Da un motivo a esas salidas desde un archivo JSON.
-qcobro portfolios:classify-exits --portfolio-id <id> --file clasificar.json
-```
-
-El archivo de `portfolios:classify-exits` tiene el mismo formato que el de `--exits`. Un motivo no
-suma dinero: consulta [Leer la recuperación](/sdk/recovery) para saber qué cuenta.
 
 ## Agentes
 
@@ -286,7 +254,7 @@ cualquier otro servidor MCP que ya tengas. Reinicia el cliente después de ejecu
   <Card title="Gestionar carteras" icon="folder-open" href="/sdk/portfolios">
     El detalle de cada operación de carteras, desde el lado del SDK.
   </Card>
-  <Card title="Sincronizar cuentas" icon="arrows-rotate" href="/sdk/sync-accounts">
-    El formato de fila y los modos de fusión que usa `portfolios:sync`.
+  <Card title="Sincronizar una cartera" icon="arrows-rotate" href="/sdk/sync">
+    El formato de las cuentas y los pagos que envía `portfolios:sync`.
   </Card>
 </CardGroup>

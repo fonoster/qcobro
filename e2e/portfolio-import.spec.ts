@@ -108,7 +108,9 @@ test.describe("portfolio import", () => {
     // --- Storyboard 2: a dry run; the 3 missing accounts would leave, nothing is saved yet -----
     await reviewButton.click();
     const review = page.getByRole("dialog", { name: "Revisar importación" });
-    await expect(review.getByText("1 nueva · 1 actualizada · 0 vuelven")).toBeVisible();
+    await expect(
+      review.getByText("1 nueva · 1 actualizada · 0 vuelven · 0 sin cambios")
+    ).toBeVisible();
     await expect(review.getByText("Salen por no estar en el archivo: 3")).toBeVisible();
     await expect(review.getByText("1 fila con errores no se importará:")).toBeVisible();
     await expect(
@@ -128,6 +130,7 @@ test.describe("portfolio import", () => {
     await review.getByRole("button", { name: "Importar", exact: true }).click();
     const done = page.getByRole("dialog", { name: "Importación completada" });
     await expect(done.getByText("Salieron")).toBeVisible();
+    await expect(done.getByText("Sin cambios", { exact: true })).toBeVisible();
     await expect(done.getByText("Las que no están salen")).toBeVisible();
     expect(requests).toHaveLength(2);
     expect(requests[1]).toEqual({ ...requests[0], dryRun: undefined });

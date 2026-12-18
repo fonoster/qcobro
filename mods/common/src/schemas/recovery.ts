@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { checkUniqueExits, EXIT_REASONS, exitEntrySchema } from "./portfolios.js";
 
 /** True for a real calendar date written as YYYY-MM-DD (rejects 2026-13-01 and 2026-02-30). */
 function isCalendarDate(v: string): boolean {
@@ -56,21 +55,3 @@ export const recoveryListInputSchema = z
   })
   .superRefine(checkPeriod);
 export type RecoveryListInput = z.infer<typeof recoveryListInputSchema>;
-
-export const listExitsInputSchema = z.object({
-  portfolioId: z.string().min(1),
-  reason: z.enum([...EXIT_REASONS, "UNKNOWN"]).optional(),
-  ...paging
-});
-export type ListExitsInput = z.infer<typeof listExitsInputSchema>;
-
-// Same entries as the sync's `exits`: an externalId and a reason.
-export const classifyExitsInputSchema = z
-  .object({
-    portfolioId: z.string().min(1),
-    exits: z.array(exitEntrySchema).min(1).max(1000)
-  })
-  .superRefine((input, ctx) => {
-    checkUniqueExits(input.exits, ctx);
-  });
-export type ClassifyExitsInput = z.infer<typeof classifyExitsInputSchema>;

@@ -162,16 +162,18 @@ export async function newVoiceWorkspace(tag: string) {
 /** Import one account with this phone; returns its id. */
 export async function addAccount(client: Client, portfolioId: string, phone: string) {
   const externalId = `ext-${phone.slice(1)}`;
-  await client.portfolios.syncAccounts({
+  await client.portfolios.sync({
     portfolioId,
-    mode: "APPEND_ONLY",
-    rows: [
+    missingAccounts: "KEEP",
+    accounts: [
       {
         externalId,
+        status: "IN_PORTFOLIO",
         fullName: "María Voz",
         phone,
         outstandingBalance: 4820,
-        termsAmount: 1200,
+        outstandingPrincipal: null,
+        installmentAmount: 1200,
         missedInstallments: 2,
         daysPastDue: 30
       }

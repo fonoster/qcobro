@@ -56,10 +56,8 @@ USAGE
 - [`qcobro agents:preview`](#qcobro-agentspreview)
 - [`qcobro agents:sync TEMPLATEID`](#qcobro-agentssync-templateid)
 - [`qcobro mcp:configure`](#qcobro-mcpconfigure)
-- [`qcobro portfolios:classify-exits`](#qcobro-portfoliosclassify-exits)
 - [`qcobro portfolios:get ID`](#qcobro-portfoliosget-id)
 - [`qcobro portfolios:list`](#qcobro-portfolioslist)
-- [`qcobro portfolios:list-exits`](#qcobro-portfolioslist-exits)
 - [`qcobro portfolios:sync`](#qcobro-portfoliossync)
 - [`qcobro portfolios:update-account`](#qcobro-portfoliosupdate-account)
 - [`qcobro recovery:breakdown`](#qcobro-recoverybreakdown)
@@ -216,25 +214,6 @@ EXAMPLES
   $ qcobro mcp:configure --access-key-id <id> --access-key-secret <secret> --workspace <workspaceAccessKeyId>
 ```
 
-## `qcobro portfolios:classify-exits`
-
-assign a reason to exits recorded as UNKNOWN, from a JSON file
-
-```
-USAGE
-  $ qcobro portfolios:classify-exits --portfolio-id <value> --file <value>
-
-FLAGS
-  --file=<value>          (required) path to a JSON file containing an array of { externalId, reason }
-  --portfolio-id=<value>  (required) the portfolio id
-
-DESCRIPTION
-  assign a reason to exits recorded as UNKNOWN, from a JSON file
-
-EXAMPLES
-  $ qcobro portfolios:classify-exits --portfolio-id <id> --file classify.json
-```
-
 ## `qcobro portfolios:get ID`
 
 display a single portfolio
@@ -273,31 +252,6 @@ EXAMPLES
   $ qcobro portfolios:list --include-archived
 ```
 
-## `qcobro portfolios:list-exits`
-
-display the accounts that left a portfolio and have not come back
-
-```
-USAGE
-  $ qcobro portfolios:list-exits --portfolio-id <value> [--reason CAUGHT_UP|PAID_OFF|WRITTEN_OFF|OTHER|UNKNOWN] [--limit
-    <value>] [--offset <value>]
-
-FLAGS
-  --limit=<value>         [default: 50] rows per page
-  --offset=<value>        rows to skip
-  --portfolio-id=<value>  (required) the portfolio id
-  --reason=<option>       only exits with this reason
-                          <options: CAUGHT_UP|PAID_OFF|WRITTEN_OFF|OTHER|UNKNOWN>
-
-DESCRIPTION
-  display the accounts that left a portfolio and have not come back
-
-EXAMPLES
-  $ qcobro portfolios:list-exits --portfolio-id <id>
-
-  $ qcobro portfolios:list-exits --portfolio-id <id> --reason UNKNOWN
-```
-
 ## `qcobro portfolios:sync`
 
 synchronize a portfolio from a JSON file
@@ -305,32 +259,28 @@ synchronize a portfolio from a JSON file
 ```
 USAGE
   $ qcobro portfolios:sync --portfolio-id <value> [--missing-accounts REMOVE|KEEP] [--file <value>] [--payments
-    <value>] [--dry-run] [--json] [--exits <value>] [--mode APPEND_ONLY|UPDATE_EXISTING|REPLACE]
+    <value>] [--dry-run] [--json]
 
 FLAGS
-  --dry-run                    with --missing-accounts: check and count, save nothing
-  --exits=<value>              path to a JSON file containing an array of { externalId, reason }
-  --file=<value>               path to a JSON file: an array of account entries with --missing-accounts, of account rows
-                               without it
-  --json                       with --missing-accounts: print the raw result
-  --missing-accounts=<option>  send the file to portfolios.sync; what happens to the accounts in the portfolio the file
-                               doesn't name: REMOVE takes them out, KEEP leaves them
+  --dry-run                    check and count, save nothing
+  --file=<value>               path to a JSON file: an array of account entries, one per account with its status
+  --json                       print the raw result
+  --missing-accounts=<option>  required; what happens to the accounts in the portfolio the file doesn't name: REMOVE
+                               takes them out, KEEP leaves them
                                <options: REMOVE|KEEP>
-  --mode=<option>              merge strategy, without --missing-accounts (default APPEND_ONLY)
-                               <options: APPEND_ONLY|UPDATE_EXISTING|REPLACE>
-  --payments=<value>           with --missing-accounts: path to a JSON file, an array of { externalId, paymentId, date,
-                               amount } or { externalId, paymentId, voided: true }
+  --payments=<value>           path to a JSON file: an array of { externalId, paymentId, date, amount } or { externalId,
+                               paymentId, voided: true }
   --portfolio-id=<value>       (required) the portfolio id
 
 DESCRIPTION
   synchronize a portfolio from a JSON file
 
-  With --missing-accounts, the file holds one entry per account with its status, sent to
-  portfolios.sync, and --payments adds the payments of the last 30 days. Exit codes: 0 everything
-  was saved; 1 the call failed and nothing was saved; 3 saved, with rejected entries or a
-  VALUE_DROPPED or LARGE_REMOVAL warning.
-
-  Without it, the file holds account rows, merged with --mode, and --exits records accounts that left.
+  The file holds one entry per account with its status, sent to portfolios.sync, and --payments
+  adds the payments of the last 30 days. --missing-accounts is required: REMOVE takes out the
+  accounts the file doesn't name, KEEP leaves them. "updated" counts the accounts whose stored values
+  changed; an entry identical to what is stored counts as "unchanged". Exit codes: 0 everything was
+  saved; 1 the call failed and nothing was saved; 3 saved, with rejected entries or a VALUE_DROPPED
+  or LARGE_REMOVAL warning.
 
 EXAMPLES
   $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file accounts.json
@@ -338,10 +288,6 @@ EXAMPLES
   $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file accounts.json --payments payments.json
 
   $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts KEEP --file accounts.json --dry-run --json
-
-  $ qcobro portfolios:sync --portfolio-id <id> --file rows.json --mode APPEND_ONLY
-
-  $ qcobro portfolios:sync --portfolio-id <id> --file rows.json --exits exits.json --mode REPLACE
 ```
 
 ## `qcobro portfolios:update-account`

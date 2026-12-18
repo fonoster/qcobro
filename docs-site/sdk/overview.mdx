@@ -57,9 +57,9 @@ escape hatch `client.trpc`.
     `client.portfolios`: lista, obtén, crea, actualiza, archiva y elimina las carteras de un
     workspace, y lista sus cuentas.
   </Card>
-  <Card title="Sincronizar cuentas" icon="arrows-rotate" href="/sdk/sync-accounts">
-    `client.portfolios.syncAccounts`: carga por lotes filas de cuentas desde tu sistema de
-    origen con los modos de fusión `APPEND_ONLY`, `UPDATE_EXISTING` o `REPLACE`.
+  <Card title="Sincronizar una cartera" icon="arrows-rotate" href="/sdk/sync">
+    `client.portfolios.sync`: envía cada cuenta de una cartera con su estado, y los pagos
+    recientes, en una sola llamada.
   </Card>
   <Card title="Leer la recuperación" icon="sack-dollar" href="/sdk/recovery">
     `client.recovery`: los pagos que envías, con y sin gestión, su desglose y la lista de

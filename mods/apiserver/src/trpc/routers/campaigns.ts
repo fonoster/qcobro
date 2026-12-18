@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { on } from "node:events";
+import { TRPCError } from "@trpc/server";
 import {
   agentTypeSchema,
   campaignStatusSchema,
@@ -107,9 +108,48 @@ const contactLogRouter = router({
     };
   }),
 
-  create: workspaceProcedure
-    .input(createContactLogSchema)
-    .mutation(({ input, ctx }) => createCreateContactLog(ctx.prisma as never, ctx.timezone)(input)),
+  // Only with ids of the caller's workspace: the account, and the campaign, agent template and
+  // payment promise when given. Another workspace's id answers NOT_FOUND, the same as one that
+  // doesn't exist.
+  create: workspaceProcedure.input(createContactLogSchema).mutation(async ({ input, ctx }) => {
+    const workspaceRef = ctx.workspace.accessKeyId;
+    const select = { id: true } as const;
+    const none = Promise.resolve({ id: "" });
+    const [account, campaign, template, promise] = await Promise.all([
+      ctx.prisma.portfolioAccount.findFirst({
+        where: { id: input.portfolioAccountId, portfolio: { workspaceRef } },
+        select
+      }),
+      input.campaignId
+        ? ctx.prisma.campaign.findFirst({ where: { id: input.campaignId, workspaceRef }, select })
+        : none,
+      input.agentTemplateId
+        ? ctx.prisma.agentTemplate.findFirst({
+            where: { id: input.agentTemplateId, workspaceRef },
+            select
+          })
+        : none,
+      input.paymentPromiseId
+        ? ctx.prisma.paymentPromise.findFirst({
+            where: {
+              id: input.paymentPromiseId,
+              portfolioAccount: { portfolio: { workspaceRef } }
+            },
+            select
+          })
+        : none
+    ]);
+    const missing = [
+      [account, `Account ${input.portfolioAccountId}`],
+      [campaign, `Campaign ${input.campaignId}`],
+      [template, `Agent template ${input.agentTemplateId}`],
+      [promise, `Payment promise ${input.paymentPromiseId}`]
+    ].find(([found]) => !found);
+    if (missing) {
+      throw new TRPCError({ code: "NOT_FOUND", message: `${missing[1]} not found` });
+    }
+    return createCreateContactLog(ctx.prisma as never, ctx.timezone)(input);
+  }),
 
   // Generate (and persist) the AI analysis for a gestión from its transcript. The
   // gestión is workspace-scoped first; generation no-ops when insights are disabled,

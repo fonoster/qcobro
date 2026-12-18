@@ -6,7 +6,7 @@ import { agentTypeSchema, listAccountsInputSchema } from "@qcobro/common";
  * apiserver defines inline (rather than in `@qcobro/common`). Kept minimal and
  * matched to the server's inline `z.object(...)` shapes so the SDK can validate
  * client-side before a request is sent. Contract-bearing inputs (create/update/
- * delete/syncAccounts/sync) reuse the shared `@qcobro/common` schemas directly.
+ * delete/sync) reuse the shared `@qcobro/common` schemas directly.
  */
 
 /** Input for `portfolios.list`. */

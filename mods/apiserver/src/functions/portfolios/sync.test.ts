@@ -422,6 +422,15 @@ describe("portfolios.sync replaces an account", () => {
     assert.equal(plan([IN("A")], [held]).updates.length, 1);
   });
 
+  it("counts an entry identical to the stored account as unchanged, not updated", () => {
+    const same = plan([IN("A")], [active("A")]).result.accounts;
+    assert.deepEqual([same.updated, same.unchanged], [0, 1]);
+    const changed = plan([IN("A", { outstandingBalance: 1 })], [active("A")]).result.accounts;
+    assert.deepEqual([changed.updated, changed.unchanged], [1, 0]);
+    const held = plan([IN("A")], [{ ...active("A"), syncRejectedAt: new Date() }]).result.accounts;
+    assert.deepEqual([held.updated, held.unchanged], [1, 0]);
+  });
+
   it("undoes an UNKNOWN exit within 7 days and starts a new stay otherwise", () => {
     const undo = (account: ExistingAccount) => plan([IN("A")], [account]).returns[0].undo;
     assert.equal(undo(left("A", "UNKNOWN", 2)), true);

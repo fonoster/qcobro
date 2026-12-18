@@ -4,12 +4,9 @@ import {
   createPortfolioSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
-  syncAccountsInputSchema,
   portfolioSyncInputSchema,
   listAccountsInputSchema,
-  updateAccountInputSchema,
-  listExitsInputSchema,
-  classifyExitsInputSchema
+  updateAccountInputSchema
 } from "@qcobro/common";
 import { listPortfoliosSchema, getPortfolioSchema } from "../schemas.js";
 import { parse } from "../validate.js";
@@ -25,10 +22,7 @@ type UpdateInput = Parameters<Portfolios["update"]["mutate"]>[0];
 type DeleteInput = Parameters<Portfolios["delete"]["mutate"]>[0];
 type ListAccountsInput = Parameters<Portfolios["listAccounts"]["query"]>[0];
 type UpdateAccountInput = Parameters<Portfolios["updateAccount"]["mutate"]>[0];
-type SyncAccountsInput = Parameters<Portfolios["syncAccounts"]["mutate"]>[0];
 type PortfolioSyncInput = Parameters<Portfolios["sync"]["mutate"]>[0];
-type ListExitsInput = Parameters<Portfolios["listExits"]["query"]>[0];
-type ClassifyExitsInput = Parameters<Portfolios["classifyExits"]["mutate"]>[0];
 
 /**
  * Portfolio operations.
@@ -117,45 +111,12 @@ export class PortfoliosResource {
    * {@link ValidationError} and nothing is sent. Entry values are judged by the server one entry
    * at a time; a bad one comes back in the result's `rejected` and the rest is saved. The call
    * travels on a request of its own, never batched with another.
+   *
+   * The request body is limited to 10 MB of JSON; a larger one fails with HTTP 413. A call must
+   * finish within 60 s or it fails and writes nothing.
    */
   async sync(input: PortfolioSyncInput) {
     const parsed = parse(portfolioSyncInputSchema, input) as PortfolioSyncInput;
     return this.#request(() => this.#trpc.portfolios.sync.mutate(parsed));
-  }
-
-  /**
-   * Synchronize a batch of account rows into a portfolio.
-   *
-   * `mode` controls the merge strategy: `APPEND_ONLY` adds new rows,
-   * `UPDATE_EXISTING` updates rows that already exist, `REPLACE` replaces the set.
-   * Pass `exits` to record accounts that left the portfolio, each with an `externalId` and a
-   * `reason`. An exit records no money: Recuperado comes only from the payments the client sends.
-   *
-   * The request body is limited to 10 MB of JSON; larger batches fail with HTTP 413. A sync
-   * must finish within 60 s or it fails and writes nothing. Split large portfolios into
-   * `UPDATE_EXISTING` batches with explicit `exits`; a partial `REPLACE` archives the accounts
-   * it omits.
-   */
-  async syncAccounts(input: SyncAccountsInput) {
-    const parsed = parse(syncAccountsInputSchema, input) as SyncAccountsInput;
-    return this.#request(() => this.#trpc.portfolios.syncAccounts.mutate(parsed));
-  }
-
-  /**
-   * List a page of the accounts that left a portfolio and have not come back, with the total
-   * count. Pass `reason` to filter, e.g. `UNKNOWN` for the exits still to classify.
-   */
-  async listExits(input: ListExitsInput) {
-    const parsed = parse(listExitsInputSchema, input) as ListExitsInput;
-    return this.#request(() => this.#trpc.portfolios.listExits.query(parsed));
-  }
-
-  /**
-   * Assign a reason to exits recorded as `UNKNOWN`. `CAUGHT_UP` and `PAID_OFF` turn the
-   * promises the exit expired MET; no reason records money.
-   */
-  async classifyExits(input: ClassifyExitsInput) {
-    const parsed = parse(classifyExitsInputSchema, input) as ClassifyExitsInput;
-    return this.#request(() => this.#trpc.portfolios.classifyExits.mutate(parsed));
   }
 }

@@ -37,7 +37,6 @@
           "sdk/authentication",
           "sdk/portfolios",
           "sdk/sync",
-          "sdk/sync-accounts",
           "sdk/recovery",
           "sdk/agent-evaluations",
           "sdk/errors",
@@ -102,5 +101,6 @@
       "x": "https://x.com/fonoster",
       "linkedin": "https://linkedin.com/company/fonoster"
     }
-  }
+  },
+  "redirects": [{ "source": "/sdk/sync-accounts", "destination": "/sdk/sync" }]
 }

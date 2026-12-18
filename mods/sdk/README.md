@@ -42,10 +42,19 @@ const portfolio = await client.portfolios.create({
 
 const { items, total } = await client.portfolios.listAccounts({ portfolioId: portfolio.id });
 
-await client.portfolios.syncAccounts({
+// Describe the whole portfolio: one entry per account, with its status.
+await client.portfolios.sync({
   portfolioId: portfolio.id,
-  mode: "APPEND_ONLY",
-  rows: [{ externalId: "A-1", fullName: "Jane Doe", outstandingBalance: 1200.5 }]
+  missingAccounts: "REMOVE",
+  accounts: [
+    {
+      externalId: "A-1",
+      status: "IN_PORTFOLIO",
+      fullName: "Jane Doe",
+      outstandingBalance: 1200.5,
+      outstandingPrincipal: 1000
+    }
+  ]
 });
 ```
 

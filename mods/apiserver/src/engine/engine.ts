@@ -22,7 +22,7 @@ import {
   type EngineChannel,
   type MeterDispatchInput,
   type OutboundCallClient,
-  type PortfolioAccountRecord,
+  type StoredPortfolioAccount,
   type RateOverrides,
   type Rates,
   type SmsClient,
@@ -111,15 +111,15 @@ export interface EngineCampaign extends WindowCampaign {
 }
 
 /** A candidate account with its campaign-local state (filtered to the campaign). */
-export interface EngineCandidate {
-  id: string;
-  phone: string | null;
-  email: string | null;
+/**
+ * An account the engine may contact: the stored account, which templates render, plus what the
+ * engine decides on.
+ */
+export interface EngineCandidate extends StoredPortfolioAccount {
   intentStatus: string | null;
   suppressUntil: Date | null;
   /** Set while portfolios.sync holds the account for a rejected entry. */
   syncRejectedAt?: Date | null;
-  outstandingBalance: number;
   campaignStates: {
     attemptCount: number;
     attemptsToday: number;
@@ -299,7 +299,7 @@ export function createEngine(deps: EngineDeps) {
     settings: WorkspaceFormatting,
     whatsAppLanguageCode?: string
   ): DispatchOutreachInput {
-    const context = buildOutreachContext(acc as unknown as PortfolioAccountRecord, {
+    const context = buildOutreachContext(acc, {
       currency: settings.currency,
       locale: settings.locale
     });

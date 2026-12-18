@@ -21,33 +21,6 @@ export const deletePortfolioSchema = z.object({
 });
 export type DeletePortfolioInput = z.infer<typeof deletePortfolioSchema>;
 
-export const accountRowSchema = z.object({
-  externalId: z.string().min(1),
-  fullName: z.string().min(1),
-  phone: z.string().optional(),
-  email: z.string().email().optional(),
-  preferredLanguage: z.string().optional(),
-  bestTimeToCall: z.string().optional(),
-  customerSegment: z.string().optional(),
-  // The original loan amount; payments don't lower it.
-  principalAmount: z.number().nonnegative().default(0),
-  // Principal still owed. No default: an omitted value means "unknown", never 0.
-  outstandingPrincipal: z.number().nonnegative().optional(),
-  // termsAmount and missedInstallments have no default: an omitted value means "not sent",
-  // so the sync keeps the stored one instead of overwriting it with 0 (which would read as
-  // every account catching up on all its installments).
-  termsAmount: z.number().nonnegative().optional(),
-  termsFrequency: z.string().optional(),
-  termsLength: z.number().int().nonnegative().default(0),
-  outstandingBalance: z.number().nonnegative(),
-  daysPastDue: z.number().int().nonnegative().default(0),
-  missedInstallments: z.number().int().nonnegative().optional(),
-  lastPaymentDate: z.string().optional(),
-  lastPaymentAmount: z.number().nonnegative().optional(),
-  negotiationOptions: z.string().optional()
-});
-export type AccountRowInput = z.infer<typeof accountRowSchema>;
-
 export const listAccountsInputSchema = z.object({
   portfolioId: z.string(),
   limit: z.number().int().min(1).max(200).default(50),
@@ -93,70 +66,6 @@ export type UpdateAccountInput = z.infer<typeof updateAccountInputSchema>;
 
 export const EXIT_REASONS = ["CAUGHT_UP", "PAID_OFF", "WRITTEN_OFF", "OTHER"] as const;
 export type ExitReasonInput = (typeof EXIT_REASONS)[number];
-
-// Why an account left a portfolio. An exit records no money: Recuperado comes only from the
-// payments the client sends. `missedInstallments` and `termsAmount`, which older clients send on
-// CAUGHT_UP and PAID_OFF exits, are not part of the entry and are dropped when parsed.
-export const exitEntrySchema = z.object({
-  externalId: z.string().min(1),
-  reason: z.enum(EXIT_REASONS, {
-    error: "reason must be one of CAUGHT_UP, PAID_OFF, WRITTEN_OFF, OTHER"
-  })
-});
-export type ExitEntryInput = z.infer<typeof exitEntrySchema>;
-
-/** Adds an issue for every externalId repeated within `exits`. */
-export function checkUniqueExits(exits: ExitEntryInput[], ctx: z.RefinementCtx): void {
-  const seen = new Set<string>();
-  exits.forEach((exit, i) => {
-    if (seen.has(exit.externalId)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["exits", i, "externalId"],
-        message: `externalId "${exit.externalId}" appears twice in exits`
-      });
-    }
-    seen.add(exit.externalId);
-  });
-}
-
-// A batch may be empty only in REPLACE mode: a REPLACE batch is a full snapshot of the
-// portfolio, so an empty snapshot legitimately means "this portfolio has no accounts now" and
-// archives every existing one. For APPEND_ONLY and UPDATE_EXISTING a batch with neither rows
-// nor exits changes nothing and is almost certainly a caller bug, so it is rejected; a batch
-// of exits alone is valid in any mode.
-export const syncAccountsInputSchema = z
-  .object({
-    portfolioId: z.string().min(1),
-    mode: z.enum(["APPEND_ONLY", "UPDATE_EXISTING", "REPLACE"]),
-    rows: z.array(accountRowSchema),
-    exits: z.array(exitEntrySchema).default([])
-  })
-  .superRefine((input, ctx) => {
-    if (input.mode !== "REPLACE" && input.rows.length === 0 && input.exits.length === 0) {
-      ctx.addIssue({
-        code: "too_small",
-        origin: "array",
-        minimum: 1,
-        inclusive: true,
-        input: input.rows,
-        path: ["rows"],
-        message: `rows and exits must not both be empty in ${input.mode} mode (only REPLACE accepts an empty batch)`
-      });
-    }
-    const rowIds = new Set(input.rows.map((r) => r.externalId));
-    input.exits.forEach((exit, i) => {
-      if (rowIds.has(exit.externalId)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["exits", i, "externalId"],
-          message: `externalId "${exit.externalId}" appears in both rows and exits`
-        });
-      }
-    });
-    checkUniqueExits(input.exits, ctx);
-  });
-export type SyncAccountsInput = z.infer<typeof syncAccountsInputSchema>;
 
 // Window a contact-rate query can be computed over. 7 days is the default: a whole number of
 // weeks (collections activity has a weekday shape, so a window that isn't a multiple of 7 mixes

@@ -138,8 +138,8 @@ enum IntentStatus {
   INTENT_MET
 }
 
-// Why an account left a portfolio. UNKNOWN is never sent by a caller: REPLACE writes it for
-// accounts that vanish from the batch, and a later exit entry or classifyExits replaces it.
+// Why an account left a portfolio. UNKNOWN is never sent by a caller: portfolios.sync with REMOVE
+// writes it for the accounts the call doesn't name, and a later leaving status replaces it.
 enum ExitReason {
   CAUGHT_UP
   PAID_OFF

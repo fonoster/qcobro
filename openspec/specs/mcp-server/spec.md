@@ -72,13 +72,6 @@ SHALL say that an `IN_PORTFOLIO` entry replaces the whole account and that
 - **THEN** the tool call fails with a structured validation error and no request reaches the
   QCobro API
 
-#### Scenario: Synchronizing accounts via MCP
-
-- **WHEN** an MCP client calls the portfolios-sync-accounts tool with a valid batch of account rows
-  and a merge mode
-- **THEN** the accounts are synchronized into the target portfolio exactly as
-  `client.portfolios.syncAccounts()` would perform it
-
 #### Scenario: Sending account statuses via MCP
 
 - **WHEN** an MCP client calls `portfolios_sync` with a portfolio id and entries

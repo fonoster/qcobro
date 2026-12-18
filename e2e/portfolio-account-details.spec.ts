@@ -68,20 +68,28 @@ test.describe("portfolio account details", () => {
     // 60 accounts in two pages of 50. "Zoila Pérez" sorts last, on page 2.
     const filler = Array.from({ length: 57 }, (_, i) => {
       const n = String(i + 1).padStart(3, "0");
-      return { externalId: `WO-${n}`, fullName: `Cliente ${n}`, outstandingBalance: 100 };
+      return {
+        externalId: `WO-${n}`,
+        status: "IN_PORTFOLIO",
+        fullName: `Cliente ${n}`,
+        outstandingBalance: 100,
+        outstandingPrincipal: null
+      };
     });
     const perez = ["Ana Pérez", "Luis PEREZ", "Zoila Pérez"].map((fullName, i) => ({
       externalId: `LN-${i + 1}`,
+      status: "IN_PORTFOLIO",
       fullName,
       phone: `+1809555010${i}`,
       outstandingBalance: 12600,
+      outstandingPrincipal: null,
       missedInstallments: 3,
-      termsAmount: 4200
+      installmentAmount: 4200
     }));
-    const sync = await postMutation(page, "portfolios.syncAccounts", {
+    const sync = await postMutation(page, "portfolios.sync", {
       portfolioId,
-      mode: "REPLACE",
-      rows: [...filler, ...perez]
+      missingAccounts: "REMOVE",
+      accounts: [...filler, ...perez]
     });
     expect(sync.status(), await sync.text()).toBe(200);
     await page.reload();
