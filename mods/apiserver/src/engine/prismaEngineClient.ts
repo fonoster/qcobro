@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import type { EngineCampaign, EngineCandidate, EngineClient } from "./engine.js";
 
 /**
@@ -6,6 +6,37 @@ import type { EngineCampaign, EngineCandidate, EngineClient } from "./engine.js"
  * (it is not workspace-scoped like the tRPC procedures), so these queries filter by
  * status/portfolio, not by `workspaceRef`.
  */
+/** The account columns a candidate carries: the stored account and the engine's own. */
+const CANDIDATE_COLUMNS = {
+  id: true,
+  portfolioId: true,
+  externalId: true,
+  fullName: true,
+  phone: true,
+  email: true,
+  preferredLanguage: true,
+  bestTimeToCall: true,
+  customerSegment: true,
+  principalAmount: true,
+  outstandingPrincipal: true,
+  termsAmount: true,
+  termsFrequency: true,
+  termsLength: true,
+  outstandingBalance: true,
+  daysPastDue: true,
+  missedInstallments: true,
+  lastPaymentDate: true,
+  lastPaymentAmount: true,
+  negotiationOptions: true,
+  lastSyncedAt: true,
+  archivedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  intentStatus: true,
+  suppressUntil: true,
+  syncRejectedAt: true
+} as const satisfies Prisma.PortfolioAccountSelect;
+
 export function createPrismaEngineClient(prisma: PrismaClient): EngineClient {
   return {
     async listActiveCampaigns(): Promise<EngineCampaign[]> {
@@ -95,28 +126,23 @@ export function createPrismaEngineClient(prisma: PrismaClient): EngineClient {
 
     async listCandidates(campaignId: string, portfolioIds: string[]): Promise<EngineCandidate[]> {
       if (portfolioIds.length === 0) return [];
-      const rows = await prisma.portfolioAccount.findMany({
+      // Every column a template can render (see buildOutreachContext), plus what the engine
+      // decides on; not the hand-correction record, and only this campaign's state.
+      return prisma.portfolioAccount.findMany({
         where: { portfolioId: { in: portfolioIds }, archivedAt: null },
-        include: {
-          campaignStates: { where: { campaignId } }
+        select: {
+          ...CANDIDATE_COLUMNS,
+          campaignStates: {
+            where: { campaignId },
+            select: {
+              attemptCount: true,
+              attemptsToday: true,
+              lastAttemptAt: true,
+              suppressUntil: true
+            }
+          }
         }
       });
-      return rows.map((a) => ({
-        id: a.id,
-        phone: a.phone,
-        email: a.email,
-        intentStatus: a.intentStatus,
-        suppressUntil: a.suppressUntil,
-        syncRejectedAt: a.syncRejectedAt,
-        outstandingBalance: a.outstandingBalance,
-        fullName: a.fullName,
-        campaignStates: a.campaignStates.map((s) => ({
-          attemptCount: s.attemptCount,
-          attemptsToday: s.attemptsToday,
-          lastAttemptAt: s.lastAttemptAt,
-          suppressUntil: s.suppressUntil
-        }))
-      })) as EngineCandidate[];
     },
 
     async completeCampaign(id: string): Promise<void> {

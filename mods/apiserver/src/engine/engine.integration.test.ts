@@ -178,6 +178,56 @@ describe("campaigns engine (integration)", { skip: SKIP }, () => {
     assert.ok(logs.every((l) => l.providerRef && l.providerRef.startsWith("sim-sms-")));
   });
 
+  it("renders the account's loan fields in the campaign's message", async () => {
+    const { campaignId } = await seedCampaign({ maxPerDay: 1, accounts: 1 });
+    const template = await prisma.agentTemplate.create({
+      data: {
+        workspaceRef: ws,
+        name: "SMS loan fields",
+        type: "SMS",
+        smsConfig: {
+          create: {
+            messageBody:
+              "{{daysPastDue}}|{{missedInstallments}}|{{installmentAmount}}|{{outstandingPrincipal}}|{{customerSegment}}|{{lastPaymentAmount}}"
+          }
+        }
+      }
+    });
+    await prisma.campaign.update({
+      where: { id: campaignId },
+      data: { agentTemplateId: template.id }
+    });
+    const account = await prisma.portfolioAccount.findFirstOrThrow({
+      where: { portfolio: { campaignLinks: { some: { campaignId } } } }
+    });
+    await prisma.portfolioAccount.update({
+      where: { id: account.id },
+      data: {
+        daysPastDue: 45,
+        missedInstallments: 3,
+        termsAmount: 2500,
+        outstandingPrincipal: 6000,
+        customerSegment: "seg-a",
+        lastPaymentDate: new Date("2026-06-01T00:00:00Z"),
+        lastPaymentAmount: 1200
+      }
+    });
+    const sms = new EmulatedSmsClient();
+
+    await makeEngine(sms).tick();
+
+    const sent = sms.messages.find((m) => m.to === account.phone);
+    assert.ok(sent, "the account was messaged");
+    const [dpd, missed, installment, principal, segment, lastPayment] = (sent.body ?? "").split(
+      "|"
+    );
+    assert.deepEqual([dpd, missed, segment], ["45", "3", "seg-a"]);
+    // Money is formatted for the workspace's locale: check the digits, not the separators.
+    assert.match(installment, /2\D?500/);
+    assert.match(principal, /6\D?000/);
+    assert.match(lastPayment, /1\D?200/);
+  });
+
   it("a pre-recorded campaign dispatches with its template's voice", async () => {
     const { campaignId } = await seedCampaign({ maxPerDay: 1, accounts: 1 });
     const template = await prisma.agentTemplate.create({
