@@ -4,14 +4,15 @@ import { PrismaClient } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
 import { appRouter } from "../index.js";
 import type { Context } from "../context.js";
+import { integrationSkip } from "../../integrationSkip.js";
 
 // Needs a real Postgres. Skipped unless DATABASE_URL is set.
-const RUN = !!process.env.DATABASE_URL;
+const SKIP = integrationSkip();
 
 const FILE_PHONE = "+18095550199";
 const FIXED_PHONE = "+18095550123";
 
-describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : false }, () => {
+describe("portfolios router (integration)", { skip: SKIP }, () => {
   const prisma = new PrismaClient();
   const ws = `test-portfolios-${Date.now()}`;
   const caller = appRouter.createCaller({

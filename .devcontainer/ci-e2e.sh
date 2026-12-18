@@ -2,12 +2,17 @@
 # Runs the e2e suite inside the dev container: CI's e2e job (devcontainers/ci runCmd), and locally
 # `npx @devcontainers/cli exec --workspace-folder . bash .devcontainer/ci-e2e.sh`.
 # post-create.sh has already installed, migrated and seeded, and the workspace image already has
-# Chromium. Starts the API and the console, waits for both, then runs Playwright and exits with
+# Chromium. Runs the API server's tests, database suites included, against the dev container's
+# Postgres; then starts the API and the console, waits for both, runs Playwright and exits with
 # its code.
 set -uo pipefail
 
 LOGS="${TMPDIR:-/tmp}/qcobro-e2e"
 mkdir -p "$LOGS"
+
+# QCOBRO_REQUIRE_DB makes a database suite fail, not skip, if DATABASE_URL is ever lost here.
+DATABASE_URL="postgresql://qcobro:qcobro@postgres:5432/qcobro?schema=public" QCOBRO_REQUIRE_DB=1 \
+  npm test --workspace=mods/apiserver || exit $?
 
 npm run start:dev > "$LOGS/apiserver.log" 2>&1 &
 npm run start:webapp > "$LOGS/webapp.log" 2>&1 &
