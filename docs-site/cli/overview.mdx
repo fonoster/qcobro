@@ -71,8 +71,11 @@ workspaces; cada inicio de sesión nuevo pasa a ser el activo.
 Sincroniza, lista y consulta carteras del workspace activo.
 
 ```bash
-# Sincroniza un lote de cuentas desde un archivo JSON.
-qcobro portfolios:sync --portfolio-id <id> --file cuentas.json --mode APPEND_ONLY
+# Sincroniza la cartera completa: una entrada por cuenta, con su estado.
+qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file cuentas.json
+
+# Corrige el teléfono de una cuenta.
+qcobro portfolios:update-account --portfolio-id <id> --external-id PR-000123 --phone +18095550188
 
 # Lista las carteras del workspace activo.
 qcobro portfolios:list
@@ -85,9 +88,57 @@ qcobro portfolios:get <id>
 última sincronización y si la cartera está archivada. El importe recuperado no aparece ahí:
 consúltalo por período con `recovery:summary --portfolio-id <id>`.
 
-`portfolios:sync` lee un archivo JSON con un arreglo de filas de cuenta (el mismo formato que
-acepta [`client.portfolios.syncAccounts`](/sdk/sync-accounts)) y aplica uno de los modos de
-fusión: `APPEND_ONLY`, `UPDATE_EXISTING` o `REPLACE`.
+### Sincroniza con `--missing-accounts`
+
+Con `--missing-accounts`, `portfolios:sync` envía el archivo a
+[`client.portfolios.sync`](/sdk/sync). El archivo es un arreglo JSON de cuentas, cada una con su
+`status`. `--missing-accounts` no tiene valor por defecto: `REMOVE` saca de la cartera las cuentas
+que el archivo no nombra, `KEEP` las deja como están. No se puede combinar con `--mode` ni con
+`--exits`.
+
+```bash
+# Revisa el archivo sin guardar nada e imprime el resultado completo en JSON.
+qcobro portfolios:sync --portfolio-id <id> --missing-accounts KEEP --file cuentas.json --dry-run --json
+```
+
+La salida imprime cada conteo que no es cero. Las cuentas rechazadas y las advertencias se
+identifican por posición, `externalId`, campo y código, nunca por nombre ni teléfono:
+
+```
+Accounts: 2 created, 294 updated, 1 returned. Left: 2 caught up, 1 paid off, 0 written off, 0 other, 3 unknown. Active: 297.
+Emptied: phone 1.
+Warning VALUE_DROPPED (1): accounts[17] PR-000131 phone.
+Rejected (1): accounts[42] PR-000207 outstandingBalance INVALID_VALUE.
+```
+
+Con `--payments`, envía además los pagos de los últimos 30 días, como un arreglo JSON de pagos
+(ver [Los pagos recientes](/sdk/sync#los-pagos-recientes)). La salida suma una línea con sus
+conteos, y un pago rechazado se identifica también por su `paymentId`:
+
+```bash
+qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file cuentas.json --payments pagos.json
+```
+
+```
+Payments: 14 created, 1 updated, 1 voided, 96 unchanged. Ignored: 2 unknown account, 310 outside its stay, 0 too old, 0 voided.
+```
+
+Con `--json` imprime el resultado tal como lo devuelve la API. El código de salida sirve para tus
+scripts, también con `--dry-run` y `--json`:
+
+| Código | Significado                                                                                          |
+| :----- | :--------------------------------------------------------------------------------------------------- |
+| `0`    | Se guardó todo.                                                                                      |
+| `1`    | La llamada falló y no se guardó nada.                                                                |
+| `3`    | Se guardó, pero hay cuentas o pagos rechazados, o una advertencia `VALUE_DROPPED` o `LARGE_REMOVAL`. |
+
+Las demás advertencias terminan con `0`.
+
+### Sincroniza sin `--missing-accounts`
+
+Sin `--missing-accounts`, `portfolios:sync` lee un archivo JSON con un arreglo de filas de cuenta
+(el mismo formato que acepta [`client.portfolios.syncAccounts`](/sdk/sync-accounts)) y aplica uno
+de los modos de fusión de `--mode`: `APPEND_ONLY` (por defecto), `UPDATE_EXISTING` o `REPLACE`.
 
 Con `--exits`, `portfolios:sync` informa además las cuentas que salieron de la cartera. El
 archivo es un arreglo JSON de `{ externalId, reason, missedInstallments, termsAmount }`; los dos
@@ -109,6 +160,11 @@ Exits: 12 caught up, 1 paid off, 1 written off, 0 other, 7 unknown.
 
 En `APPEND_ONLY` y `UPDATE_EXISTING` puedes enviar solo `--exits`, sin `--file`. En `REPLACE`,
 `--file` es obligatorio: un lote vacío archivaría todas las cuentas.
+
+### Corrige una cuenta
+
+`portfolios:update-account` corrige a mano el nombre (`--full-name`), el teléfono (`--phone`, con
+código de país) o el correo (`--email`) de una cuenta en la cartera. Lo que no pasas no cambia.
 
 ## Recuperación
 
@@ -230,4 +286,3 @@ cualquier otro servidor MCP que ya tengas. Reinicia el cliente después de ejecu
     El formato de fila y los modos de fusión que usa `portfolios:sync`.
   </Card>
 </CardGroup>
-

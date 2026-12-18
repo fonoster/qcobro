@@ -1,16 +1,18 @@
 import type { CreateTRPCClient } from "@trpc/client";
 import type { AppRouter } from "@qcobro/apiserver";
-import { z } from "zod";
 import {
   createPortfolioSchema,
   updatePortfolioSchema,
   deletePortfolioSchema,
   syncAccountsInputSchema,
+  portfolioSyncInputSchema,
+  listAccountsInputSchema,
+  updateAccountInputSchema,
   listExitsInputSchema,
-  classifyExitsInputSchema,
-  ValidationError
+  classifyExitsInputSchema
 } from "@qcobro/common";
-import { listPortfoliosSchema, getPortfolioSchema, listAccountsSchema } from "../schemas.js";
+import { listPortfoliosSchema, getPortfolioSchema } from "../schemas.js";
+import { parse } from "../validate.js";
 
 type RouterClient = CreateTRPCClient<AppRouter>;
 type Portfolios = RouterClient["portfolios"];
@@ -22,16 +24,11 @@ type CreateInput = Parameters<Portfolios["create"]["mutate"]>[0];
 type UpdateInput = Parameters<Portfolios["update"]["mutate"]>[0];
 type DeleteInput = Parameters<Portfolios["delete"]["mutate"]>[0];
 type ListAccountsInput = Parameters<Portfolios["listAccounts"]["query"]>[0];
+type UpdateAccountInput = Parameters<Portfolios["updateAccount"]["mutate"]>[0];
 type SyncAccountsInput = Parameters<Portfolios["syncAccounts"]["mutate"]>[0];
+type PortfolioSyncInput = Parameters<Portfolios["sync"]["mutate"]>[0];
 type ListExitsInput = Parameters<Portfolios["listExits"]["query"]>[0];
 type ClassifyExitsInput = Parameters<Portfolios["classifyExits"]["mutate"]>[0];
-
-/** Validate `input` against `schema`, throwing a structured {@link ValidationError} on failure. */
-function parse<TSchema extends z.ZodType>(schema: TSchema, input: unknown): z.infer<TSchema> {
-  const result = schema.safeParse(input);
-  if (!result.success) throw new ValidationError(result.error);
-  return result.data;
-}
 
 /**
  * Portfolio operations.
@@ -40,6 +37,10 @@ function parse<TSchema extends z.ZodType>(schema: TSchema, input: unknown): z.in
  * have an active workspace selected. Inputs are validated client-side against the
  * shared `@qcobro/common` schemas before any request is sent — invalid input
  * throws a {@link ValidationError} and never reaches the network.
+ *
+ * The exception is {@link PortfoliosResource.sync}, which checks only the call's shape and lets
+ * the server judge each entry. A validation failure on the server is thrown as the same
+ * {@link ValidationError}.
  *
  * Obtain an instance via `client.portfolios`; do not construct it directly.
  */
@@ -86,10 +87,40 @@ export class PortfoliosResource {
     return this.#request(() => this.#trpc.portfolios.delete.mutate(parsed));
   }
 
-  /** List a page of a portfolio's accounts, with the total count. */
+  /**
+   * List a page of a portfolio's accounts, with the total count. `status` defaults to
+   * `IN_PORTFOLIO`; any other status lists the accounts that left with it. `search` matches text
+   * in the name, `externalId` or phone.
+   */
   async listAccounts(input: ListAccountsInput) {
-    const parsed = parse(listAccountsSchema, input) as ListAccountsInput;
+    const parsed = parse(listAccountsInputSchema, input) as ListAccountsInput;
     return this.#request(() => this.#trpc.portfolios.listAccounts.query(parsed));
+  }
+
+  /**
+   * Correct one account's `fullName`, `phone` or `email` by hand. An omitted field is unchanged
+   * and `null` clears `phone` or `email`; `fullName` can't be cleared. The sync keeps the
+   * correction until the lender's file sends a new value.
+   */
+  async updateAccount(input: UpdateAccountInput) {
+    const parsed = parse(updateAccountInputSchema, input) as UpdateAccountInput;
+    return this.#request(() => this.#trpc.portfolios.updateAccount.mutate(parsed));
+  }
+
+  /**
+   * Describe a whole portfolio: one entry per account, each with its `status`. `IN_PORTFOLIO`
+   * replaces the account in full; a leaving status (`CAUGHT_UP`, `PAID_OFF`, `WRITTEN_OFF`,
+   * `OTHER`) takes it out. `missingAccounts` says what happens to the accounts not sent: `REMOVE`
+   * takes them out as `UNKNOWN`, `KEEP` leaves them as they are.
+   *
+   * Only the call's shape is checked before sending: a missing or unknown key throws a
+   * {@link ValidationError} and nothing is sent. Entry values are judged by the server one entry
+   * at a time; a bad one comes back in the result's `rejected` and the rest is saved. The call
+   * travels on a request of its own, never batched with another.
+   */
+  async sync(input: PortfolioSyncInput) {
+    const parsed = parse(portfolioSyncInputSchema, input) as PortfolioSyncInput;
+    return this.#request(() => this.#trpc.portfolios.sync.mutate(parsed));
   }
 
   /**

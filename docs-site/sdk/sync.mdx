@@ -1,0 +1,284 @@
+---
+title: "Sincronizar una cartera"
+description: "Envía cada cuenta de una cartera con su estado en una sola llamada con client.portfolios.sync, y lee qué se guardó, qué se rechazó y por qué."
+---
+
+`client.portfolios.sync` describe una cartera completa en una sola llamada. Envías cada cuenta
+una vez, con su `status`: `IN_PORTFOLIO` si está en la cartera, o el motivo por el que salió.
+QCobro empareja cada cuenta por su `externalId`, guarda las que son válidas y te devuelve las que
+rechazó, sin hacer fallar las demás.
+
+<Note>
+  `sync` está acotado a un workspace. Necesitas un [`Client`](/sdk/authentication) autenticado con
+  un workspace activo, y el `id` de una cartera creada con
+  [`client.portfolios.create`](/sdk/portfolios).
+</Note>
+
+## Sincroniza una cartera
+
+<Steps>
+  <Step title="Envía las cuentas con su estado">
+    Este ejemplo envía una cuenta que sigue en la cartera y otra que se puso al día. Con
+    `missingAccounts: "REMOVE"`, las cuentas de la cartera que no envías salen de ella.
+
+    ```ts
+    import { Client, ValidationError } from "@qcobro/sdk";
+
+    const result = await client.portfolios.sync({
+      portfolioId: "3f6c2a1e-8b1d-4a57-9d0e-5c2f7b9a1e44",
+      missingAccounts: "REMOVE",
+      accounts: [
+        {
+          externalId: "PR-000123",
+          status: "IN_PORTFOLIO",
+          fullName: "María Pérez",
+          outstandingBalance: 8500,
+          outstandingPrincipal: 21000,
+          phone: "+18095550123",
+          installmentAmount: 2500,
+          missedInstallments: 2,
+          daysPastDue: 12
+        },
+        { externalId: "PR-000124", status: "CAUGHT_UP" }
+      ]
+    });
+    ```
+
+  </Step>
+  <Step title="Revisa las cuentas rechazadas">
+    Una cuenta con un valor inválido no se guarda, pero el resto sí. Revisa `rejected` después de
+    cada llamada y corrige esas cuentas en tu sistema.
+
+    ```ts
+    for (const entry of result.rejected) {
+      console.warn(entry.index, entry.externalId, entry.errors);
+      // 0 "PR-000123" [{ field: "outstandingBalance", code: "INVALID_VALUE", message: "..." }]
+    }
+    ```
+
+  </Step>
+  <Step title="Captura los fallos de la llamada">
+    Si la llamada entera es inválida (falta `missingAccounts`, sobra un campo), no se guarda nada
+    y el SDK lanza un `ValidationError`.
+
+    ```ts
+    try {
+      await client.portfolios.sync(input);
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        console.error(err.fieldErrors); // [{ field, code, message }]
+      } else {
+        throw err;
+      }
+    }
+    ```
+
+  </Step>
+</Steps>
+
+<Tip>
+  Pasa `dryRun: true` para revisar y contar sin guardar nada. El resultado es el mismo que daría la
+  llamada sin él.
+</Tip>
+
+## Qué significa `status`
+
+`status` dice si la cuenta está en **esta cartera**, no el estado del préstamo. Un préstamo
+activo pero al día no está en una cartera de morosidad: envíalo como `CAUGHT_UP`, no como
+`IN_PORTFOLIO`, o las campañas lo contactarán.
+
+| `status`       | Qué significa                                                   |
+| :------------- | :-------------------------------------------------------------- |
+| `IN_PORTFOLIO` | La cuenta está en la cartera y las campañas pueden contactarla. |
+| `CAUGHT_UP`    | Salió porque se puso al día.                                    |
+| `PAID_OFF`     | Salió porque saldó la deuda.                                    |
+| `WRITTEN_OFF`  | Salió porque se dio por perdida.                                |
+| `OTHER`        | Salió por otro motivo, por ejemplo porque pasó a otra cartera.  |
+
+QCobro usa además `UNKNOWN` para una cuenta que salió porque no la enviaste con `REMOVE`. Si
+después la envías con un motivo, QCobro lo corrige.
+
+## Elige `missingAccounts`
+
+`missingAccounts` es obligatorio y dice qué pasa con las cuentas de la cartera que no envías.
+
+- `REMOVE` es la opción habitual cuando envías la cartera completa. Las cuentas que faltan
+  salen como `UNKNOWN` y conservan su historial: sus gestiones y promesas siguen ahí, y si vuelven
+  se reconocen.
+- `KEEP` deja intactas las cuentas que no envías, y las campañas las siguen contactando. Úsalo
+  cuando envías solo una parte de la cartera.
+
+<Warning>
+  Con `REMOVE`, un archivo incompleto saca de la cartera todas las cuentas que dejó fuera. Si
+  sacaría a más de la mitad, y al menos a 10, la llamada se guarda igual y devuelve la advertencia
+  `LARGE_REMOVAL`.
+</Warning>
+
+## Cada cuenta `IN_PORTFOLIO` reemplaza la cuenta
+
+Una cuenta `IN_PORTFOLIO` reemplaza todos los datos guardados de esa cuenta. Un campo opcional que
+omites, o que envías como `null`, se guarda vacío: no conserva el valor anterior ni se convierte en
+`0`. Envía siempre todos los datos que tienes.
+
+La excepción son el nombre, el teléfono y el correo corregidos a mano con
+[`updateAccount`](/sdk/portfolios#corrige-los-datos-de-contacto-de-una-cuenta) o en la consola: se
+mantienen mientras tu sistema siga enviando el valor anterior a la corrección, o ninguno.
+
+## Los pagos recientes
+
+Envía en cada llamada, a cada una de tus carteras, todos los pagos que registraste en los últimos 30
+días. No los filtres por cartera ni por las cuentas que envías hoy: QCobro cuenta cada pago en la
+cartera donde estaba la cuenta ese día y reporta el resto en `ignored`.
+
+| Campo        | Qué envías                                                                            |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `externalId` | El préstamo que pagó.                                                                 |
+| `paymentId`  | Un identificador que nunca cambia para ese pago, como la clave de tu tabla de pagos.  |
+| `date`       | El día en que el cliente pagó, en la zona horaria de tu workspace, como `YYYY-MM-DD`. |
+| `amount`     | Mayor que cero.                                                                       |
+| `voided`     | `true` para anular un pago. Basta con `externalId` y `paymentId`.                     |
+
+- Enviar otra vez un pago no lo duplica. El mismo `paymentId` con otra fecha u otro monto lo corrige.
+- Dejar de enviar un pago no lo borra. Si lo reversaste o lo eliminaste, envíalo con `voided: true`.
+  Un pago anulado no vuelve a contar.
+- QCobro acepta y corrige pagos con fecha de los últimos 90 días.
+- Los pagos no cambian saldos: el saldo y el capital son siempre los que envías.
+- Los identificadores que empiezan con `console-` están reservados.
+
+Si guardas la hora del pago, conviértela a tu zona horaria antes de cortar la fecha:
+
+```ts
+const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(paidAt);
+```
+
+## Referencia
+
+<ParamField body="portfolioId" type="string" required>
+  Id de la cartera.
+</ParamField>
+<ParamField body="missingAccounts" type="string" required>
+  `REMOVE` o `KEEP`. Sin valor por defecto.
+</ParamField>
+<ParamField body="accounts" type="array" required>
+  Una entrada por cuenta. Un `externalId` repetido rechaza todas las entradas que lo llevan.
+</ParamField>
+<ParamField body="recentPayments" type="array">
+  Los pagos de los últimos 30 días, como se describe en [Los pagos recientes](#los-pagos-recientes).
+</ParamField>
+<ParamField body="dryRun" type="boolean" default="false">
+  `true` revisa y cuenta sin guardar nada.
+</ParamField>
+
+Cada cuenta `IN_PORTFOLIO` lleva estos campos. Una cuenta que sale solo necesita `externalId` y
+`status`; puede traer los demás, que se ignoran.
+
+| Campo                  | Tipo           | Notas                                                       |
+| :--------------------- | :------------- | :---------------------------------------------------------- |
+| `externalId`           | string         | Obligatorio. Se compara sin espacios al inicio ni al final. |
+| `status`               | string         | Obligatorio.                                                |
+| `fullName`             | string         | Obligatorio.                                                |
+| `outstandingBalance`   | number         | Obligatorio. Todo lo que se debe hoy, `0` o más.            |
+| `outstandingPrincipal` | number \| null | El campo es obligatorio; `null` si no tienes el dato.       |
+| `phone`                | string \| null | Con código de país (E.164), por ejemplo `+18095550123`.     |
+| `email`                | string \| null |                                                             |
+| `preferredLanguage`    | string \| null |                                                             |
+| `bestTimeToCall`       | string \| null |                                                             |
+| `customerSegment`      | string \| null |                                                             |
+| `originalPrincipal`    | number \| null | Capital original del préstamo.                              |
+| `installmentAmount`    | number \| null | Monto de cada cuota.                                        |
+| `installmentFrequency` | string \| null |                                                             |
+| `totalInstallments`    | number \| null |                                                             |
+| `daysPastDue`          | number \| null |                                                             |
+| `missedInstallments`   | number \| null |                                                             |
+| `lastPaymentDate`      | string \| null | `YYYY-MM-DD`, junto con `lastPaymentAmount`.                |
+| `lastPaymentAmount`    | number \| null | Junto con `lastPaymentDate`.                                |
+| `negotiationOptions`   | string \| null |                                                             |
+
+### El resultado
+
+<ResponseField name="dryRun" type="boolean">
+  `true` si no se guardó nada.
+</ResponseField>
+<ResponseField name="accounts" type="object">
+  Los conteos: `created` (cuentas nuevas), `updated` (estaban en la cartera), `returned` (habían
+  salido y vuelven), `corrected` (cambió el motivo de una salida), `unchanged` (un motivo que no
+  cambió nada), `notFound` (un motivo para un `externalId` que nunca estuvo en la cartera; no se
+  guarda), `left` (las que salieron en esta llamada, por motivo, `UNKNOWN` incluido), `notListed`
+  (las cuentas de la cartera que no enviaste), `inPortfolio` (las cuentas en la cartera después de
+  la llamada) y `cleared` (por campo, las cuentas cuyo valor guardado quedó vacío).
+</ResponseField>
+<ResponseField name="recentPayments" type="object">
+  Los conteos de los pagos: `created`, `updated`, `voided`, `unchanged` e `ignored` (los que no se
+  guardaron, por motivo: `UNKNOWN_ACCOUNT`, `OUTSIDE_STAY`, `TOO_OLD` y `VOIDED`).
+</ResponseField>
+<ResponseField name="rejected" type="array">
+  Las cuentas que no se guardaron, con `index`, `externalId` y sus `errors` (`field`, `code`,
+  `message`). Una cuenta rechazada que estaba en la cartera conserva sus datos y no se contacta
+  hasta que una llamada posterior la acepte.
+</ResponseField>
+<ResponseField name="warnings" type="array">
+  Avisos sobre lo que sí se guardó, con `code`, `message`, `count` y las primeras 100 cuentas
+  afectadas.
+</ResponseField>
+
+### Códigos de error
+
+Una llamada que falla entera no guarda nada y lanza un `ValidationError`:
+
+| Código           | Cuándo                                                                                                                                                                  |
+| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUIRED`       | Falta `portfolioId`, `missingAccounts`, `accounts` o el `externalId` de una cuenta.                                                                                     |
+| `INVALID_VALUE`  | `missingAccounts` no es `REMOVE` ni `KEEP`, o `accounts` no es una lista de objetos.                                                                                    |
+| `UNKNOWN_FIELD`  | Un campo que no existe, arriba o en una cuenta (por ejemplo `termsAmount` o `daysPastdue`).                                                                             |
+| `EMPTY_REMOVE`   | `REMOVE` sin ninguna cuenta `IN_PORTFOLIO` sacaría las cuentas de la cartera como no enviadas. Envíalas con un motivo de salida.                                        |
+| `FIELD_UNUSABLE` | El mismo campo no se puede usar en más de la mitad de las cuentas que lo traen, y en al menos 10 (todos los saldos como texto, todos los teléfonos sin código de país). |
+
+Una cuenta en `rejected` no se guardó, pero el resto sí:
+
+| Código          | Cuándo                                                                                                           |
+| :-------------- | :--------------------------------------------------------------------------------------------------------------- |
+| `REQUIRED`      | Falta `status`, `fullName`, `outstandingBalance` o el campo `outstandingPrincipal` en una cuenta `IN_PORTFOLIO`. |
+| `INVALID_VALUE` | Un `status` desconocido, o un valor obligatorio que no sirve (un saldo negativo, un nombre vacío).               |
+| `DUPLICATE`     | El `externalId` aparece más de una vez; se rechazan todas las cuentas que lo llevan.                             |
+
+### Advertencias
+
+Todo se guardó, pero conviene revisarlas:
+
+| Código                    | Qué significa                                                                                                                                                                               |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VALUE_DROPPED`           | Un valor opcional no servía y se guardó vacío: un teléfono sin código de país, un correo malformado, una fecha que no es `YYYY-MM-DD`, o uno de los dos campos del último pago sin el otro. |
+| `NO_CONTACT_DATA`         | Cuentas `IN_PORTFOLIO` sin teléfono ni correo.                                                                                                                                              |
+| `PRINCIPAL_ABOVE_BALANCE` | `outstandingPrincipal` es mayor que `outstandingBalance`.                                                                                                                                   |
+| `STATUS_NOT_CHANGED`      | Llegó otro motivo para una salida de hace más de 7 días; se conserva el anterior.                                                                                                           |
+| `LARGE_REMOVAL`           | Salieron como `UNKNOWN` más de la mitad de las cuentas de la cartera, y al menos 10.                                                                                                        |
+
+## Si vienes de `syncAccounts`
+
+`syncAccounts` sigue funcionando. Para pasar a `sync`, cambia estos nombres:
+
+| `syncAccounts`    | `sync`                                   |
+| :---------------- | :--------------------------------------- |
+| `mode`            | `missingAccounts` (`REMOVE` o `KEEP`)    |
+| `rows`            | `accounts`, con `status: "IN_PORTFOLIO"` |
+| `exits`           | `accounts`, con el motivo en `status`    |
+| `principalAmount` | `originalPrincipal`                      |
+| `termsAmount`     | `installmentAmount`                      |
+| `termsFrequency`  | `installmentFrequency`                   |
+| `termsLength`     | `totalInstallments`                      |
+
+Algunos comportamientos cambian sin dar error:
+
+- Un número que omites se guarda vacío, no como `0` ni con el valor anterior.
+- Un teléfono inválido ya no hace fallar la llamada: se guarda vacío y lo avisa `VALUE_DROPPED`.
+
+## Siguientes pasos
+
+<CardGroup cols={2}>
+  <Card title="Gestionar carteras" icon="folder" href="/sdk/portfolios">
+    Lista las cuentas por estado y corrige sus datos de contacto.
+  </Card>
+  <Card title="Validación y errores" icon="triangle-exclamation" href="/sdk/errors">
+    Captura los `ValidationError` del cliente y de la API.
+  </Card>
+</CardGroup>

@@ -98,6 +98,51 @@ describe("portfolioSyncInputSchema", () => {
     assert.equal(portfolioSyncInputSchema.safeParse({ ...VALID, accounts }).success, true);
   });
 
+  describe("recentPayments", () => {
+    const payment = {
+      externalId: "PR-000124",
+      paymentId: "RC-88120",
+      date: "2026-12-16",
+      amount: 2500
+    };
+
+    it("accepts payments, a void with only its ids, and passes them through unchanged", () => {
+      const recentPayments = [
+        payment,
+        { externalId: "PR-000117", paymentId: "RC-88031", voided: true }
+      ];
+      const result = portfolioSyncInputSchema.safeParse({ ...VALID, recentPayments });
+      assert.equal(result.success, true);
+      assert.deepEqual(result.data, { ...VALID, recentPayments });
+    });
+
+    it("answers an unknown key in a payment with UNKNOWN_FIELD", () => {
+      assert.deepEqual(fieldErrors({ ...VALID, recentPayments: [{ ...payment, paidAt: "x" }] }), [
+        { field: "recentPayments.0.paidAt", code: "UNKNOWN_FIELD" }
+      ]);
+    });
+
+    it("answers a list that isn't one of objects, or a payment without externalId", () => {
+      assert.deepEqual(fieldErrors({ ...VALID, recentPayments: "all" }), [
+        { field: "recentPayments", code: "INVALID_VALUE" }
+      ]);
+      assert.deepEqual(fieldErrors({ ...VALID, recentPayments: [7] }), [
+        { field: "recentPayments.0", code: "INVALID_VALUE" }
+      ]);
+      assert.deepEqual(fieldErrors({ ...VALID, recentPayments: [{ paymentId: "RC-1" }] }), [
+        { field: "recentPayments.0.externalId", code: "REQUIRED" }
+      ]);
+    });
+
+    it("leaves payment values to the sync: a text amount or a missing paymentId passes", () => {
+      const recentPayments = [
+        { externalId: "A", paymentId: "RC-1", date: "2026-12-16", amount: "2500" },
+        { externalId: "B", voided: "yes" }
+      ];
+      assert.equal(portfolioSyncInputSchema.safeParse({ ...VALID, recentPayments }).success, true);
+    });
+  });
+
   it("never reports the validator's own codes", async () => {
     const run = withErrorHandlingAndValidation(async () => "ran", portfolioSyncInputSchema);
     await assert.rejects(run({ accounts: [{ fullName: 1, x: 1 }] }), (err: ValidationError) => {

@@ -1,14 +1,15 @@
 ---
 title: "Importar cuentas"
-description: "Carga las cuentas de deuda de una cartera desde un archivo CSV y mantenlas sincronizadas."
+description: "Carga las cuentas de deuda de una cartera desde un archivo CSV, revisa lo que cambiará y mantenlas sincronizadas."
 ---
 
 Las cuentas de una cartera se cargan desde un **archivo CSV**. Cada importación es una
-**sincronización**: QCobro compara las filas del archivo con las cuentas existentes y aplica el
-modo que elijas. Así mantienes la cartera al día con tu sistema de origen.
+**sincronización**: QCobro compara las filas del archivo con las cuentas de la cartera, te muestra
+lo que cambiará y lo aplica cuando lo confirmas. Así mantienes la cartera al día con tu sistema de
+origen.
 
-<Frame caption="El importador: elige el archivo CSV y el modo de sincronización.">
-  <img src="/images/guides/import-accounts/modal.png" alt="Modal Importar cuentas: archivo CSV seleccionado, conteo de cuentas listas, el aviso de columna faltante, y los modos Solo agregar nuevas, Agregar y actualizar, y Reemplazar todo." width="480" />
+<Frame caption="El importador: elige el archivo CSV y qué pasa con las cuentas que no están en él.">
+  <img src="/images/guides/import-accounts/modal.png" alt="Diálogo Importar cuentas: archivo CSV seleccionado con su número de cuentas, y las opciones Salen de la cartera y Siguen en la cartera para las cuentas que no están en el archivo." width="480" />
 </Frame>
 
 ## Importa un CSV
@@ -16,75 +17,111 @@ modo que elijas. Así mantienes la cartera al día con tu sistema de origen.
 <Steps>
   <Step title="Abre el importador">
     En la lista de **Carteras**, usa la acción **Sincronizar CSV** de la cartera, o abre la
-    cartera y pulsa **Importar cuentas**. Se abre **Importar cuentas**.
+    cartera y pulsa **Sincronizar CSV**. Se abre **Importar cuentas**.
   </Step>
   <Step title="Selecciona el archivo">
-    Pulsa **Seleccionar archivo** y elige tu CSV. La consola valida el archivo y muestra
-    cuántas cuentas están listas para importar. Si el archivo no trae la columna
-    `missed_installments`, verás el aviso **Falta la columna missed_installments: no se
-    detectarán pagos parciales en este archivo.**
+    Pulsa **Seleccionar archivo** y elige tu CSV. La consola lee el archivo y muestra cuántas
+    cuentas trae. Si el archivo tiene un error, verás **No se pudo leer el archivo** con cada
+    problema y su fila (ver [Si el archivo tiene errores](#si-el-archivo-tiene-errores)).
 
     <Accordion title="Ver un CSV de ejemplo">
       ¿No tienes un CSV a mano? Copia estas líneas en un archivo `.csv` y úsalo para probar
-      el importador. La primera fila son los encabezados que QCobro espera.
+      el importador. La primera fila son los encabezados.
 
       ```csv ejemplo-cuentas.csv
-      full_name,phone_number,email,principal_amount,outstanding_principal,terms_amount,terms_frequency,terms_length,days_past_due,outstanding_balance,missed_installments,last_payment_date,last_payment_amount,preferred_language,best_time_to_call,customer_segment,loan_id,negotiation_options
-      Rafael Antonio Guzmán,+18091234567,r.guzman@email.com,15000,8000,750,weekly,24,30,9500,4,2026-04-03,750,es-DO,PM,control,LN001023,"[{""terms_amount"":600,""terms_frequency"":""weekly"",""terms_length"":11},{""terms_amount"":550,""terms_frequency"":""weekly"",""terms_length"":13}]"
-      María Altagracia Fernández,+18097654321,m.fernandez@email.com,20000,11200,800,weekly,30,30,13200,4,2026-04-05,800,es-DO,AM,variant_A,LN001024,[]
-      Manuel Alejandro Peña,+18293456789,m.pena@email.com,10000,4700,600,weekly,20,30,5500,4,2026-04-04,600,es-DO,PM,variant_A,LN001025,[]
+      loan_id,status,full_name,phone_number,email,original_principal,outstanding_principal,installment_amount,installment_frequency,total_installments,days_past_due,outstanding_balance,missed_installments,last_payment_date,last_payment_amount,preferred_language,best_time_to_call,customer_segment
+      LN001023,,Rafael Antonio Guzmán,+18091234567,r.guzman@email.com,15000,8000,750,weekly,24,30,9500,4,2026-04-03,750,es-DO,PM,control
+      LN001024,,María Altagracia Fernández,+18097654321,m.fernandez@email.com,20000,11200,800,weekly,30,30,13200,4,2026-04-05,800,es-DO,AM,variant_A
+      LN001025,CAUGHT_UP,,,,,,,,,,,,,,,,
       ```
 
-      `principal_amount` es el monto original del préstamo, `outstanding_principal` el principal que
-      falta por pagar, sin intereses ni mora, y `outstanding_balance` todo lo que se debe hoy. Si no
-      tienes el principal pendiente, deja la celda vacía: no escribas `0`. La
+      `original_principal` es el monto original del préstamo, `outstanding_principal` el principal
+      que falta por pagar, sin intereses ni mora, y `outstanding_balance` todo lo que se debe hoy.
+      Si no tienes un dato, deja la celda vacía: no escribas `0`. La
       [importancia de cada campo](/sdk/sync-accounts#importancia-de-cada-campo) explica para qué sirve
       cada dato.
     </Accordion>
   </Step>
-  <Step title="Elige el modo de sincronización">
-    Selecciona cómo tratar las cuentas existentes (ver la tabla de abajo). **Agregar y
-    actualizar** viene seleccionado. Si eliges **Solo agregar nuevas**, verás el aviso **Este
-    modo no actualiza cuentas existentes: no se detectarán pagos.**
+  <Step title="Elige qué pasa con las cuentas que no están en el archivo">
+    En **Las cuentas que no están en el archivo**, elige una opción (ver la tabla de abajo).
+    Ninguna viene seleccionada: **Revisar** se activa cuando eliges una.
+  </Step>
+  <Step title="Revisa">
+    Pulsa **Revisar**. QCobro comprueba el archivo sin guardar nada y te muestra en **Revisar
+    importación** cuántas cuentas son nuevas, cuántas se actualizan y cuántas vuelven a la
+    cartera; cuántas salen, por motivo; y cuántas salen por no estar en el archivo. También lista
+    las filas con errores, que no se importarán, y los avisos, como los teléfonos sin código de
+    país que quedarán vacíos. Si algo no está bien, pulsa **Atrás** y cambia el archivo o la opción.
   </Step>
   <Step title="Importa">
     Pulsa **Importar**. Al terminar verás el resumen: **Agregadas**, **Actualizadas**,
-    **Archivadas** y **Total activas**. Si la importación detectó pagos, una línea más muestra
-    **Pagos detectados** con el monto y el número de cuentas.
+    **Salieron** y **Activas**.
   </Step>
 </Steps>
 
-## Modos de sincronización
+## Las cuentas que no están en el archivo
 
-El modo decide qué pasa con las cuentas existentes al importar.
-
-| Modo | Qué hace |
+| Opción | Qué pasa con ellas |
 | --- | --- |
-| **Solo agregar nuevas** | Agrega cuentas nuevas. No modifica ni elimina las existentes. |
-| **Agregar y actualizar** | Agrega cuentas nuevas y actualiza los campos de las existentes. No elimina. |
-| **Reemplazar todo** | Agrega nuevas, actualiza existentes y **archiva** las que no estén en el archivo, como salidas sin motivo. |
+| **Salen de la cartera** | Dejan de recibir contactos y conservan su historial. Salen **sin motivo**. |
+| **Siguen en la cartera** | Se siguen contactando con sus datos anteriores. |
+
+Elige **Salen de la cartera** cuando el archivo es la cartera completa, y **Siguen en la cartera**
+cuando solo trae algunas cuentas.
 
 <Warning>
-  **Reemplazar todo** archiva toda cuenta que falte en el archivo, así que envía siempre una
-  instantánea completa de la cartera. Un archivo parcial archivará las cuentas que dejaste
-  fuera. Esas cuentas salen **sin motivo** y sus promesas de pago pendientes expiran hasta que
-  se clasifique por qué salieron.
+  Con **Salen de la cartera**, un archivo parcial saca de la cartera todas las cuentas que dejaste
+  fuera. Si más de la mitad de la cartera saldría así, la revisión lo muestra primero, como aviso.
+  Revisa que el archivo esté completo antes de pulsar **Importar**.
 </Warning>
 
-<Note>
-  Es normal que una cuenta que se puso al día desaparezca de tu exportación de cuentas en mora.
-  QCobro la cuenta como recuperada solo cuando se informa el motivo de su salida (al día o
-  saldada). El archivo CSV no lleva ese motivo: antes de importar, quita la cuenta desde la consola
-  con [Quitar de la cartera](/guides/portfolios#quita-una-cuenta), o infórmalo con `exits` desde el [SDK](/sdk/sync-accounts#informa-las-salidas), la [CLI](/cli/overview) o el [servidor MCP](/mcp/overview). Una cuenta que
-  sigue en el archivo con menos cuotas vencidas que antes se registra como pago parcial, con
-  **Agregar y actualizar** o **Reemplazar todo**.
-</Note>
+## Indica por qué salió una cuenta
+
+La columna `status` dice si la cuenta sigue en la cartera o por qué salió. Es opcional: una celda
+vacía significa que la cuenta está en la cartera. Una fila que sale solo necesita `loan_id` y
+`status`; QCobro no usa las demás celdas de esa fila.
+
+| `status` | Cuándo usarlo |
+| --- | --- |
+| Vacío o `IN_PORTFOLIO` | La cuenta está en la cartera. |
+| `CAUGHT_UP` | Pagó sus cuotas vencidas. |
+| `PAID_OFF` | Pagó toda la deuda. |
+| `WRITTEN_OFF` | La diste por incobrable. |
+| `OTHER` | Pasó a otra cartera, se reestructuró o se cargó por error. |
+
+Una cuenta que se puso al día suele desaparecer de tu exportación de cuentas en mora. Si la envías
+con su `status` en lugar de omitirla, sale con su motivo y no **sin motivo**. También puedes
+quitarla desde la consola con [Quitar de la cartera](/guides/portfolios#quita-una-cuenta).
+
+## Las columnas
+
+`loan_id` es la única columna obligatoria. En una fila que está en la cartera, `full_name` y
+`outstanding_balance` también son obligatorios: una fila sin ellos aparece entre las filas con
+errores y su cuenta queda como estaba.
+
+Cuatro columnas tienen dos nombres. Usa el que prefieras, pero solo uno de los dos en un mismo
+archivo:
+
+| Nombre actual | Nombre anterior |
+| --- | --- |
+| `original_principal` | `principal_amount` |
+| `installment_amount` | `terms_amount` |
+| `installment_frequency` | `terms_frequency` |
+| `total_installments` | `terms_length` |
+
+Escribe los valores así:
+
+- **Montos:** `1500.50` o `1,500.50`.
+- **Cantidades** (`days_past_due`, `missed_installments`, `total_installments`): números enteros.
+  `15.0` se lee como 15; `15.5` es un error.
+- **Fechas** (`last_payment_date`): `AAAA-MM-DD`, por ejemplo `2026-11-02`.
+- **Celda vacía:** el dato queda vacío, nunca `0`.
 
 ## Datos corregidos a mano
 
 Si corregiste el nombre, el teléfono o el correo de una cuenta con
-[Editar contacto](/guides/portfolios#corrige-los-datos-de-contacto), **Agregar y actualizar** y
-**Reemplazar todo** comparan el archivo con el dato que traía antes de tu corrección:
+[Editar contacto](/guides/portfolios#corrige-los-datos-de-contacto), la importación compara el
+archivo con el dato que traía antes de tu corrección:
 
 | El archivo trae | Qué se guarda |
 | --- | --- |
@@ -95,18 +132,29 @@ Los teléfonos se comparan por su número, sin importar el formato.
 
 ## Si el archivo tiene errores
 
-Si alguna fila no es válida, la consola muestra **Errores en el archivo** con el detalle, y no
-importa esas filas. Corrige el CSV y vuelve a sincronizar.
+La consola revisa el archivo antes de enviar nada. Si encuentra uno de estos errores, muestra **No
+se pudo leer el archivo** con el detalle y no deja continuar:
+
+- Falta la columna `loan_id`, o una fila no tiene `loan_id`.
+- Una columna que QCobro no conoce, por ejemplo **Columna desconocida: phone**.
+- Los dos nombres de una misma columna en el archivo.
+- Un `status` que no está en la tabla de arriba.
+- Un número o una fecha que su columna no admite, por ejemplo **Fila 12, days_past_due: 15.5 no es
+  un número entero**.
+
+Corrige el CSV y vuelve a seleccionarlo. Los demás problemas aparecen en **Revisar importación**:
+las filas con errores no se importan, pero el resto sí. Si la revisión muestra **No se puede
+importar este archivo**, sigue lo que indica el mensaje; por ejemplo, con **Salen de la cartera**
+el archivo debe traer al menos una cuenta que esté en la cartera.
 
 ## Sincronizar desde tu propio sistema
 
-¿Prefieres cargar cuentas mediante código en lugar de un CSV? El SDK ofrece la misma operación
-de forma programática, con los mismos modos de fusión. Cada llamada acepta hasta 10 MB de JSON
-y debe terminar en 60 segundos; consulta [Sincronizar cuentas](/sdk/sync-accounts).
+¿Prefieres cargar cuentas mediante código en lugar de un CSV? El SDK ofrece la misma operación de
+forma programática, con los mismos estados y las mismas opciones; consulta
+[Sincronizar una cartera](/sdk/sync).
 
-<Card title="Sincronizar cuentas con el SDK" icon="arrows-rotate" href="/sdk/sync-accounts">
-  `client.portfolios.syncAccounts`: carga lotes de cuentas con `APPEND_ONLY`,
-  `UPDATE_EXISTING` o `REPLACE`.
+<Card title="Sincronizar una cartera con el SDK" icon="arrows-rotate" href="/sdk/sync">
+  `client.portfolios.sync`: envía cada cuenta con su `status` y elige `missingAccounts`.
 </Card>
 
 ## Siguientes pasos

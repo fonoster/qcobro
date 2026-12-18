@@ -61,6 +61,7 @@ USAGE
 - [`qcobro portfolios:list`](#qcobro-portfolioslist)
 - [`qcobro portfolios:list-exits`](#qcobro-portfolioslist-exits)
 - [`qcobro portfolios:sync`](#qcobro-portfoliossync)
+- [`qcobro portfolios:update-account`](#qcobro-portfoliosupdate-account)
 - [`qcobro recovery:breakdown`](#qcobro-recoverybreakdown)
 - [`qcobro recovery:list`](#qcobro-recoverylist)
 - [`qcobro recovery:summary`](#qcobro-recoverysummary)
@@ -300,28 +301,72 @@ EXAMPLES
 
 ## `qcobro portfolios:sync`
 
-synchronize a batch of account rows into a portfolio, from a JSON file
+synchronize a portfolio from a JSON file
 
 ```
 USAGE
-  $ qcobro portfolios:sync --portfolio-id <value> [--file <value>] [--exits <value>] [--mode
-    APPEND_ONLY|UPDATE_EXISTING|REPLACE]
+  $ qcobro portfolios:sync --portfolio-id <value> [--missing-accounts REMOVE|KEEP] [--file <value>] [--payments
+    <value>] [--dry-run] [--json] [--exits <value>] [--mode APPEND_ONLY|UPDATE_EXISTING|REPLACE]
 
 FLAGS
-  --exits=<value>         path to a JSON file containing an array of { externalId, reason, missedInstallments,
-                          termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)
-  --file=<value>          path to a JSON file containing an array of account rows
-  --mode=<option>         [default: APPEND_ONLY] merge strategy
-                          <options: APPEND_ONLY|UPDATE_EXISTING|REPLACE>
-  --portfolio-id=<value>  (required) the portfolio id
+  --dry-run                    with --missing-accounts: check and count, save nothing
+  --exits=<value>              path to a JSON file containing an array of { externalId, reason, missedInstallments,
+                               termsAmount } (the last two only for CAUGHT_UP and PAID_OFF)
+  --file=<value>               path to a JSON file: an array of account entries with --missing-accounts, of account rows
+                               without it
+  --json                       with --missing-accounts: print the raw result
+  --missing-accounts=<option>  send the file to portfolios.sync; what happens to the accounts in the portfolio the file
+                               doesn't name: REMOVE takes them out, KEEP leaves them
+                               <options: REMOVE|KEEP>
+  --mode=<option>              merge strategy, without --missing-accounts (default APPEND_ONLY)
+                               <options: APPEND_ONLY|UPDATE_EXISTING|REPLACE>
+  --payments=<value>           with --missing-accounts: path to a JSON file, an array of { externalId, paymentId, date,
+                               amount } or { externalId, paymentId, voided: true }
+  --portfolio-id=<value>       (required) the portfolio id
 
 DESCRIPTION
-  synchronize a batch of account rows into a portfolio, from a JSON file
+  synchronize a portfolio from a JSON file
+
+  With --missing-accounts, the file holds one entry per account with its status, sent to
+  portfolios.sync, and --payments adds the payments of the last 30 days. Exit codes: 0 everything
+  was saved; 1 the call failed and nothing was saved; 3 saved, with rejected entries or a
+  VALUE_DROPPED or LARGE_REMOVAL warning.
+
+  Without it, the file holds account rows, merged with --mode, and --exits records accounts that left.
 
 EXAMPLES
+  $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file accounts.json
+
+  $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file accounts.json --payments payments.json
+
+  $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts KEEP --file accounts.json --dry-run --json
+
   $ qcobro portfolios:sync --portfolio-id <id> --file rows.json --mode APPEND_ONLY
 
   $ qcobro portfolios:sync --portfolio-id <id> --file rows.json --exits exits.json --mode REPLACE
+```
+
+## `qcobro portfolios:update-account`
+
+correct one account's name, phone or email by hand; the flags left out are unchanged
+
+```
+USAGE
+  $ qcobro portfolios:update-account --portfolio-id <value> --external-id <value> [--full-name <value>] [--phone <value>]
+    [--email <value>]
+
+FLAGS
+  --email=<value>         the new email
+  --external-id=<value>   (required) the account's externalId
+  --full-name=<value>     the new name
+  --phone=<value>         the new phone, with country code (E.164)
+  --portfolio-id=<value>  (required) the portfolio id
+
+DESCRIPTION
+  correct one account's name, phone or email by hand; the flags left out are unchanged
+
+EXAMPLES
+  $ qcobro portfolios:update-account --portfolio-id <id> --external-id PR-000123 --phone +18095550188
 ```
 
 ## `qcobro recovery:breakdown`

@@ -2,6 +2,7 @@ import {
   createTRPCClient,
   createWSClient,
   httpBatchLink,
+  httpLink,
   splitLink,
   wsLink,
   type CreateTRPCClient
@@ -12,9 +13,16 @@ import { PortfoliosResource } from "./resources/portfolios.js";
 import { AgentTemplatesResource } from "./resources/agentTemplates.js";
 import { AgentEvaluationsResource } from "./resources/agentEvaluations.js";
 import { RecoveryResource } from "./resources/recovery.js";
+import { toValidationError } from "./validate.js";
 
 /** Header the apiserver reads to scope a request to a workspace. */
 const WORKSPACE_HEADER = "x-workspace";
+
+/**
+ * Procedures sent on a request of their own, never batched with another call, so a large sync
+ * doesn't share its request (and its 10 MB limit) with whatever else the caller started.
+ */
+const UNBATCHED_PATHS = new Set(["portfolios.sync"]);
 
 /** Default QCobro API base URL, used when no `endpoint` is provided. */
 const DEFAULT_ENDPOINT = "https://api.qcobro.com";
@@ -133,22 +141,24 @@ export class Client {
       lazy: { enabled: true, closeMs: 0 }
     });
 
+    // Read current auth state on every request so a `login()` or `useWorkspace()` after
+    // construction applies without rebuilding.
+    const headers = () => {
+      const headers: Record<string, string> = {};
+      if (this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
+      if (this.#workspace) headers[WORKSPACE_HEADER] = this.#workspace;
+      return headers;
+    };
+
     this.trpc = createTRPCClient<AppRouter>({
       links: [
         splitLink({
           condition: (op) => op.type === "subscription",
           true: wsLink({ client: wsClient }),
-          false: httpBatchLink({
-            url,
-            fetch: options.fetch,
-            // Read current auth state on every request so a `login()` or
-            // `useWorkspace()` after construction applies without rebuilding.
-            headers: () => {
-              const headers: Record<string, string> = {};
-              if (this.#accessToken) headers.Authorization = `Bearer ${this.#accessToken}`;
-              if (this.#workspace) headers[WORKSPACE_HEADER] = this.#workspace;
-              return headers;
-            }
+          false: splitLink({
+            condition: (op) => UNBATCHED_PATHS.has(op.path),
+            true: httpLink({ url, fetch: options.fetch, headers }),
+            false: httpBatchLink({ url, fetch: options.fetch, headers })
           })
         })
       ]
@@ -168,11 +178,21 @@ export class Client {
    * Refresh happens at most once per failed request: if the replay also fails,
    * that error is surfaced (no retry loop). Concurrent failures share a single
    * in-flight refresh. If auto-refresh is disabled, no refresh token is held, or
-   * the refresh itself fails, the original error is surfaced unchanged.
+   * the refresh itself fails, the original error is surfaced unchanged. A
+   * `BAD_REQUEST` carrying `data.validation` is thrown as a {@link ValidationError}.
    *
    * @internal
    */
   async request<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await this.#withRefresh(fn);
+    } catch (err) {
+      // The server's validation failures surface as the same ValidationError the SDK throws.
+      throw toValidationError(err) ?? err;
+    }
+  }
+
+  async #withRefresh<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
     } catch (err) {

@@ -42,9 +42,16 @@ MCP-specific permission role — the role granted to the API key by Fonoster Ide
 
 The server SHALL register one MCP tool per `@qcobro/sdk` `portfolios` resource method: listing
 portfolios, getting a single portfolio, creating a portfolio, updating a portfolio, deleting a
-portfolio, listing a portfolio's accounts, and synchronizing a portfolio's accounts. Each tool's
+portfolio, listing a portfolio's accounts (with `status` and `search`), correcting one account's
+contact data (`portfolios_update_account`), and synchronizing a portfolio's accounts. Each tool's
 input schema SHALL be the same schema the corresponding SDK method validates against — no
-independent validation rules are defined at the MCP layer.
+independent validation rules are defined at the MCP layer — except `portfolios_sync`.
+
+`portfolios_sync` SHALL call `client.portfolios.sync` always with `missingAccounts: "KEEP"`, and
+SHALL NOT accept `missingAccounts`. It accepts `dryRun`. Its input SHALL be a strict object at every
+depth, so an unknown key, at the top or in an entry, is refused before any request. Its description
+SHALL say that an `IN_PORTFOLIO` entry replaces the whole account and that
+`portfolios_update_account` changes contact data alone.
 
 #### Scenario: Listing portfolios via MCP
 
@@ -71,3 +78,13 @@ independent validation rules are defined at the MCP layer.
   and a merge mode
 - **THEN** the accounts are synchronized into the target portfolio exactly as
   `client.portfolios.syncAccounts()` would perform it
+
+#### Scenario: Sending account statuses via MCP
+
+- **WHEN** an MCP client calls `portfolios_sync` with a portfolio id and entries
+- **THEN** the SDK sends `portfolios.sync` with those entries and `missingAccounts: "KEEP"`
+
+#### Scenario: An unknown key in an entry is refused
+
+- **WHEN** an MCP client calls `portfolios_sync` with an entry carrying a key such as `termsAmount`
+- **THEN** the tool call fails and no request reaches the QCobro API

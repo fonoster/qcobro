@@ -2,14 +2,15 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
-  newOwner,
-  signUp,
-  skipVerification,
-  signUpAndEnter,
+  importCsv,
   inviteMember,
+  MAILPIT,
+  newOwner,
   openNav,
-  waitForMail,
-  MAILPIT
+  signUp,
+  signUpAndEnter,
+  skipVerification,
+  waitForMail
 } from "./helpers.js";
 
 const CSV = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "accounts.csv");
@@ -95,9 +96,7 @@ test.describe("console restyle — Fonoster tokens", () => {
     await expect(page).toHaveURL(/\/portfolios\/[a-f0-9-]+$/);
     const portfolioId = page.url().split("/portfolios/")[1];
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
-    await page.locator('input[type="file"]').setInputFiles(CSV);
-    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await importCsv(page, CSV);
     await expect(page.getByText("María E2E")).toBeVisible();
 
     const auth = await page.evaluate(() => ({
@@ -524,16 +523,14 @@ test.describe("console restyle — Panel and Cartera detail", () => {
     const portfolioUrl = page.url();
 
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
-    await page.locator('input[type="file"]').setInputFiles(CSV);
-    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await importCsv(page, CSV);
     await page.goto("/");
     await expect(balance).toContainText("4,800");
     await expect(balance.getByText("por cobrar de 1 cuenta activa", { exact: true })).toBeVisible();
 
     await page.goto(portfolioUrl);
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
-    await page.locator('input[type="file"]').setInputFiles({
+    await importCsv(page, {
       name: "accounts-2.csv",
       mimeType: "text/csv",
       buffer: Buffer.from(
@@ -542,8 +539,6 @@ test.describe("console restyle — Panel and Cartera detail", () => {
           "FT-E2E-2,Ana E2E,+17853178071,6100,12\n"
       )
     });
-    await page.getByRole("button", { name: "Importar 2 cuentas" }).click();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
     await page.goto("/");
     await expect(balance).toContainText("10,900");
     await expect(
@@ -581,9 +576,7 @@ test.describe("console restyle — Panel and Cartera detail", () => {
 
     // Sincronizar CSV sits in the page header and opens the import modal.
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
-    await page.locator('input[type="file"]').setInputFiles(CSV);
-    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await importCsv(page, CSV);
     await expect(page.getByText("María E2E")).toBeVisible();
     await expect(
       page.getByText(new RegExp(`^${clientId} · 1 cuenta activa · Saldo `))

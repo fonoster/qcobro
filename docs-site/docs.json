@@ -36,6 +36,7 @@
           "sdk/installation",
           "sdk/authentication",
           "sdk/portfolios",
+          "sdk/sync",
           "sdk/sync-accounts",
           "sdk/recovery",
           "sdk/agent-evaluations",

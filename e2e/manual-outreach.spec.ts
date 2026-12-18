@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { newOwner, postMutation, signUpAndEnter, startNewAgent } from "./helpers.js";
+import { importCsv, newOwner, postMutation, signUpAndEnter, startNewAgent } from "./helpers.js";
 
 const CSV = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "accounts.csv");
 
@@ -49,9 +49,7 @@ test.describe("manual outreach", () => {
     await page.getByText(portfolioName).click();
     await expect(page).toHaveURL(/\/portfolios\/[a-f0-9-]+$/);
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
-    await page.locator('input[type="file"]').setInputFiles(CSV);
-    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await importCsv(page, CSV);
     await expect(page.getByText("María E2E")).toBeVisible();
 
     // --- ⋯ → Contactar manualmente (agent-based, no campaign) ----------------

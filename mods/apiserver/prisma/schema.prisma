@@ -176,6 +176,7 @@ model Portfolio {
   campaignLinks           CampaignPortfolio[]
   recoveries              Recovery[]
   dailyPrincipals         PortfolioDailyPrincipal[]
+  payments                Payment[]
 
   @@index([workspaceRef, archivedAt])
   @@map("portfolios")
@@ -239,6 +240,7 @@ model PortfolioAccount {
   paymentPromises    PaymentPromise[]
   exits              AccountExit[]
   recoveries         Recovery[]
+  payments           Payment[]
 
   @@unique([portfolioId, externalId])
   @@index([portfolioId, archivedAt])
@@ -578,6 +580,36 @@ model AccountExit {
 
 // Overdue installments an account caught up on, detected from a sync (PARTIAL) or from a
 // CAUGHT_UP/PAID_OFF exit. The context snapshot is stored once and never recomputed.
+enum PaymentSource {
+  CLIENT
+  CONSOLE
+}
+
+// A payment the client sent through portfolios.sync, stored in each portfolio whose stay of the
+// account covers its date. The amount is above 0 (a CHECK in the migration).
+model Payment {
+  id                 String           @id @default(uuid())
+  portfolioId        String
+  portfolioAccountId String
+  // The client's own id for the payment; never changes.
+  paymentId          String
+  // The local day the customer paid, as midnight UTC. Null only on a void that arrived before
+  // its payment, as is amount.
+  date               DateTime?        @db.Date
+  amount             Float?
+  voidedAt           DateTime?
+  source             PaymentSource    @default(CLIENT)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  portfolio          Portfolio        @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  portfolioAccount   PortfolioAccount @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioAccountId, paymentId])
+  @@index([portfolioId, paymentId])
+  @@index([portfolioId, date])
+  @@map("payments")
+}
+
 model Recovery {
   id                 String           @id @default(uuid())
   portfolioId        String

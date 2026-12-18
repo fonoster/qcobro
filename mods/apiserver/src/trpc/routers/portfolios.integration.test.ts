@@ -2,7 +2,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { getErrorShape, TRPCError } from "@trpc/server";
-import { buildOutreachContext, renderTemplate } from "@qcobro/common";
+import { buildOutreachContext, localDateString, renderTemplate } from "@qcobro/common";
 import { appRouter } from "../index.js";
 import { createPortfolioSync } from "../../functions/portfolios/sync.js";
 import type { Context } from "../context.js";
@@ -754,6 +754,270 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
         [["LN-2", "PAID_OFF"]]
       );
       assert.equal(paid.total, 1);
+    });
+
+    describe("recent payments", () => {
+      const TZ = "America/Santo_Domingo";
+      const today = () => localDateString(new Date(), TZ);
+      const ago = (days: number) => localDateString(new Date(Date.now() - days * DAY), TZ);
+      const pay = (externalId: string, paymentId: string, date: string, amount = 2500) => ({
+        externalId,
+        paymentId,
+        date,
+        amount
+      });
+      const payments = (portfolioId: string) =>
+        prisma.payment.findMany({ where: { portfolioId }, orderBy: { paymentId: "asc" } });
+      /** Moves an account's entry, and its exits, `days` into the past. */
+      const backdate = async (portfolioId: string, externalId: string, days: number) => {
+        const account = await prisma.portfolioAccount.update({
+          where: { portfolioId_externalId: { portfolioId, externalId } },
+          data: { createdAt: new Date(Date.now() - days * DAY) }
+        });
+        return account.id;
+      };
+      const backdateExit = (portfolioAccountId: string, days: number) =>
+        prisma.accountExit.updateMany({
+          where: { portfolioAccountId },
+          data: { exitedAt: new Date(Date.now() - days * DAY) }
+        });
+
+      it("starts a created account's stay at the call's own time", async () => {
+        const portfolioId = await makePortfolio("pay-created-at");
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        const [account] = await stored(portfolioId);
+        // The same instant as the call's other writes, never the database's later now().
+        assert.equal(account.createdAt.getTime(), account.lastSyncedAt?.getTime());
+      });
+
+      it("stores a payment of an account that leaves as PAID_OFF in the same call", async () => {
+        const portfolioId = await makePortfolio("pay-paid-off");
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        const result = await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [{ externalId: "LN-1", status: "PAID_OFF" }],
+          recentPayments: [pay("LN-1", "RC-1", today())]
+        });
+        assert.equal(result.accounts.left.PAID_OFF, 1);
+        assert.equal(result.recentPayments.created, 1);
+        const [row] = await payments(portfolioId);
+        assert.deepEqual(
+          [row.paymentId, row.amount, row.date?.toISOString().slice(0, 10), row.source],
+          ["RC-1", 2500, today(), "CLIENT"]
+        );
+      });
+
+      it("stores a payment dated in the gap of an UNKNOWN exit once it is undone", async () => {
+        const portfolioId = await makePortfolio("pay-undo");
+        await sync({
+          portfolioId,
+          missingAccounts: "REMOVE",
+          accounts: [entry("LN-1"), entry("LN-2")]
+        });
+        const id = await backdate(portfolioId, "LN-1", 30);
+        await sync({ portfolioId, missingAccounts: "REMOVE", accounts: [entry("LN-2")] });
+        await backdateExit(id, 2);
+        const recentPayments = [pay("LN-1", "RC-1", ago(1))];
+
+        const out = await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [],
+          recentPayments
+        });
+        assert.equal(out.recentPayments.ignored.OUTSIDE_STAY, 1);
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        const back = await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [],
+          recentPayments
+        });
+        assert.equal(back.recentPayments.created, 1);
+        assert.equal((await payments(portfolioId)).length, 1);
+      });
+
+      for (const order of ["first, then second", "second, then first"]) {
+        it(`counts a payment in the portfolio the loan was in that day (${order})`, async () => {
+          const clientId = `client-${ws}-pay-${order}`;
+          const create = async (name: string) =>
+            (await prisma.portfolio.create({ data: { workspaceRef: ws, name, clientId } })).id;
+          const first = await create(`pay-first-${order}`);
+          const second = await create(`pay-second-${order}`);
+          // The loan enters the first portfolio on day 0 and moves to the second on day 10.
+          await sync({
+            portfolioId: first,
+            missingAccounts: "KEEP",
+            accounts: [entry("LN-1"), entry("LN-2")]
+          });
+          const id = await backdate(first, "LN-1", 20);
+          await sync({ portfolioId: first, missingAccounts: "REMOVE", accounts: [entry("LN-2")] });
+          await backdateExit(id, 10);
+          await sync({ portfolioId: second, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+          await backdate(second, "LN-1", 10);
+
+          // Day 5 and day 15; the same list goes to both portfolios.
+          const recentPayments = [pay("LN-1", "RC-5", ago(15)), pay("LN-1", "RC-15", ago(5))];
+          const send = (portfolioId: string) =>
+            sync({ portfolioId, missingAccounts: "KEEP", accounts: [], recentPayments });
+          const calls = order === "first, then second" ? [first, second] : [second, first];
+          for (const portfolioId of calls) {
+            const result = await send(portfolioId);
+            assert.deepEqual(
+              [result.recentPayments.created, result.recentPayments.ignored.OUTSIDE_STAY],
+              [1, 1]
+            );
+          }
+          assert.deepEqual(
+            (await payments(first)).map((p) => p.paymentId),
+            ["RC-5"]
+          );
+          assert.deepEqual(
+            (await payments(second)).map((p) => p.paymentId),
+            ["RC-15"]
+          );
+        });
+      }
+
+      it("keeps one row per account and paymentId under a retry", async () => {
+        const portfolioId = await makePortfolio("pay-retry");
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        await backdate(portfolioId, "LN-1", 30);
+        const call = {
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [],
+          recentPayments: [pay("LN-1", "RC-1", ago(2)), pay("LN-1", "console-7", ago(1))]
+        };
+        await sync(call);
+        const again = await sync(call);
+        assert.deepEqual([again.recentPayments.created, again.recentPayments.unchanged], [0, 2]);
+        const rows = await payments(portfolioId);
+        assert.deepEqual(rows.map((p) => [p.paymentId, p.source]).sort(), [
+          ["RC-1", "CLIENT"],
+          ["console-7", "CONSOLE"]
+        ]);
+        const rc1 = rows.find((p) => p.paymentId === "RC-1")!;
+        await assert.rejects(
+          prisma.payment.create({
+            data: {
+              portfolioId,
+              portfolioAccountId: rc1.portfolioAccountId,
+              paymentId: "RC-1",
+              date: new Date(),
+              amount: 1
+            }
+          }),
+          { code: "P2002" }
+        );
+        await assert.rejects(
+          prisma.$executeRaw`UPDATE payments SET amount = 0 WHERE id = ${rc1.id}`,
+          /payments_amount_check/
+        );
+      });
+
+      it("corrects, voids and keeps a payment voided, and a dry run writes none of it", async () => {
+        const portfolioId = await makePortfolio("pay-void");
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        await backdate(portfolioId, "LN-1", 30);
+        const send = (recentPayments: unknown[], dryRun = false) =>
+          sync({ portfolioId, missingAccounts: "KEEP", accounts: [], recentPayments, dryRun });
+
+        await send([
+          pay("LN-1", "RC-1", ago(2), 2500),
+          { externalId: "LN-1", paymentId: "RC-2", voided: true }
+        ]);
+        const dry = await send([pay("LN-1", "RC-1", ago(2), 3000)], true);
+        assert.equal(dry.recentPayments.updated, 1);
+        assert.equal((await payments(portfolioId))[0].amount, 2500);
+
+        const corrected = await send([pay("LN-1", "RC-1", ago(2), 3000)]);
+        assert.equal(corrected.recentPayments.updated, 1);
+        const voided = await send([{ externalId: "LN-1", paymentId: "RC-1", voided: true }]);
+        assert.equal(voided.recentPayments.voided, 1);
+        const resent = await send([pay("LN-1", "RC-1", ago(2)), pay("LN-1", "RC-2", ago(2))]);
+        assert.equal(resent.recentPayments.ignored.VOIDED, 2);
+
+        const rows = await payments(portfolioId);
+        assert.deepEqual(
+          rows.map((p) => [p.paymentId, p.amount, p.voidedAt !== null]),
+          [
+            ["RC-1", 3000, true],
+            ["RC-2", null, true]
+          ]
+        );
+      });
+
+      it("rejects a payment dated tomorrow, and saves the rest", async () => {
+        const portfolioId = await makePortfolio("pay-future");
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        const tomorrow = localDateString(new Date(Date.now() + DAY), TZ);
+        const result = await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [],
+          recentPayments: [pay("LN-1", "RC-1", tomorrow), pay("LN-1", "RC-2", today())]
+        });
+        assert.deepEqual(
+          result.rejected.map((r) => [r.list, r.index, r.paymentId, r.errors[0].code]),
+          [["recentPayments", 0, "RC-1", "FUTURE_DATE"]]
+        );
+        assert.equal(result.recentPayments.created, 1);
+      });
+
+      it("changes no account with KEEP and only payments", async () => {
+        const portfolioId = await makePortfolio("pay-keep");
+        await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [entry("LN-1"), entry("LN-2")]
+        });
+        const before = await snapshot(portfolioId);
+        await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [],
+          recentPayments: [pay("LN-1", "RC-1", today()), pay("LN-9", "RC-2", today())]
+        });
+        assert.deepEqual(await snapshot(portfolioId), before);
+      });
+
+      it("removes as UNKNOWN an account whose only mention is a payment", async () => {
+        const portfolioId = await makePortfolio("pay-remove");
+        await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [entry("LN-1"), entry("LN-2")]
+        });
+        const result = await sync({
+          portfolioId,
+          missingAccounts: "REMOVE",
+          accounts: [entry("LN-2")],
+          recentPayments: [pay("LN-1", "RC-1", today())]
+        });
+        assert.equal(result.accounts.left.UNKNOWN, 1);
+        // It left today, so today is still in its stay.
+        assert.equal(result.recentPayments.created, 1);
+        const exit = await prisma.accountExit.findFirstOrThrow({ where: { portfolioId } });
+        assert.equal(exit.reason, "UNKNOWN");
+      });
+
+      it("leaves recovery.summary as it was", async () => {
+        const portfolioId = await makePortfolio("pay-summary");
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        await backdate(portfolioId, "LN-1", 30);
+        const period = { from: ago(30), to: today(), portfolioId };
+        const before = await caller.recovery.summary(period);
+        await sync({
+          portfolioId,
+          missingAccounts: "KEEP",
+          accounts: [],
+          recentPayments: [pay("LN-1", "RC-1", ago(1), 9000)]
+        });
+        assert.equal((await payments(portfolioId)).length, 1);
+        assert.deepEqual(await caller.recovery.summary(period), before);
+      });
     });
   });
 });

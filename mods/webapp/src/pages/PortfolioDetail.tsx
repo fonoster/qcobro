@@ -6,7 +6,12 @@ import { trpc } from "../lib/trpc.js";
 import { useI18n } from "../lib/i18n.js";
 import { formatRelativeDate } from "../lib/relativeDate.js";
 import { formatPhone } from "./gestionFormat.js";
-import { useCurrencySymbol, useMoney, useWorkspaceCurrency } from "../lib/useWorkspaceCurrency.js";
+import {
+  useCurrencySymbol,
+  useMoney,
+  useWorkspaceCurrency,
+  useWorkspaceTimezone
+} from "../lib/useWorkspaceCurrency.js";
 import { DataTable, TableCellStack } from "../components/ui/data-table.js";
 import { Button } from "../components/ui/button.js";
 import { DetailHeader } from "../components/detail-header.js";
@@ -37,6 +42,7 @@ export function PortfolioDetail() {
   const wsCurrency = useWorkspaceCurrency();
   const money = useMoney();
   const currencySymbol = useCurrencySymbol();
+  const timeZone = useWorkspaceTimezone();
   const [page, setPage] = useState(1);
   const [showSync, setShowSync] = useState(false);
   const [reachOut, setReachOut] = useState<Record<string, unknown> | null>(null);
@@ -77,7 +83,7 @@ export function PortfolioDetail() {
       utils.portfolios.listAccounts.invalidate({ portfolioId: id! });
     }
   });
-  const removeAccount = trpc.portfolios.syncAccounts.useMutation({
+  const removeAccount = trpc.portfolios.sync.useMutation({
     onMutate: () => removing?.id,
     onSuccess: (_result, _input, removedId) => {
       // Bulk contact doesn't check for archived accounts: a removed one must not stay ticked.
@@ -322,16 +328,12 @@ export function PortfolioDetail() {
           portfolioName={p?.name ?? ""}
           money={money}
           currency={currencySymbol}
+          timeZone={timeZone}
           isPending={removeAccount.isPending}
           error={removeAccount.isError ? t("portfolios.remove.error") : null}
           onClose={() => setRemoving(null)}
-          onRemove={(exit) =>
-            removeAccount.mutate({
-              portfolioId: id!,
-              mode: "UPDATE_EXISTING",
-              rows: [],
-              exits: [exit]
-            })
+          onRemove={(call) =>
+            removeAccount.mutate({ portfolioId: id!, missingAccounts: "KEEP", ...call })
           }
         />
       )}

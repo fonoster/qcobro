@@ -114,52 +114,100 @@ After mutating account rows the transaction SHALL recompute and persist `account
 - **THEN** the entire operation is rolled back
 - **AND** the portfolio's accounts, aggregate stats, and `lastSyncedAt` remain unchanged from before the sync
 
+### Requirement: Console CSV import through portfolios.sync
+
+The console's "Importar cuentas" dialog SHALL send the file through `portfolios.sync`. The operator
+SHALL choose what happens to the accounts not in the file, "Salen de la cartera" (`REMOVE`) or
+"Siguen en la cartera" (`KEEP`), with neither preselected and "Revisar" disabled until one is
+chosen. "Revisar" SHALL send the call with `dryRun: true` and show what it would change: new,
+updated and returning accounts, the accounts leaving by status, the accounts leaving because they
+are not in the file (first, as a warning, when the server returns `LARGE_REMOVAL`), the rows the
+server rejected and its warnings, each named by its file row and CSV column. "Importar" SHALL send
+the same input without `dryRun`. A row the server rejects SHALL keep its account as it was and SHALL
+NOT block the rest. A failed call (`EMPTY_REMOVE`, `FIELD_UNUSABLE` or any other) SHALL show its
+message in the review with "Importar" disabled.
+
+#### Scenario: Revisar waits for a choice
+
+- **WHEN** an operator picks a valid file
+- **THEN** "Revisar" stays disabled until one of the two options is chosen
+
+#### Scenario: The review saves nothing
+
+- **WHEN** a file leaves 3 accounts of the portfolio out under "Salen de la cartera"
+- **THEN** the review shows 3 accounts leaving because they are not in the file
+- **AND** nothing is saved until the operator presses "Importar"
+
+#### Scenario: A rejected row doesn't block the import
+
+- **WHEN** a row has a negative `outstanding_balance`
+- **THEN** the review lists it by row, `loan_id` and column, the rest is imported, and that account
+  keeps its values
+
 ### Requirement: CSV column validation
 
-The webapp CSV parser SHALL validate that required columns are present and that required fields in each row are non-empty before submitting rows to the API. Invalid files SHALL surface structured errors to the operator before any API call is made.
+The CSV parser (`parseCsv` in `@qcobro/common`) SHALL read a file into `portfolios.sync` entries and
+report file errors, each as `{ code, row, column }`, before any call is made. `loan_id` is the only
+required header. `status` is optional; empty means `IN_PORTFOLIO`; the others are `CAUGHT_UP`,
+`PAID_OFF`, `WRITTEN_OFF` and `OTHER`, and a leaving row needs only `loan_id` and `status`. The old
+header names `principal_amount`, `terms_amount`, `terms_frequency` and `terms_length` and the new
+`original_principal`, `installment_amount`, `installment_frequency` and `total_installments` SHALL
+both be accepted. Counts SHALL accept `15` and `15.0`; money SHALL accept `1500.50` and `1,500.50`;
+dates SHALL be `YYYY-MM-DD`. An empty cell SHALL be sent as an empty value, never 0; without an
+`outstanding_principal` column, `IN_PORTFOLIO` entries send `outstandingPrincipal: null`. Row numbers
+count the header as row 1.
 
-#### Scenario: Missing required columns are detected before upload
+File errors, which block the file: a missing `loan_id` header, an unknown header, both names of one
+field, a row with an empty `loan_id`, an unknown `status`, and a number or date its column can't
+hold. A missing `full_name` or `outstanding_balance` on an `IN_PORTFOLIO` row is the server's to
+reject.
 
-- **WHEN** an operator uploads a CSV that is missing any of `loan_id`, `full_name`, or `outstanding_balance` columns
-- **THEN** parsing fails immediately with a message identifying the missing columns
-- **AND** no rows are submitted to the API
+#### Scenario: Unknown column
 
-#### Scenario: Rows with empty required fields are flagged
+- **WHEN** a file has a `phone` header
+- **THEN** the dialog shows "Columna desconocida: phone" and nothing is sent
 
-- **WHEN** a CSV row has an empty `loan_id`, `full_name`, or `outstanding_balance`
-- **THEN** that row is excluded from the valid set
-- **AND** a per-row error message is reported to the operator (e.g., "Row 4: loan_id is empty")
-- **AND** only valid rows are submitted to the API
+#### Scenario: A count with a fraction
+
+- **WHEN** `days_past_due` is `15.0`
+- **THEN** 15 is stored
+- **AND** `15.5` is a file error naming its row and column
+
+#### Scenario: Old and new header names
+
+- **WHEN** one file has `terms_amount` and another `installment_amount`
+- **THEN** both store the installment amount
+- **AND** a file with both is a file error
 
 #### Scenario: loan_id is unique per portfolio
 
 - **WHEN** the database already contains a `PortfolioAccount` with the same `portfolioId` and `loan_id`
-- **THEN** the behavior is determined by the sync mode (skip, update, or replace) — never a duplicate-key error from the API
+- **THEN** the sync updates that account — never a duplicate-key error from the API
 
 ### Requirement: Account data fields
 
-Each `PortfolioAccount` record SHALL carry the following fields derived from the CSV. Optional fields are omitted when the CSV cell is empty.
+Each `PortfolioAccount` record SHALL carry the following fields derived from the CSV. An empty optional cell is stored empty. Where two CSV columns are listed, either name is accepted.
 
-| CSV column              | Field                  | Required | Type                                                                   |
-| ----------------------- | ---------------------- | -------- | ---------------------------------------------------------------------- |
-| `loan_id`               | `externalId`           | yes      | string                                                                 |
-| `full_name`             | `fullName`             | yes      | string                                                                 |
-| `phone_number`          | `phone`                |          | string, normalized to E.164 at write time (see below)                  |
-| `email`                 | `email`                |          | string                                                                 |
-| `preferred_language`    | `preferredLanguage`    |          | string (BCP-47, e.g. `es-DO`)                                          |
-| `best_time_to_call`     | `bestTimeToCall`       |          | string                                                                 |
-| `customer_segment`      | `customerSegment`      |          | string                                                                 |
-| `principal_amount`      | `principalAmount`      |          | decimal, the original loan amount                                      |
-| `outstanding_principal` | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell isn't a number       |
-| `terms_amount`          | `termsAmount`          |          | decimal                                                                |
-| `terms_frequency`       | `termsFrequency`       |          | string                                                                 |
-| `terms_length`          | `termsLength`          |          | integer                                                                |
-| `outstanding_balance`   | `outstandingBalance`   | yes      | decimal                                                                |
-| `days_past_due`         | `daysPastDue`          |          | integer                                                                |
-| `missed_installments`   | `missedInstallments`   |          | integer                                                                |
-| `last_payment_date`     | `lastPaymentDate`      |          | ISO date                                                               |
-| `last_payment_amount`   | `lastPaymentAmount`    |          | decimal                                                                |
-| `negotiation_options`   | `negotiationOptions`   |          | JSON string — array of `{terms_amount, terms_frequency, terms_length}` |
+| CSV column                                 | Field                  | Required | Type                                                                   |
+| ------------------------------------------ | ---------------------- | -------- | ---------------------------------------------------------------------- |
+| `loan_id`                                  | `externalId`           | yes      | string                                                                 |
+| `full_name`                                | `fullName`             | yes      | string                                                                 |
+| `phone_number`                             | `phone`                |          | string, normalized to E.164 at write time (see below)                  |
+| `email`                                    | `email`                |          | string                                                                 |
+| `preferred_language`                       | `preferredLanguage`    |          | string (BCP-47, e.g. `es-DO`)                                          |
+| `best_time_to_call`                        | `bestTimeToCall`       |          | string                                                                 |
+| `customer_segment`                         | `customerSegment`      |          | string                                                                 |
+| `original_principal`, `principal_amount`   | `principalAmount`      |          | decimal, the original loan amount                                      |
+| `outstanding_principal`                    | `outstandingPrincipal` |          | decimal, principal still owed; null when the cell is empty             |
+| `installment_amount`, `terms_amount`       | `termsAmount`          |          | decimal                                                                |
+| `installment_frequency`, `terms_frequency` | `termsFrequency`       |          | string                                                                 |
+| `total_installments`, `terms_length`       | `termsLength`          |          | integer                                                                |
+| `outstanding_balance`                      | `outstandingBalance`   | yes      | decimal                                                                |
+| `days_past_due`                            | `daysPastDue`          |          | integer                                                                |
+| `missed_installments`                      | `missedInstallments`   |          | integer                                                                |
+| `last_payment_date`                        | `lastPaymentDate`      |          | ISO date                                                               |
+| `last_payment_amount`                      | `lastPaymentAmount`    |          | decimal                                                                |
+| `negotiation_options`                      | `negotiationOptions`   |          | JSON string — array of `{terms_amount, terms_frequency, terms_length}` |
 
 `fullName`, `phone` and `email` can also be corrected by hand (see "Account contact correction").
 
@@ -450,6 +498,54 @@ Calls for portfolios with the same `clientId` SHALL run one at a time.
 
 - **WHEN** the same move happens between portfolios with different `clientId`
 - **THEN** the promise expires in A and B's account is contacted
+
+### Requirement: Payments in the sync
+
+`portfolios.sync` SHALL accept an optional `recentPayments` list, each entry an `externalId`, a
+`paymentId`, a `date` (`YYYY-MM-DD` in the workspace's timezone), an `amount` above 0, and an
+optional `voided`. Payments SHALL be applied after `accounts`, and SHALL never change an account,
+keep it in the portfolio or count as naming it under `REMOVE`.
+
+A _stay_ SHALL be a period an account was in the portfolio: from the local day it entered (its
+creation, or the re-entry after an exit) to the local day it left, both included, or to today
+while it is in. An `UNKNOWN` exit undone within 7 days SHALL not end the stay; an account archived
+without an exit row SHALL end its stay at `archivedAt`.
+
+A payment SHALL be stored when its `externalId` is an account of the portfolio, its date falls in
+one of that account's stays and is on or after today minus 90 days. Otherwise it SHALL not be
+stored and SHALL count in `ignored` as `UNKNOWN_ACCOUNT`, `OUTSIDE_STAY` or `TOO_OLD`. A payment
+SHALL be identified by its account and `paymentId`: resent identical it is `unchanged`; with
+another date or amount it is `updated` when both dates are within the 90 days and the new one is
+in a stay, and otherwise ignored with the stored row unchanged. `voided: true` SHALL void the
+stored payment, or store a void with no date or amount when none is stored; a void SHALL be tested
+on the stored date, and a voided payment SHALL be final (`ignored.VOIDED`). Entries for one
+account and `paymentId` in one call SHALL act as one: a void wins, identical entries count once,
+and different ones are all rejected as `DUPLICATE`. A missing value SHALL reject the entry as
+`REQUIRED`, an unusable one as `INVALID_VALUE`, and a date after today as `FUTURE_DATE`; the rest
+is saved. A `paymentId` starting with `console-` SHALL be stored with source `CONSOLE`. The same
+payment sent to several portfolios SHALL be stored in each one whose stay covers its date,
+independently. Nothing SHALL read payments yet.
+
+#### Scenario: A payment in and out of the stay
+
+- **WHEN** a payment is dated in the account's stay, and another before it entered or after it left
+- **THEN** the first is stored and the second counts as `OUTSIDE_STAY` and is not stored
+
+#### Scenario: A loan that moved between portfolios
+
+- **WHEN** the same payments go to two portfolios of one client, the loan moved from the first to
+  the second on day 10, and payments are dated days 5 and 15
+- **THEN** the first stores day 5 only and the second day 15 only, in either order of calls
+
+#### Scenario: A gap that an undone exit closes
+
+- **WHEN** an account left as `UNKNOWN` and returns 2 days later
+- **THEN** a payment dated in the gap, ignored while it was out, is stored when resent
+
+#### Scenario: A void
+
+- **WHEN** a stored payment is voided and then sent again
+- **THEN** it stays voided and the resent entry counts as `ignored.VOIDED`
 
 ### Requirement: Outreach templates read the new loan names
 

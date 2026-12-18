@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { createPortfolio, newOwner, postMutation, signUpAndEnter } from "./helpers.js";
+import { createPortfolio, importCsv, newOwner, postMutation, signUpAndEnter } from "./helpers.js";
 
 const CSV = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "accounts.csv");
 
@@ -34,9 +34,7 @@ test.describe("portfolio account details", () => {
     await page.getByText(portfolioName).click();
     await expect(page).toHaveURL(/\/portfolios\/[a-f0-9-]+$/);
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
-    await page.locator('input[type="file"]').setInputFiles(CSV);
-    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await importCsv(page, CSV);
     await expect(page.getByText("María E2E")).toBeVisible();
 
     const accountRow = page.locator("tr", { hasText: "María E2E" });
@@ -167,21 +165,18 @@ test.describe("portfolio account details", () => {
     await dialog.getByLabel("Cuotas pagadas").fill("3");
     await dialog.getByLabel(/^Monto por cuota/).fill("4200");
 
-    await page.route("**/trpc/portfolios.syncAccounts*", (route) => route.abort());
+    await page.route("**/trpc/portfolios.sync?*", (route) => route.abort());
     await confirm.click();
     await expect(dialog.getByText("No se pudo quitar la cuenta. Intenta de nuevo.")).toBeVisible();
-    await page.unroute("**/trpc/portfolios.syncAccounts*");
+    await page.unroute("**/trpc/portfolios.sync?*");
     const [response] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes("portfolios.syncAccounts")),
+      page.waitForResponse((r) => r.url().includes("portfolios.sync?")),
       confirm.click()
     ]);
-    const result = (await response.json())[0].result.data;
-    expect((result.json ?? result).recoveries).toEqual({
-      partial: 0,
-      caughtUp: 1,
-      paidOff: 0,
-      amount: 12600
-    });
+    const data = (await response.json())[0].result.data;
+    const result = data.json ?? data;
+    expect(result.accounts.left.CAUGHT_UP).toBe(1);
+    expect(result.recentPayments.created).toBe(1);
     await expect(dialog).toBeHidden();
     await expect(page.getByText("59 cuentas activas")).toBeVisible();
     await expect(page.getByText("1 seleccionados")).toBeHidden();

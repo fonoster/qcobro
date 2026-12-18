@@ -8,6 +8,12 @@ Carga y mantén las cuentas de deuda de una cartera desde tu propio sistema de o
 QCobro empareja cada fila con una cuenta existente por su `externalId` y aplica el modo que
 elegiste.
 
+<Tip>
+  Para una integración nueva, usa [`client.portfolios.sync`](/sdk/sync): envías cada cuenta una vez
+  con su estado, y una cuenta con un valor inválido se rechaza sola en lugar de hacer fallar toda la
+  llamada.
+</Tip>
+
 ## Requisitos previos
 
 <Note>
