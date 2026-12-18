@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Ban, Mail, Send, UserMinus, UserPlus } from "lucide-react";
+import { Ban, Send, UserMinus, UserPlus } from "lucide-react";
+import { MailIcon } from "../components/icons.js";
 import { trpc } from "../lib/trpc.js";
 import { useAuth } from "../lib/auth.js";
 import { Button } from "../components/ui/button.js";
@@ -42,13 +43,13 @@ function MemberCell({ name, email }: { name: string; email: string }) {
     <div className="flex items-center gap-3">
       <span
         aria-hidden
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevated text-[11px] font-semibold text-fg"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevated text-[11px] font-medium text-fg"
       >
         {initials(name)}
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-sm font-medium text-fg">{name}</span>
-        <span className="truncate text-xs font-normal text-fg-muted">{email}</span>
+        <span className="truncate text-xs font-normal text-fg-subtle">{email}</span>
       </div>
     </div>
   );
@@ -173,7 +174,11 @@ export function Members() {
   function rowActions(r: Row): RowAction[] {
     return r.status === "PENDING"
       ? [
-          { icon: Mail, label: t("members.action.resend"), onClick: () => void onResend(r.ref) },
+          {
+            icon: MailIcon,
+            label: t("members.action.resend"),
+            onClick: () => void onResend(r.ref)
+          },
           { icon: Ban, label: t("members.action.cancelInvite"), onClick: () => askCancel(r) }
         ]
       : [{ icon: UserMinus, label: t("members.action.remove"), onClick: () => askRemove(r) }];
@@ -333,7 +338,7 @@ export function Members() {
           setConfirm(null);
         }}
       >
-        <p className="text-[13px] text-fg-muted">{confirm?.message}</p>
+        <p className="text-[13px] text-fg-subtle">{confirm?.message}</p>
       </Dialog>
     </div>
   );

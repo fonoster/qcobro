@@ -104,7 +104,7 @@ test.describe("contact log — delivery / path / outcome", () => {
     expect(rejected.status(), "SMS has no inbound path, so outcome is not accepted").toBe(400);
 
     // --- List: the two axes are separate columns ----------------------------
-    await page.getByRole("link", { name: "Gestiones" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Gestiones" }).click();
     await expect(page.getByRole("columnheader", { name: "Entrega" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Resultado" })).toBeVisible();
 

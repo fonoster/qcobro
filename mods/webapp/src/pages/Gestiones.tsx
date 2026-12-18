@@ -33,8 +33,8 @@ export function ChannelLabel({ channel }: { channel: string }) {
   const { t } = useI18n();
   const Icon = gestionChannelIcon(channel);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg">
-      <Icon className="h-4 w-4 shrink-0 text-fg-muted" />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <Icon className="h-4 w-4 shrink-0 text-fg-subtle" />
       {t(`gestiones.channel.${channel}` as Key)}
     </span>
   );
@@ -147,7 +147,7 @@ export function Gestiones() {
             {period === "custom" && (
               <div className="flex items-center gap-2">
                 {dateInput("from")}
-                <span className="text-fg-muted">–</span>
+                <span className="text-fg-subtle">–</span>
                 {dateInput("to")}
               </div>
             )}
@@ -223,7 +223,7 @@ export function Gestiones() {
             // Null for most rows — the sparseness is what makes conversion legible at a glance.
             render: (r) =>
               outcomeLabel(t, r.outcome as string | null) ?? (
-                <span className="text-fg-muted">—</span>
+                <span className="text-fg-subtle">—</span>
               )
           },
           {
@@ -232,7 +232,7 @@ export function Gestiones() {
             width: 110,
             render: (r) => (
               <span
-                className="whitespace-nowrap text-fg-muted"
+                className="whitespace-nowrap text-fg-subtle"
                 title={new Date(r.contactedAt as string).toLocaleString(language)}
               >
                 {formatListDate(r.contactedAt as string, language, timeZone, dateWords)}
@@ -244,7 +244,9 @@ export function Gestiones() {
             header: "",
             width: 24,
             align: "right",
-            render: () => <ChevronRight aria-hidden className="ml-auto h-3.5 w-3.5 text-fg-muted" />
+            render: () => (
+              <ChevronRight aria-hidden className="ml-auto h-3.5 w-3.5 text-fg-subtle" />
+            )
           }
         ]}
       />

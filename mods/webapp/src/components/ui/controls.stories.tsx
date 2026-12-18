@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
-import { AudioLines, Bot, Folder, Mail, MessageCircle, MessageSquare, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import {
+  ChatIcon,
+  FolderOpenIcon,
+  GraphicEqIcon,
+  MailIcon,
+  SmartToyIcon,
+  SmsIcon
+} from "../icons.js";
 import { SegmentedControl } from "./segmented.js";
 import { FilterChip } from "./filter-chip.js";
 import { ChoiceCardGroup } from "./choice-cards.js";
@@ -82,31 +90,31 @@ export const ChoiceCards: StoryObj = {
               value: "VOICE_AI",
               title: "Voz IA",
               description: "Conversa por teléfono y registra promesas de pago.",
-              icon: <Bot />
+              icon: <SmartToyIcon />
             },
             {
               value: "VOICE_PRERECORDED",
               title: "Voz pregrabada",
               description: "Reproduce un mensaje grabado, con menú de teclas.",
-              icon: <AudioLines />
+              icon: <GraphicEqIcon />
             },
             {
               value: "SMS",
               title: "SMS",
               description: "Envía un mensaje de texto con tus variables.",
-              icon: <MessageSquare />
+              icon: <SmsIcon />
             },
             {
               value: "WHATSAPP",
               title: "WhatsApp",
               description: "Envía una plantilla aprobada y responde con IA.",
-              icon: <MessageCircle />
+              icon: <ChatIcon />
             },
             {
               value: "EMAIL",
               title: "Correo",
               description: "Envía un correo y responde con IA.",
-              icon: <Mail />
+              icon: <MailIcon />
             }
           ]}
         />
@@ -129,7 +137,7 @@ export const Days: StoryObj = {
 export const Empty: StoryObj = {
   render: () => (
     <EmptyState
-      icon={<Folder />}
+      icon={<FolderOpenIcon />}
       title="Todavía no tienes carteras"
       body="Crea una cartera por cliente y sincroniza sus cuentas desde un CSV."
       action={

@@ -10,9 +10,11 @@ import {
   renderTemplate,
   voicePrerecordedDtmfSchema
 } from "@qcobro/common";
-import { Archive, Bot, Braces, Lock, Plus } from "lucide-react";
+import { Archive, Braces, Lock, Plus } from "lucide-react";
+import { SmartToyIcon } from "../components/icons.js";
 import { trpc } from "../lib/trpc.js";
-import { channelIcon } from "../lib/channelIcon.js";
+import { CHANNEL_ACCENT, channelIcon } from "../lib/channelIcon.js";
+import { useArrivalParam } from "../lib/useArrivalParam.js";
 import { useI18n, type MessageId } from "../lib/i18n.js";
 import { formatRelativeDate } from "../lib/relativeDate.js";
 import { SAMPLE_ACCOUNT } from "../lib/sampleAccount.js";
@@ -21,9 +23,9 @@ import { PageHeader } from "../components/page-header.js";
 import { DataTable } from "../components/ui/data-table.js";
 import { Dialog } from "../components/ui/dialog.js";
 import { Drawer } from "../components/ui/drawer.js";
-import type { OverlayChromeProps } from "../components/ui/overlay.js";
 import { ChoiceCardGroup } from "../components/ui/choice-cards.js";
 import { EmptyState } from "../components/ui/empty-state.js";
+import { IconTile } from "../components/ui/icon-tile.js";
 import { FilterChip } from "../components/ui/filter-chip.js";
 import { Field } from "../components/ui/field.js";
 import { Alert } from "../components/ui/alert.js";
@@ -112,7 +114,7 @@ export const TYPE_ICON: Record<AgentType, React.ReactNode> = {
 function VariablesHint() {
   const { t } = useI18n();
   return (
-    <div className="flex flex-wrap items-center gap-2.5 text-xs text-fg-muted">
+    <div className="flex flex-wrap items-center gap-2.5 text-xs text-fg-subtle">
       <Braces aria-hidden className="h-3.5 w-3.5" />
       <span>{t("agents.vars.label")}</span>
       {EXAMPLE_VARS.map((v) => (
@@ -124,7 +126,7 @@ function VariablesHint() {
         href={VARS_DOC_URL}
         target="_blank"
         rel="noreferrer"
-        className="text-fg-muted underline-offset-2 hover:text-fg hover:underline"
+        className="text-fg-subtle underline-offset-2 hover:text-fg hover:underline"
       >
         {t("agents.vars.link")}
       </a>
@@ -222,7 +224,8 @@ export function AgentTemplates() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [showCreate, setShowCreate] = useState(false);
+  const arrivedToCreate = useArrivalParam("new") !== null;
+  const [showCreate, setShowCreate] = useState(arrivedToCreate);
   const [createType, setCreateType] = useState<AgentType | null>(null);
   const [editing, setEditing] = useState<Template | null>(null);
   const [archiving, setArchiving] = useState<Template | null>(null);
@@ -274,7 +277,7 @@ export function AgentTemplates() {
 
       {isFirstRun ? (
         <EmptyState
-          icon={<Bot />}
+          icon={<SmartToyIcon />}
           title={t("agents.empty.title")}
           body={t("agents.empty.body")}
           action={newAgentButton}
@@ -338,33 +341,26 @@ export function AgentTemplates() {
             {
               key: "name",
               header: t("agents.col.name"),
-              render: (r) =>
-                r.archivedAt ? (
-                  <span className="inline-flex items-center gap-2">
-                    {r.name}
-                    <Badge variant="secondary">{t("agents.archivedBadge")}</Badge>
-                  </span>
-                ) : (
-                  r.name
-                )
+              render: (r) => (
+                <span className="inline-flex items-center gap-3">
+                  <IconTile size={32}>{TYPE_ICON[r.type]}</IconTile>
+                  {r.name}
+                  {r.archivedAt && <Badge variant="secondary">{t("agents.archivedBadge")}</Badge>}
+                </span>
+              )
             },
             {
               key: "type",
               header: t("agents.col.type"),
               width: 170,
-              render: (r) => (
-                <span className="inline-flex items-center gap-1.5 whitespace-nowrap [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-fg-muted">
-                  {TYPE_ICON[r.type]}
-                  {t(`agents.type.${r.type}` as MessageId)}
-                </span>
-              )
+              render: (r) => t(`agents.type.${r.type}` as MessageId)
             },
             {
               key: "createdAt",
               header: t("agents.col.created"),
               width: 140,
               render: (r) => (
-                <span className="text-fg-muted">{formatRelativeDate(r.createdAt, language)}</span>
+                <span className="text-fg-subtle">{formatRelativeDate(r.createdAt, language)}</span>
               )
             },
             {
@@ -477,7 +473,7 @@ function ArchiveAgentDialog({
       confirmDisabled={isPending}
       onConfirm={onConfirm}
     >
-      <p className="text-sm text-fg-muted">
+      <p className="text-sm text-fg-subtle">
         {t("agents.archive.body").replace("{name}", template.name)}
       </p>
       {campaigns.length > 0 && (
@@ -528,23 +524,12 @@ function ChannelPickerDialog({
           value: tp,
           title: t(`agents.type.${tp}` as MessageId),
           description: t(`agents.channel.${tp}` as MessageId),
-          icon: TYPE_ICON[tp]
+          icon: TYPE_ICON[tp],
+          accentClassName: CHANNEL_ACCENT[tp]
         }))}
       />
     </Dialog>
   );
-}
-
-/**
- * The agent create/edit container by channel (the overlay rule): the voice forms are long
- * and sectioned, so they open in a single-column drawer; SMS, WhatsApp and Correo fit a
- * dialog.
- */
-function AgentFormOverlay({ type, ...props }: OverlayChromeProps & { type: AgentType }) {
-  if (type === "VOICE_AI" || type === "VOICE_PRERECORDED") {
-    return <Drawer width={600} {...props} />;
-  }
-  return <Dialog width={type === "SMS" ? 560 : 620} {...props} />;
 }
 
 /** Voice template languages. `multi` (callers mixing languages) only means something for
@@ -828,7 +813,7 @@ function AgentFormFields({
           <section className="flex flex-col gap-3.5">
             <div className="flex flex-col gap-1">
               <h3 className="text-sm font-medium text-fg">{t("agents.form.dtmfSectionTitle")}</h3>
-              <p className="text-xs text-fg-muted">{t("agents.form.dtmfSectionDescription")}</p>
+              <p className="text-xs text-fg-subtle">{t("agents.form.dtmfSectionDescription")}</p>
             </div>
             <div className="grid grid-cols-2 items-start gap-3">
               {text("repeatDigit", "agents.form.repeatDigit", {
@@ -945,7 +930,7 @@ function WhatsAppTemplateFields({
       <Field label={t("agents.form.templatePreview")}>
         <div
           aria-live="polite"
-          className="min-h-10 whitespace-pre-wrap rounded-control bg-elevated px-3 py-2.5 text-sm text-fg-muted"
+          className="min-h-10 whitespace-pre-wrap rounded-control bg-elevated px-3 py-2.5 text-sm text-fg-subtle"
         >
           {previewText}
         </div>
@@ -1099,8 +1084,8 @@ function CreateAgentTemplateModal({
   }
 
   return (
-    <AgentFormOverlay
-      type={type}
+    <Drawer
+      width={600}
       open
       onClose={onClose}
       title={`${t("agents.new")} · ${t(`agents.type.${type}` as MessageId)}`}
@@ -1121,7 +1106,7 @@ function CreateAgentTemplateModal({
         setFlag={(k, v) => setFlags((f) => ({ ...f, [k]: v }))}
         errors={errors}
       />
-    </AgentFormOverlay>
+    </Drawer>
   );
 }
 
@@ -1287,8 +1272,8 @@ export function EditAgentTemplateModal({
   const isLoading = !seeded;
 
   return (
-    <AgentFormOverlay
-      type={template.type}
+    <Drawer
+      width={600}
       open
       onClose={onClose}
       title={t("agents.form.editTitle")}
@@ -1313,7 +1298,7 @@ export function EditAgentTemplateModal({
           errors={errors}
           channelSlot={
             <Field label={t("agents.form.channelLocked")}>
-              <div className="flex h-10 items-center gap-2.5 rounded-control border border-input bg-bg px-3 text-sm text-fg-muted">
+              <div className="flex h-10 items-center gap-2.5 rounded-control border border-input bg-bg px-3 text-sm text-fg-subtle">
                 <Lock aria-hidden className="h-3.5 w-3.5" />
                 {t(`agents.type.${template.type}` as MessageId)}
               </div>
@@ -1321,6 +1306,6 @@ export function EditAgentTemplateModal({
           }
         />
       )}
-    </AgentFormOverlay>
+    </Drawer>
   );
 }

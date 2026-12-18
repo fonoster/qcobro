@@ -43,8 +43,8 @@ export function AuthLayout({
 export function AuthHeading({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="flex flex-col items-center gap-2 text-center">
-      <h1 className="text-[26px] font-semibold leading-tight text-fg">{title}</h1>
-      {subtitle && <p className="text-sm text-fg-muted">{subtitle}</p>}
+      <h1 className="text-[26px] font-medium leading-tight text-fg">{title}</h1>
+      {subtitle && <p className="text-sm text-fg-subtle">{subtitle}</p>}
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function AuthHeading({ title, subtitle }: { title: string; subtitle?: str
 /** The "o" rule between the form and the Google button. */
 export function AuthOrDivider({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 text-xs text-fg-muted">
+    <div className="flex items-center gap-3 text-xs text-fg-subtle">
       <span className="h-px flex-1 bg-border" />
       {label}
       <span className="h-px flex-1 bg-border" />
@@ -63,7 +63,7 @@ export function AuthOrDivider({ label }: { label: string }) {
 /** A centered line under or inside the card: muted text, then a 500-weight link. */
 export function AuthFooterLine({ text, to, link }: { text: string; to: string; link: string }) {
   return (
-    <p className="text-center text-[13px] text-fg-muted">
+    <p className="text-center text-[13px] text-fg-subtle">
       {text}{" "}
       <Link to={to} className="font-medium text-fg underline-offset-2 hover:underline">
         {link}
@@ -77,7 +77,7 @@ export function AuthBackLink({ to = "/login", children }: { to?: string; childre
   return (
     <Link
       to={to}
-      className="flex items-center gap-1.5 text-[13px] text-fg-muted underline-offset-2 hover:text-fg hover:underline"
+      className="flex items-center gap-1.5 text-[13px] text-fg-subtle underline-offset-2 hover:text-fg hover:underline"
     >
       <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
       {children}

@@ -91,15 +91,15 @@ export function AccountMenu() {
         <span
           aria-hidden
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevated font-mono text-[11px] font-semibold text-fg",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-elevated font-mono text-[11px] font-medium text-fg",
             open && "ring-[1.5px] ring-inset ring-fg"
           )}
         >
           {initials}
         </span>
         <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-          <span className="truncate text-[13px] font-medium text-fg">{name}</span>
-          {email && <span className="truncate text-xs text-fg-muted">{email}</span>}
+          <span className="truncate text-[13px] text-fg">{name}</span>
+          {email && <span className="truncate text-xs text-fg-subtle">{email}</span>}
         </span>
       </button>
     </div>

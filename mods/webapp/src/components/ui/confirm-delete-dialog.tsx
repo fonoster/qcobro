@@ -55,7 +55,7 @@ export function ConfirmDeleteDialog({
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor="confirm-delete-input">
           {t("confirmDialog.labelPre")}
-          <span className="font-mono font-semibold">CONFIRMAR</span>
+          <span className="font-mono font-medium">CONFIRMAR</span>
           {t("confirmDialog.labelPost")}
         </FieldLabel>
         <Input

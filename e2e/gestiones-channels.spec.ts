@@ -174,7 +174,7 @@ test.describe("gestiones — channels", () => {
     });
 
     // --- Gestiones list: refined columns + a row per channel -----------------
-    await page.getByRole("link", { name: "Gestiones" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Gestiones" }).click();
     await expect(page.getByRole("columnheader", { name: "Canal" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Entrega" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Resultado" })).toBeVisible();

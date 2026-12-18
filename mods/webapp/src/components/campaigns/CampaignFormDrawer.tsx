@@ -86,7 +86,7 @@ function IconInput({
     <div className="flex flex-col gap-2">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 z-10 flex -translate-y-1/2 text-fg-muted [&>svg]:h-4 [&>svg]:w-4">
+        <span className="pointer-events-none absolute left-3 top-1/2 z-10 flex -translate-y-1/2 text-fg-subtle [&>svg]:h-4 [&>svg]:w-4">
           {icon}
         </span>
         <Input
@@ -108,8 +108,8 @@ function IconInput({
 function Note({ children }: { children: ReactNode }) {
   return (
     <div className="flex gap-2.5 rounded-control bg-elevated px-3 py-2.5">
-      <Info className="mt-px h-3.5 w-3.5 shrink-0 text-fg-muted" />
-      <p className="text-xs text-fg-muted">{children}</p>
+      <Info className="mt-px h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+      <p className="text-xs text-fg-subtle">{children}</p>
     </div>
   );
 }
@@ -120,8 +120,8 @@ function LockedField({ label, value }: { label: string; value: string }) {
     <div className="flex flex-col gap-2">
       <FieldLabel>{label}</FieldLabel>
       <div className="flex h-10 items-center gap-2.5 rounded-control border border-border bg-elevated px-3">
-        <Lock className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
-        <span className="truncate text-sm text-fg-muted">{value}</span>
+        <Lock className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+        <span className="truncate text-sm text-fg-subtle">{value}</span>
       </div>
     </div>
   );
@@ -187,7 +187,7 @@ function PortfolioMultiSelect({
           <span className={cn("truncate", !summary && "text-fg-subtle")}>
             {summary ?? t("campaigns.form.portfoliosPlaceholder")}
           </span>
-          <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+          <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
         </button>
         {open && (
           <div

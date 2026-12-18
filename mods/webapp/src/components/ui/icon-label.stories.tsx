@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { IconLabel } from "./icon-label.js";
-import { Phone, Mail, Calendar } from "lucide-react";
+import { Phone, Calendar } from "lucide-react";
+import { MailIcon } from "../icons.js";
 
 const meta = {
   title: "UI/IconLabel",
@@ -17,7 +18,7 @@ export const Default: StoryObj = {
 
 export const Success: StoryObj = {
   render: () => (
-    <IconLabel variant="success" icon={<Mail className="h-4 w-4" />}>
+    <IconLabel variant="success" icon={<MailIcon className="h-4 w-4" />}>
       correo@ejemplo.com
     </IconLabel>
   )
@@ -29,7 +30,7 @@ export const AllVariants: StoryObj = {
       <IconLabel variant="secondary" icon={<Phone className="h-4 w-4" />}>
         Teléfono
       </IconLabel>
-      <IconLabel variant="success" icon={<Mail className="h-4 w-4" />}>
+      <IconLabel variant="success" icon={<MailIcon className="h-4 w-4" />}>
         Email
       </IconLabel>
       <IconLabel variant="secondary" icon={<Calendar className="h-4 w-4" />}>

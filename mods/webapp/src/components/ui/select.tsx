@@ -21,14 +21,14 @@ export function FilterSelect({
       >
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
     </div>
   );
 }
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   invalid?: boolean;
-  /** A leading icon inside the control (e.g. a Bot or Calendar lucide icon). */
+  /** A leading icon inside the control (e.g. a SmartToyIcon). */
   icon?: React.ReactNode;
 }
 
@@ -36,7 +36,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, children, invalid, icon, ...props }, ref) => (
     <div className="relative">
       {icon && (
-        <span className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 text-fg-muted [&>svg]:h-4 [&>svg]:w-4">
+        <span className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 text-fg-subtle [&>svg]:h-4 [&>svg]:w-4">
           {icon}
         </span>
       )}
@@ -54,7 +54,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       >
         {children}
       </select>
-      <ChevronsUpDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
+      <ChevronsUpDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
     </div>
   )
 );

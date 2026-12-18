@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { recoveryPeriodRange } from "@qcobro/common";
 import { trpc } from "../lib/trpc.js";
+import { useArrivalParam } from "../lib/useArrivalParam.js";
 import { useI18n } from "../lib/i18n.js";
 import { useMoney, useWorkspaceTimezone } from "../lib/useWorkspaceCurrency.js";
 import { PageHeader } from "../components/page-header.js";
@@ -9,10 +10,12 @@ import { DataTable, TableCellStack, TableCount } from "../components/ui/data-tab
 import { Dialog } from "../components/ui/dialog.js";
 import { ConfirmDeleteDialog } from "../components/ui/confirm-delete-dialog.js";
 import { InputGroup, SearchBox } from "../components/ui/input.js";
+import { SelectGroup } from "../components/ui/select.js";
 import { Badge } from "../components/ui/badge.js";
 import { Button } from "../components/ui/button.js";
 import { EmptyState } from "../components/ui/empty-state.js";
-import { FolderOpen, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { FolderOpenIcon } from "../components/icons.js";
 import { RowActionsMenu } from "../components/ui/row-actions-menu.js";
 import { CsvSyncModal } from "../components/portfolios/CsvSyncModal.js";
 import { InfoNote } from "../components/portfolios/InfoNote.js";
@@ -53,6 +56,8 @@ export function Portfolios() {
   const [editing, setEditing] = useState<Portfolio | null>(null);
   const [syncing, setSyncing] = useState<Portfolio | null>(null);
   const [deleting, setDeleting] = useState<Portfolio | null>(null);
+  // The Panel's "Importar CSV" arrives here: an import belongs to one portfolio, so pick it first.
+  const [importing, setImporting] = useState(useArrivalParam("import") !== null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
 
@@ -162,7 +167,7 @@ export function Portfolios() {
         empty={
           !noPortfolios ? undefined : (
             <EmptyState
-              icon={<FolderOpen />}
+              icon={<FolderOpenIcon />}
               title={t("portfolios.empty.title")}
               body={t("portfolios.empty.body")}
               action={
@@ -225,13 +230,13 @@ export function Portfolios() {
             render: (r) =>
               r.lastSyncedAt ? (
                 <span
-                  className="whitespace-nowrap text-fg-muted"
+                  className="whitespace-nowrap text-fg-subtle"
                   title={absoluteDate(r.lastSyncedAt, language)}
                 >
                   {formatRelativeDate(r.lastSyncedAt, language)}
                 </span>
               ) : (
-                <span className="whitespace-nowrap text-fg-muted">
+                <span className="whitespace-nowrap text-fg-subtle">
                   {t("portfolios.lastSynced.never")}
                 </span>
               )
@@ -288,6 +293,21 @@ export function Portfolios() {
         />
       )}
 
+      {importing && data && (
+        <ImportPortfolioDialog
+          portfolios={portfolios}
+          onClose={() => setImporting(false)}
+          onPick={(p) => {
+            setImporting(false);
+            setSyncing(p);
+          }}
+          onCreate={() => {
+            setImporting(false);
+            setShowCreate(true);
+          }}
+        />
+      )}
+
       {syncing && (
         <CsvSyncModal
           portfolio={syncing}
@@ -308,6 +328,48 @@ export function Portfolios() {
         description={t("portfolios.delete.description")}
       />
     </div>
+  );
+}
+
+/** First step of "Importar CSV" from the Panel: which portfolio the file belongs to. */
+function ImportPortfolioDialog({
+  portfolios,
+  onClose,
+  onPick,
+  onCreate
+}: {
+  portfolios: Portfolio[];
+  onClose: () => void;
+  onPick: (portfolio: Portfolio) => void;
+  onCreate: () => void;
+}) {
+  const { t } = useI18n();
+  const [id, setId] = useState(portfolios[0]?.id ?? "");
+  const picked = portfolios.find((p) => p.id === id);
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t("portfolios.importPicker.title")}
+      subtitle={t(picked ? "portfolios.importPicker.subtitle" : "portfolios.importPicker.none")}
+      confirmLabel={t(picked ? "portfolios.importPicker.continue" : "portfolios.new")}
+      onSubmit={() => (picked ? onPick(picked) : onCreate())}
+    >
+      {picked && (
+        <SelectGroup
+          id="import-portfolio"
+          label={t("portfolios.importPicker.portfolio")}
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+        >
+          {portfolios.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </SelectGroup>
+      )}
+    </Dialog>
   );
 }
 

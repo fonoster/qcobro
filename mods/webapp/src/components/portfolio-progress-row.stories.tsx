@@ -18,7 +18,7 @@ export const WithPrincipal: Story = {
     name: "Cartera Norte",
     figures: { rate: "4.27%", fraction: 0.0427, collected: "RD$182,400" }
   },
-  render: (args) => <PortfolioProgressRow {...args} className="w-[340px]" />
+  render: (args) => <PortfolioProgressRow {...args} className="w-[960px]" />
 };
 
 /** Some active accounts have no principal: "—", the amount, and the reason instead of a bar. */
@@ -32,7 +32,7 @@ export const MissingPrincipal: Story = {
       note: "Falta el capital pendiente de 12 cuentas activas"
     }
   },
-  render: (args) => <PortfolioProgressRow {...args} className="w-[340px]" />
+  render: (args) => <PortfolioProgressRow {...args} className="w-[960px]" />
 };
 
 /** A period before the first daily total. */
@@ -46,7 +46,7 @@ export const NoPrincipalData: Story = {
       note: "Sin datos de capital pendiente en el período"
     }
   },
-  render: (args) => <PortfolioProgressRow {...args} className="w-[340px]" />
+  render: (args) => <PortfolioProgressRow {...args} className="w-[960px]" />
 };
 
 /** Principal, and nothing collected yet. */
@@ -55,7 +55,7 @@ export const NothingCollected: Story = {
     name: "Cartera Este",
     figures: { rate: "0.00%", fraction: 0, collected: "RD$0" }
   },
-  render: (args) => <PortfolioProgressRow {...args} className="w-[340px]" />
+  render: (args) => <PortfolioProgressRow {...args} className="w-[960px]" />
 };
 
 /** Some days of the period have no known total. */
@@ -69,7 +69,7 @@ export const PartialDays: Story = {
       note: "Calculado con 28 de 31 días"
     }
   },
-  render: (args) => <PortfolioProgressRow {...args} className="w-[340px]" />
+  render: (args) => <PortfolioProgressRow {...args} className="w-[960px]" />
 };
 
 /** Above the average principal: the number passes 100%, the bar stops full. */
@@ -78,11 +78,11 @@ export const AboveOneHundred: Story = {
     name: "Cartera Centro",
     figures: { rate: "250.00%", fraction: 2.5, collected: "RD$2,500" }
   },
-  render: (args) => <PortfolioProgressRow {...args} className="w-[340px]" />
+  render: (args) => <PortfolioProgressRow {...args} className="w-[960px]" />
 };
 
 /** While the figures load, only the name. */
 export const Loading: Story = {
   args: { name: "Cartera Norte" },
-  render: (args) => <PortfolioProgressRow {...args} className="w-[340px]" />
+  render: (args) => <PortfolioProgressRow {...args} className="w-[960px]" />
 };

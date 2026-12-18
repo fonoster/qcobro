@@ -12,6 +12,9 @@ function wsInitials(name: string): string {
   return chars.toUpperCase() || "WS";
 }
 
+/** The current workspace is a selection, so its tile carries the accent. */
+const ACTIVE_TILE = "bg-accent-violet text-accent-violet-fg";
+
 export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   const { workspace, setWorkspace } = useAuth();
   const { t } = useI18n();
@@ -42,7 +45,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
               className="fixed z-50 w-56 rounded-xl border border-border bg-surface p-1.5 shadow-lg"
               style={{ top: popupPos.top, left: popupPos.left }}
             >
-              <p className="px-2.5 py-1.5 font-mono text-[11px] uppercase text-fg-muted">
+              <p className="px-2.5 py-1.5 font-mono text-[11px] uppercase text-fg-subtle">
                 {t("workspaceSwitcher.heading")}
               </p>
               {items.map((w) => {
@@ -60,10 +63,15 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
                       isActive && "bg-elevated"
                     )}
                   >
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-sidebar-accent text-[11px] font-semibold text-fg">
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-medium",
+                        isActive ? ACTIVE_TILE : "bg-sidebar-accent text-fg"
+                      )}
+                    >
                       {wsInitials(w.name)}
                     </span>
-                    <span className="flex-1 font-medium text-fg">{w.name}</span>
+                    <span className="flex-1 text-fg">{w.name}</span>
                     {isActive && <Check className="h-4 w-4 text-fg" />}
                   </button>
                 );
@@ -82,11 +90,12 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-label={active?.name ?? t("workspaceSwitcher.fallback")}
-          className="flex h-8 w-10 items-center justify-center rounded-[var(--radius-control)] bg-sidebar-accent hover:bg-elevated"
+          className={cn(
+            "flex h-8 w-10 items-center justify-center rounded-[var(--radius-control)]",
+            ACTIVE_TILE
+          )}
         >
-          <span className="text-[11px] font-semibold text-fg">
-            {wsInitials(active?.name ?? "WS")}
-          </span>
+          <span className="text-[11px] font-medium">{wsInitials(active?.name ?? "WS")}</span>
         </button>
       </div>
     );
@@ -102,7 +111,10 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
       >
         <span
           aria-hidden
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-[10px] font-semibold text-fg"
+          className={cn(
+            "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-medium",
+            ACTIVE_TILE
+          )}
         >
           {wsInitials(active?.name ?? "WS")}
         </span>
@@ -116,7 +128,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute left-0 z-20 mt-1.5 w-full rounded-xl border border-border bg-surface p-1.5 shadow-lg">
-            <p className="px-2.5 py-1.5 font-mono text-[11px] uppercase text-fg-muted">
+            <p className="px-2.5 py-1.5 font-mono text-[11px] uppercase text-fg-subtle">
               {t("workspaceSwitcher.heading")}
             </p>
             {items.map((w) => {
@@ -134,10 +146,15 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
                     isActive && "bg-elevated"
                   )}
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-sidebar-accent text-[11px] font-semibold text-fg">
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-medium",
+                      isActive ? ACTIVE_TILE : "bg-sidebar-accent text-fg"
+                    )}
+                  >
                     {wsInitials(w.name)}
                   </span>
-                  <span className="flex-1 font-medium text-fg">{w.name}</span>
+                  <span className="flex-1 text-fg">{w.name}</span>
                   {isActive && <Check className="h-4 w-4 text-fg" />}
                 </button>
               );

@@ -128,7 +128,7 @@ export function ManagePlanDialog({ open, onClose }: ManagePlanDialogProps) {
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[15px] font-semibold text-fg">
+                <p className="text-[15px] font-medium text-fg">
                   {resolveLocalizedString(plan.name, language)}
                 </p>
                 {isCurrent && (
@@ -138,10 +138,8 @@ export function ManagePlanDialog({ open, onClose }: ManagePlanDialogProps) {
                 )}
               </div>
               <div className="flex flex-col gap-0.5">
-                <span className="font-mono text-xl font-medium text-fg">
-                  {usd(Number(plan.monthlyPrice))}
-                </span>
-                <span className="text-xs text-fg-muted">
+                <span className="font-mono text-xl text-fg">{usd(Number(plan.monthlyPrice))}</span>
+                <span className="text-xs text-fg-subtle">
                   {t("billing.plans.perMonth").replace(
                     "{amount}",
                     usd(Number(plan.monthlyAllowance))
@@ -159,7 +157,7 @@ export function ManagePlanDialog({ open, onClose }: ManagePlanDialogProps) {
                       : usd(rate.perMessage ?? 0);
                   return (
                     <div key={meter} className="flex justify-between gap-2 text-xs">
-                      <dt className="text-fg-muted">{t(label)}</dt>
+                      <dt className="text-fg-subtle">{t(label)}</dt>
                       <dd className="font-mono text-fg">{value}</dd>
                     </div>
                   );
@@ -167,7 +165,7 @@ export function ManagePlanDialog({ open, onClose }: ManagePlanDialogProps) {
               </dl>
               <div className="mt-auto flex flex-col gap-1.5">
                 {isCurrent ? (
-                  <span className="text-xs text-fg-muted">
+                  <span className="text-xs text-fg-subtle">
                     {cycleEnd ? t("billing.plans.renews").replace("{date}", cycleEnd) : null}
                   </span>
                 ) : (
@@ -188,7 +186,7 @@ export function ManagePlanDialog({ open, onClose }: ManagePlanDialogProps) {
                       )}
                     </Button>
                     {currentKey !== null && (
-                      <span className="text-[11px] text-fg-muted">
+                      <span className="text-[11px] text-fg-subtle">
                         {isUpgrade
                           ? t("billing.upgradeNote")
                           : cycleEnd
@@ -203,10 +201,10 @@ export function ManagePlanDialog({ open, onClose }: ManagePlanDialogProps) {
           );
         })}
       </div>
-      {scheduledNote && <p className="text-sm text-fg-muted">{t("billing.downgradeScheduled")}</p>}
+      {scheduledNote && <p className="text-sm text-fg-subtle">{t("billing.downgradeScheduled")}</p>}
       <div className="flex gap-2.5 rounded-control bg-elevated px-3 py-2.5">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-muted" />
-        <p className="text-xs text-fg-muted">{t("billing.plans.note")}</p>
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+        <p className="text-xs text-fg-subtle">{t("billing.plans.note")}</p>
       </div>
     </Dialog>
   );

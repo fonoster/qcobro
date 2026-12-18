@@ -35,7 +35,7 @@ function PlanRow({
         {icon}
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-sm font-medium text-fg">{title}</span>
-          <span className="text-xs text-fg-muted">{sub}</span>
+          <span className="text-xs text-fg-subtle">{sub}</span>
         </div>
       </div>
       {action}
@@ -87,14 +87,14 @@ export function Billing() {
 
         {data?.enabled === false && (
           <Panel title={t("billing.cycleCredits")}>
-            <p className="text-[13px] text-fg-muted">{t("billing.disabled")}</p>
+            <p className="text-[13px] text-fg-subtle">{t("billing.disabled")}</p>
           </Panel>
         )}
 
         {data?.enabled && !data.enrolled && (
           <Panel title={t("billing.planAndPayment")}>
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[13px] text-fg-muted">{t("billing.notEnrolled")}</p>
+              <p className="text-[13px] text-fg-subtle">{t("billing.notEnrolled")}</p>
               {isOwner && (
                 <Button onClick={() => setPlanDialogOpen(true)}>{t("billing.choosePlan")}</Button>
               )}
@@ -140,7 +140,7 @@ export function Billing() {
                 />
                 <div className="my-4 h-px bg-border" />
                 <PlanRow
-                  icon={<CreditCard className="h-[18px] w-[18px] shrink-0 text-fg-muted" />}
+                  icon={<CreditCard className="h-[18px] w-[18px] shrink-0 text-fg-subtle" />}
                   title={t("billing.paymentMethod")}
                   sub={t("billing.paymentMethodSub")}
                   action={
@@ -176,7 +176,7 @@ export function Billing() {
               </div>
             </Panel>
 
-            <p className="text-xs text-fg-muted">{t("billing.stripeNote")}</p>
+            <p className="text-xs text-fg-subtle">{t("billing.stripeNote")}</p>
           </>
         )}
       </div>

@@ -52,7 +52,7 @@ export type SearchBoxProps = React.InputHTMLAttributes<HTMLInputElement>;
 export const SearchBox = forwardRef<HTMLInputElement, SearchBoxProps>(
   ({ className, ...props }, ref) => (
     <div className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
       <input
         ref={ref}
         className={cn(fieldControlClass, "flex h-[38px] bg-surface pl-9 pr-3 border-border")}

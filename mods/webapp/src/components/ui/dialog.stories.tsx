@@ -85,7 +85,7 @@ export const Informational: StoryObj = {
           Gestionar plan
         </Button>
         <Dialog open={open} onClose={() => setOpen(false)} title="Gestionar plan" width={560}>
-          <p className="text-sm text-fg-muted">Contenido informativo.</p>
+          <p className="text-sm text-fg-subtle">Contenido informativo.</p>
         </Dialog>
       </>
     );

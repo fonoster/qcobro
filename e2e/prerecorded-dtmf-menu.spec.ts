@@ -178,7 +178,7 @@ test.describe("pre-recorded DTMF menu", () => {
     expect(disallowed.status(), "ABANDONED is unreachable on this channel").toBe(400);
 
     // --- List: the opt-out row shows Baja, the baseline row shows an em dash -
-    await page.getByRole("link", { name: "Gestiones" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Gestiones" }).click();
     const prerecordedRows = page.locator("tbody tr", { hasText: "Voz pregrabada" });
     const optOutRow = prerecordedRows.filter({ hasText: "Baja" });
     // Excludes the machine-detected row too (added below) — it also has no "Baja" outcome,

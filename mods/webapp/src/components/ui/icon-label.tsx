@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils.js";
 const iconLabelVariants = cva("inline-flex items-center gap-1.5 text-sm font-medium", {
   variants: {
     variant: {
-      secondary: "text-fg-muted",
+      secondary: "text-fg-subtle",
       success: "text-primary"
     }
   },

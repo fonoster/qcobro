@@ -31,7 +31,7 @@ export function Panel({ title, aside, danger, className, children }: PanelProps)
         <h2 className="text-sm font-medium text-fg">{title}</h2>
         {aside != null &&
           (typeof aside === "string" ? (
-            <span className="text-right text-xs text-fg-muted">{aside}</span>
+            <span className="text-right text-xs text-fg-subtle">{aside}</span>
           ) : (
             aside
           ))}

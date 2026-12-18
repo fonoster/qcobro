@@ -22,7 +22,7 @@ export function Pagination({ page, totalPages, onPageChange, className }: Pagina
       >
         {t("table.previous")}
       </Button>
-      <span className="px-1 font-mono text-[13px] text-fg-muted">
+      <span className="px-1 font-mono text-[13px] text-fg-subtle">
         {page} / {Math.max(totalPages, 1)}
       </span>
       <Button

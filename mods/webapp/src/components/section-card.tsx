@@ -19,7 +19,7 @@ export function SectionCard({ title, description, action, children, className }:
       {(title || action) && (
         <div className="flex items-center justify-between">
           <div>
-            {title && <h3 className="text-sm font-semibold text-fg">{title}</h3>}
+            {title && <h3 className="text-sm font-medium text-fg">{title}</h3>}
             {description && <p className="text-xs text-fg-subtle">{description}</p>}
           </div>
           {action}

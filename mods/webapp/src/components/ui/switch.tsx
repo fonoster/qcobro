@@ -29,7 +29,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
         />
       </label>
       {label && (
-        <label htmlFor={id} className="text-sm font-medium text-fg-muted cursor-pointer">
+        <label htmlFor={id} className="text-sm text-fg-muted cursor-pointer">
           {label}
         </label>
       )}

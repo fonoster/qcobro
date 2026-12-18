@@ -33,7 +33,7 @@ export function AccountLayout({ padded = false }: { padded?: boolean }) {
               logout();
               navigate("/login");
             }}
-            className="flex items-center gap-1.5 rounded-control px-2 py-1.5 text-[13px] text-fg-muted transition hover:text-fg"
+            className="flex items-center gap-1.5 rounded-control px-2 py-1.5 text-[13px] text-fg-subtle transition hover:text-fg"
           >
             <LogOut aria-hidden className="h-3.5 w-3.5" />
             {t("userMenu.logout")}

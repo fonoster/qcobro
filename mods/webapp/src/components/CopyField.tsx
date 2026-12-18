@@ -56,7 +56,7 @@ export function CopyField({
           void copy(value);
         }}
         className={cn(
-          "group flex min-w-0 items-center gap-1.5 font-mono text-[13px] text-fg-muted transition",
+          "group flex min-w-0 items-center gap-1.5 font-mono text-[13px] text-fg-subtle transition",
           className
         )}
       >
@@ -72,7 +72,7 @@ export function CopyField({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      {label && <span className="text-xs font-medium text-fg">{label}</span>}
+      {label && <span className="text-xs text-fg-muted">{label}</span>}
       <div className="flex items-center gap-2">
         <code className="h-10 min-w-0 flex-1 truncate rounded-control border border-input bg-bg px-3 font-mono text-xs leading-10 text-fg">
           {value}

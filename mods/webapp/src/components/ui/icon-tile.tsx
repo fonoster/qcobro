@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils.js";
 
 /**
- * A 44 px rounded square on --secondary holding a 20 px foreground icon (or mono initials).
+ * A rounded square (44 px by default) on --secondary holding a 20 px foreground icon (or mono initials).
  * Used by DetailHeader and EmptyState.
  *
- * @example <IconTile><Folder /></IconTile>
+ * @example <IconTile><FolderOpenIcon /></IconTile>
  */
 export function IconTile({
   children,
@@ -13,7 +13,7 @@ export function IconTile({
   className
 }: {
   children: ReactNode;
-  size?: 36 | 44;
+  size?: 32 | 36 | 44;
   className?: string;
 }) {
   return (
@@ -21,7 +21,9 @@ export function IconTile({
       aria-hidden
       style={{ width: size, height: size }}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-[10px] bg-elevated font-mono text-sm text-fg [&>svg]:h-5 [&>svg]:w-5",
+        "flex shrink-0 items-center justify-center bg-elevated font-mono text-sm text-fg",
+        size === 44 ? "rounded-[10px]" : "rounded-lg",
+        size === 32 ? "[&>svg]:h-[18px] [&>svg]:w-[18px]" : "[&>svg]:h-5 [&>svg]:w-5",
         className
       )}
     >

@@ -45,11 +45,7 @@ export function Dialog(props: DialogProps) {
         )}
       >
         <OverlayForm onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-          <OverlayContent
-            props={props}
-            titleId={titleId}
-            titleClassName="text-base font-semibold"
-          />
+          <OverlayContent props={props} titleId={titleId} titleClassName="text-base font-medium" />
         </OverlayForm>
       </div>
     </div>,

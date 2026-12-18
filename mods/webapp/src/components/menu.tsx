@@ -52,7 +52,7 @@ export function MenuItem({
         danger ? "text-danger" : "text-fg"
       )}
     >
-      <Icon className={cn("h-4 w-4", danger ? "text-danger" : "text-fg-muted")} />
+      <Icon className={cn("h-4 w-4", danger ? "text-danger" : "text-fg-subtle")} />
       {label}
     </button>
   );

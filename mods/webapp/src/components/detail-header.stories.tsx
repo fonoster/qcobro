@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { Megaphone } from "lucide-react";
+import { CampaignIcon } from "./icons.js";
 import { DetailHeader } from "./detail-header.js";
 import { PageHeader } from "./page-header.js";
 import { Breadcrumb } from "./ui/breadcrumb.js";
@@ -20,7 +20,7 @@ export const Campaign: StoryObj = {
     <div className="flex flex-col gap-4">
       <Breadcrumb items={[{ label: "Campañas", href: "/campaigns" }, { label: "Mora 8–30" }]} />
       <DetailHeader
-        icon={<Megaphone />}
+        icon={<CampaignIcon />}
         title="Mora 8–30"
         badge={<Badge>Activa</Badge>}
         meta="Voz IA · Carla"

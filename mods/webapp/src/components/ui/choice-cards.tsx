@@ -1,12 +1,15 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils.js";
+import { IconTile } from "./icon-tile.js";
 
 export interface ChoiceCardOption<V extends string> {
   value: V;
   title: string;
   description?: ReactNode;
-  /** A lucide icon element shown before the text. */
+  /** An icon element shown before the text. */
   icon?: ReactNode;
+  /** Puts the icon in a 36 px tile that takes these accent classes while selected. */
+  accentClassName?: string;
   disabled?: boolean;
 }
 
@@ -40,7 +43,7 @@ export function ChoiceCardGroup<V extends string>({
   const groupName = name ?? autoName;
   return (
     <div role="radiogroup" aria-label={label} className={cn("flex flex-col gap-2", className)}>
-      {label && <span className="text-xs font-medium text-fg">{label}</span>}
+      {label && <span className="text-xs text-fg-muted">{label}</span>}
       <div className={cn("flex gap-2", vertical ? "flex-col" : "flex-row")}>
         {options.map((o) => {
           const selected = o.value === value;
@@ -48,26 +51,32 @@ export function ChoiceCardGroup<V extends string>({
             <label
               key={o.value}
               className={cn(
-                "relative flex flex-1 cursor-pointer items-start gap-2.5 rounded-control border px-3.5 py-3 transition-colors",
+                "relative flex flex-1 cursor-pointer rounded-control border px-3.5 py-3 transition-colors",
+                o.accentClassName ? "items-center gap-3.5" : "items-start gap-2.5",
                 selected
                   ? "border-fg bg-elevated shadow-[0_0_0_0.5px_var(--color-fg)]"
                   : "border-border bg-bg hover:border-fg-muted",
                 o.disabled && "cursor-not-allowed opacity-50"
               )}
             >
-              {o.icon && (
+              {o.icon && o.accentClassName && (
+                <IconTile size={36} className={selected ? o.accentClassName : undefined}>
+                  {o.icon}
+                </IconTile>
+              )}
+              {o.icon && !o.accentClassName && (
                 <span
                   className={cn(
                     "mt-0.5 flex shrink-0 [&>svg]:h-4 [&>svg]:w-4",
-                    selected ? "text-fg" : "text-fg-muted"
+                    selected ? "text-fg" : "text-fg-subtle"
                   )}
                 >
                   {o.icon}
                 </span>
               )}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-[13px] font-medium text-fg">{o.title}</span>
-                {o.description && <span className="text-xs text-fg-muted">{o.description}</span>}
+                <span className="text-[13px] text-fg">{o.title}</span>
+                {o.description && <span className="text-xs text-fg-subtle">{o.description}</span>}
               </span>
               <input
                 type="radio"
@@ -81,7 +90,8 @@ export function ChoiceCardGroup<V extends string>({
               <span
                 aria-hidden
                 className={cn(
-                  "mt-0.5 h-4 w-4 shrink-0 rounded-full border peer-focus-visible:ring-2 peer-focus-visible:ring-fg",
+                  "h-4 w-4 shrink-0 rounded-full border peer-focus-visible:ring-2 peer-focus-visible:ring-fg",
+                  !o.accentClassName && "mt-0.5",
                   selected ? "border-[5px] border-fg" : "border-input"
                 )}
               />

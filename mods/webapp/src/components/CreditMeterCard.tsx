@@ -41,10 +41,8 @@ export function CreditMeterCard(props: CreditMeterCardProps) {
       aside={renews ? t("billing.renews").replace("{date}", renews) : undefined}
     >
       <div className="flex items-end gap-2">
-        <span className="font-mono text-[28px] font-medium leading-none text-fg">
-          US${props.balance}
-        </span>
-        <span className="text-[13px] text-fg-muted">
+        <span className="font-mono text-[28px] leading-none text-fg">US${props.balance}</span>
+        <span className="text-[13px] text-fg-subtle">
           {t("billing.ofRemaining").replace("{allowance}", `US$${props.allowance}`)}
         </span>
       </div>
@@ -61,7 +59,7 @@ export function CreditMeterCard(props: CreditMeterCardProps) {
         />
       </div>
       {(props.consumed !== null || props.projectedDaysRemaining !== null) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-fg-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-fg-subtle">
           <span>
             {props.consumed !== null &&
               t("billing.consumed").replace("{amount}", `US$${props.consumed}`)}
@@ -73,7 +71,7 @@ export function CreditMeterCard(props: CreditMeterCardProps) {
           )}
         </div>
       )}
-      <p className="text-xs text-fg-muted">{t("billing.allowanceNote")}</p>
+      <p className="text-xs text-fg-subtle">{t("billing.allowanceNote")}</p>
     </Panel>
   );
 }

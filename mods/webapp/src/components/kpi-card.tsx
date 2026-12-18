@@ -19,8 +19,6 @@ export interface KpiCardProps {
   subtext?: string;
   /** A second note under `subtext`, for a figure that qualifies the main one. */
   detail?: string;
-  /** Classes for the `subtext` note (its color), when it should read stronger than `detail`. */
-  subtextClassName?: string;
   trend?: { value: string; positive: boolean };
   className?: string;
   /** Optional in-card period pill, right-aligned next to the label (the "KPI Card Period"
@@ -49,7 +47,7 @@ function KpiCardPeriodSelect({ value, options, onChange, ariaLabel }: KpiCardPer
       <Calendar className="h-3.5 w-3.5 shrink-0 text-fg-subtle" aria-hidden="true" />
       {/* Hidden from assistive tech: the overlaying select is still in the a11y tree with its
           own aria-label, so an unhidden span would announce the period a second time. */}
-      <span aria-hidden="true" className="text-xs font-medium text-fg">
+      <span aria-hidden="true" className="text-xs text-fg">
         {current?.label ?? value}
       </span>
       <ChevronDown className="h-3.5 w-3.5 shrink-0 text-fg-subtle" aria-hidden="true" />
@@ -74,7 +72,6 @@ export function KpiCard({
   value,
   subtext,
   detail,
-  subtextClassName,
   trend,
   className,
   period,
@@ -100,7 +97,7 @@ export function KpiCard({
       ) : (
         <p className="whitespace-nowrap text-xs font-normal text-fg-subtle">{label}</p>
       )}
-      <p className="whitespace-nowrap font-mono text-[22px] font-medium leading-tight text-fg min-[1440px]:text-2xl">
+      <p className="whitespace-nowrap font-mono text-[22px] leading-tight text-fg min-[1440px]:text-2xl">
         {value}
       </p>
       {/* `mt-auto` pins the footer to the bottom of the card so every card's note sits on the
@@ -118,9 +115,7 @@ export function KpiCard({
           )}
           {/* slate-400, matching the sibling KPI cards Home renders inline — the contact-rate
               card sits in that same row and a 100-level difference reads as a mistake. */}
-          {subtext && (
-            <p className={cn("text-xs font-normal text-fg-subtle", subtextClassName)}>{subtext}</p>
-          )}
+          {subtext && <p className="text-xs font-normal text-fg-subtle">{subtext}</p>}
           {detail && <p className="text-xs font-normal text-fg-subtle">{detail}</p>}
         </div>
       )}

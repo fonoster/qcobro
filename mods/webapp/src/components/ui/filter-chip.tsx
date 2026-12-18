@@ -36,15 +36,15 @@ export function FilterChip({
   return (
     <div
       className={cn(
-        "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-control border bg-surface px-3 text-[13px] text-fg focus-within:border-fg",
-        active ? "border-fg" : "border-border",
+        "relative inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-control border bg-surface px-3 text-[13px] text-fg-muted focus-within:border-fg",
+        active ? "border-fg text-fg" : "border-border",
         className
       )}
     >
       <span>
-        <span className="text-fg-muted">{label}:</span> {current}
+        <span className="text-fg-subtle">{label}:</span> {current}
       </span>
-      <ChevronDown aria-hidden className="h-3.5 w-3.5 text-fg-muted" />
+      <ChevronDown aria-hidden className="h-3.5 w-3.5 text-fg-subtle" />
       <select
         aria-label={label}
         value={value}

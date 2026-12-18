@@ -150,7 +150,7 @@ export function WorkspaceSettings() {
             </div>
             <div className="flex items-center justify-end gap-2.5">
               {status === "ok" && (
-                <span className="mr-auto text-[13px] text-fg-muted">{t("settings.saved")}</span>
+                <span className="mr-auto text-[13px] text-fg-subtle">{t("settings.saved")}</span>
               )}
               {status === "error" && (
                 <span className="mr-auto text-[13px] text-danger">{t("settings.saveError")}</span>
@@ -175,7 +175,7 @@ export function WorkspaceSettings() {
             <div className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 flex-col gap-1">
                 <h3 className="text-sm font-medium text-fg">{t("settings.delete.title")}</h3>
-                <p className="text-[13px] text-fg-muted">{t("settings.delete.desc")}</p>
+                <p className="text-[13px] text-fg-subtle">{t("settings.delete.desc")}</p>
               </div>
               <Button
                 variant="destructive"
@@ -199,7 +199,7 @@ export function WorkspaceSettings() {
         confirmDisabled={!canDelete || remove.isPending}
         onSubmit={onDelete}
       >
-        <p className="text-[13px] text-fg-muted">
+        <p className="text-[13px] text-fg-subtle">
           {t("settings.delete.dialogBody").replace("{ws}", active?.name ?? "")}
         </p>
         <InputGroup

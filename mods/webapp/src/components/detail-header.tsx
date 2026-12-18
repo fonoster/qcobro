@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils.js";
 import { IconTile } from "./ui/icon-tile.js";
 
 export interface DetailHeaderProps {
-  /** A lucide icon element (e.g. <Megaphone />) or initials text for the 44 px tile. */
+  /** An icon element (e.g. <CampaignIcon />) or initials text for the 44 px tile. */
   icon: ReactNode;
   title: ReactNode;
   /** A badge (or badges) beside the name. */
@@ -19,7 +19,7 @@ export interface DetailHeaderProps {
  * A detail page's identity: 44 px icon tile, name 20/600 with a badge beside it, and a
  * sub-line; actions on the right. Put a Breadcrumb above it.
  *
- * @example <DetailHeader icon={<Megaphone />} title={c.name} badge={<Badge>Activa</Badge>} meta="Voz IA · Carla" actions={…} />
+ * @example <DetailHeader icon={<CampaignIcon />} title={c.name} badge={<Badge>Activa</Badge>} meta="Voz IA · Carla" actions={…} />
  */
 export function DetailHeader({ icon, title, badge, meta, actions, className }: DetailHeaderProps) {
   return (
@@ -28,10 +28,10 @@ export function DetailHeader({ icon, title, badge, meta, actions, className }: D
         <IconTile>{icon}</IconTile>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-2.5">
-            <h1 className="truncate text-xl font-semibold leading-tight text-fg">{title}</h1>
+            <h1 className="truncate text-xl font-medium leading-tight text-fg">{title}</h1>
             {badge}
           </div>
-          {meta && <div className="truncate text-[13px] text-fg-muted">{meta}</div>}
+          {meta && <div className="truncate text-[13px] text-fg-subtle">{meta}</div>}
         </div>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}

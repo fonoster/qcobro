@@ -240,7 +240,7 @@ export function Profile() {
         <section className={cn(panelClass, "border-danger")}>
           <h2 className={panelTitleClass}>{t("profile.danger.title")}</h2>
           <div className="flex items-center justify-between gap-4">
-            <p className="text-[13px] leading-normal text-fg-muted">{t("profile.danger.desc")}</p>
+            <p className="text-[13px] leading-normal text-fg-subtle">{t("profile.danger.desc")}</p>
             <Button variant="destructive" className="shrink-0" onClick={() => setConfirmOpen(true)}>
               {t("profile.danger.action")}
             </Button>

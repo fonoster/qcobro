@@ -145,7 +145,7 @@ export function RemoveAccountDialog({
             />
           </div>
           <div className="flex items-center justify-between gap-4 text-[13px]">
-            <span className="text-fg-muted">{t("portfolios.remove.total")}</span>
+            <span className="text-fg-subtle">{t("portfolios.remove.total")}</span>
             <span className="font-mono text-fg">
               {installmentsOk && amountOk ? money(missedInstallments * termsAmount) : "—"}
             </span>

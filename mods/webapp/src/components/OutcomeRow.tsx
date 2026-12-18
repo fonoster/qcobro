@@ -36,7 +36,7 @@ export function OutcomeRow({ label, value, promise }: OutcomeRowProps) {
           {detail ? <span className="font-mono">{` · ${detail}`}</span> : null}
         </span>
         {promise ? (
-          <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-fg-muted">
+          <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-fg-muted">
             {promise.status}
           </span>
         ) : null}

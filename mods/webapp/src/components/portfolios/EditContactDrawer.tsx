@@ -99,7 +99,7 @@ export function EditContactDrawer({
           [t("portfolios.detail.col.dpd"), String(account.daysPastDue)]
         ].map(([label, value]) => (
           <div key={label} className="flex flex-col gap-0.5">
-            <dt className="text-xs text-fg-muted">{label}</dt>
+            <dt className="text-xs text-fg-subtle">{label}</dt>
             <dd className="font-mono text-sm text-fg">{value}</dd>
           </div>
         ))}

@@ -72,14 +72,14 @@ export function Workspaces() {
     <>
       <div className="m-auto flex w-full max-w-[640px] flex-col gap-7 px-4 pb-20 pt-12 sm:px-0">
         <div className="flex flex-col gap-2">
-          <h1 className="text-[26px] font-semibold leading-tight text-fg">
+          <h1 className="text-[26px] font-medium leading-tight text-fg">
             {t(empty ? "workspaces.empty.title" : "workspaces.title")}
           </h1>
-          <p className="text-sm text-fg-muted">{t("workspaces.subtitle")}</p>
+          <p className="text-sm text-fg-subtle">{t("workspaces.subtitle")}</p>
         </div>
 
         {workspaces.isPending ? (
-          <p className="text-sm text-fg-muted">{t("common.loading")}</p>
+          <p className="text-sm text-fg-subtle">{t("common.loading")}</p>
         ) : empty ? (
           <EmptyState
             icon={<Building2 />}
@@ -96,7 +96,7 @@ export function Workspaces() {
         ) : (
           <>
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-[13px] text-fg-subtle">
                 {countLabel.replace("{count}", String(items.length))}
               </p>
               <Button onClick={() => setOpen(true)}>
@@ -123,13 +123,13 @@ export function Workspaces() {
                   >
                     <span
                       aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-elevated font-mono text-xs font-semibold text-fg"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-elevated font-mono text-xs font-medium text-fg"
                     >
                       {initialsOf(ws.name)}
                     </span>
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate text-sm font-medium text-fg">{ws.name}</span>
-                      <span className="truncate text-xs text-fg-muted">
+                      <span className="truncate text-xs text-fg-subtle">
                         {ws.portfolioCount}{" "}
                         {t(
                           ws.portfolioCount === 1
@@ -151,12 +151,12 @@ export function Workspaces() {
                     copyAriaLabel={t("createWorkspace.card.accessKeyIdAria")}
                     className="relative z-10 max-w-[150px] text-xs"
                   />
-                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted" />
+                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-subtle" />
                 </li>
               ))}
             </ul>
 
-            <p className="flex items-center gap-2 text-xs text-fg-muted">
+            <p className="flex items-center gap-2 text-xs text-fg-subtle">
               <Info aria-hidden className="h-3.5 w-3.5 shrink-0" />
               {t("workspaces.inviteHint")}
             </p>
@@ -210,7 +210,7 @@ export function Workspaces() {
           </SelectGroup>
         </div>
 
-        <p className="flex gap-2.5 rounded-control bg-elevated px-3 py-2.5 text-xs text-fg-muted">
+        <p className="flex gap-2.5 rounded-control bg-elevated px-3 py-2.5 text-xs text-fg-subtle">
           <Info aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
           {t("createWorkspace.note")}
         </p>
