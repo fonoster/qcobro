@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.6.0](https://github.com/fonoster/qcobro/compare/v4.5.0...v4.6.0) (2026-12-18)
+
+### Features
+
+- **console:** show the pending balance and its accounts in one Panel card ([#283](https://github.com/fonoster/qcobro/issues/283)) ([36b75bd](https://github.com/fonoster/qcobro/commit/36b75bd32600f0234b080d6d408badf68fcb2f61))
+
 # [4.5.0](https://github.com/fonoster/qcobro/compare/v4.4.1...v4.5.0) (2026-12-18)
 
 ### Features
