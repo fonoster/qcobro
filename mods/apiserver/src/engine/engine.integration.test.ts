@@ -20,14 +20,15 @@ import {
   EmulatedSmsClient,
   InMemoryEngineEventSink
 } from "./emulators.js";
+import { integrationSkip } from "../integrationSkip.js";
 
 // Integration tests need a real Postgres. Skipped unless DATABASE_URL is set
 // (in the dev container: `postgresql://qcobro:qcobro@postgres:5432/qcobro?schema=public`).
-const RUN = !!process.env.DATABASE_URL;
+const SKIP = integrationSkip();
 
 const NOW = new Date("2026-06-23T15:00:00Z"); // Tue 09:00 local — inside the window
 
-describe("campaigns engine (integration)", { skip: !RUN ? "no DATABASE_URL" : false }, () => {
+describe("campaigns engine (integration)", { skip: SKIP }, () => {
   const prisma = new PrismaClient();
   const ws = `test-engine-${Date.now()}`;
   const tag = Math.random().toString(36).slice(2, 8);

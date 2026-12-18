@@ -8,12 +8,13 @@ import { EmulatedEmailClient } from "./emulators.js";
 import { createIngestEmailReply } from "../functions/email/ingestEmailReply.js";
 import { createPrismaEmailInboundClient } from "../rest/emailWebhook.js";
 import { createRecordOutcome } from "../functions/campaigns/recordOutcome.js";
+import { integrationSkip } from "../integrationSkip.js";
 
 // Needs a real Postgres (the dev stack). Skipped unless DATABASE_URL is set.
-const RUN = !!process.env.DATABASE_URL;
+const SKIP = integrationSkip();
 const NOW = new Date("2026-06-23T15:00:00Z"); // Tue 09:00 local — inside a 24/7 window
 
-describe("email channel (integration)", { skip: !RUN ? "no DATABASE_URL" : false }, () => {
+describe("email channel (integration)", { skip: SKIP }, () => {
   const prisma = new PrismaClient();
   const ws = `test-email-${Date.now()}`;
   const tag = Math.random().toString(36).slice(2, 8);
