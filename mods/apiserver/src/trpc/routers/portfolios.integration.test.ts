@@ -782,6 +782,14 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
           data: { exitedAt: new Date(Date.now() - days * DAY) }
         });
 
+      it("starts a created account's stay at the call's own time", async () => {
+        const portfolioId = await makePortfolio("pay-created-at");
+        await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });
+        const [account] = await stored(portfolioId);
+        // The same instant as the call's other writes, never the database's later now().
+        assert.equal(account.createdAt.getTime(), account.lastSyncedAt?.getTime());
+      });
+
       it("stores a payment of an account that leaves as PAID_OFF in the same call", async () => {
         const portfolioId = await makePortfolio("pay-paid-off");
         await sync({ portfolioId, missingAccounts: "KEEP", accounts: [entry("LN-1")] });

@@ -605,6 +605,7 @@ model Payment {
   portfolioAccount   PortfolioAccount @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
 
   @@unique([portfolioAccountId, paymentId])
+  @@index([portfolioId, paymentId])
   @@index([portfolioId, date])
   @@map("payments")
 }

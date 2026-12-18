@@ -162,7 +162,15 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
               data: plan.creates.map(({ externalId, values }) => {
                 const id = randomUUID();
                 createdIds.set(externalId, id);
-                return { id, portfolioId, externalId, ...values, lastSyncedAt: now };
+                // The call's own time: a payment's stay starts on this account's createdAt day.
+                return {
+                  id,
+                  portfolioId,
+                  externalId,
+                  ...values,
+                  lastSyncedAt: now,
+                  createdAt: now
+                };
               })
             });
           }

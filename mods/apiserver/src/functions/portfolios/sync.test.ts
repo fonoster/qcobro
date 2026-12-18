@@ -724,6 +724,13 @@ describe("portfolios.sync recent payments", () => {
       assert.deepEqual(stays, [{ from: ago(30), to: ago(4) }]);
     });
 
+    it("gives an account created at 23:59:59 local a stay on that day", () => {
+      // 03:59:59 UTC on Dec 18 is 23:59:59 on Dec 17 in Santo Domingo.
+      const createdAt = new Date("2026-12-18T03:59:59.999Z");
+      const stays = accountStays({ createdAt, archivedAt: null, exits: [] }, createdAt, TZ);
+      assert.deepEqual(stays, [{ from: "2026-12-17", to: "2026-12-17" }]);
+    });
+
     it("reads the day in the workspace timezone", () => {
       // 02:00 UTC on Dec 18 is still Dec 17 in Santo Domingo.
       const stays = accountStays(
