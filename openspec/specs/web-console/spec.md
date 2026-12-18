@@ -584,10 +584,19 @@ The Panel de control (home) SHALL source its activity and per-cartera widgets, a
 - "Gestiones recientes" SHALL list the most recent recorded outreach attempts
   (`AccountContactLog`) for the active workspace, each showing the account/customer
   identity, a human-readable outcome, and a relative timestamp.
-- "Progreso por cartera" SHALL list the workspace's active carteras. Because no
-  recovery-progress metric exists yet, each cartera's progress SHALL be a simulated value
-  between 10% and 80%, derived deterministically from the cartera so it is stable across
-  renders.
+- "Progreso por cartera" SHALL list the workspace's active carteras, each with what it
+  collected in the page's period (its payments with and without gestión) and its collection
+  rate, `collectionRate` from `recovery.summary`: the payments dated on the period's days with a
+  known principal total over the cartera's average assigned principal, with two decimals in the
+  workspace's number format. The bar SHALL stop at 100%; the number SHALL NOT. A visible
+  caption SHALL state what the percentage measures.
+- When only some of the period's days have a known principal total, the row SHALL add how many
+  days the rate is based on ("Calculado con 28 de 31 días").
+- When a cartera's average assigned principal is null or 0, its row SHALL show "—" and the
+  collected amount, and a sentence instead of the bar: how many active accounts have no
+  outstanding principal, or, when none lacks it, that the period has no principal data.
+- While a cartera's figures load, or the custom range is invalid, its row SHALL show only the
+  cartera's name.
 - The KPI row SHALL show exactly four cards, in this order: "Saldo pendiente", "Recuperado",
   "Contacto" and "Promesas cumplidas".
 - The "Saldo pendiente" KPI SHALL show the total outstanding balance of the active carteras,
@@ -630,11 +639,37 @@ semantics.
 - **THEN** "Saldo pendiente" shows their total balance and "por cobrar de 2 cuentas activas"
 - **AND** with a single active account the line reads "por cobrar de 1 cuenta activa"
 
-#### Scenario: Per-cartera progress is simulated within bounds
+#### Scenario: Collection rate over the average principal
 
-- **WHEN** the "Progreso por cartera" widget renders an active cartera
-- **THEN** its progress value is between 10% and 80%
-- **AND** the same cartera shows the same value across renders
+- **WHEN** a cartera's only active account owes 90,000 of principal and, in the period, paid
+  6,000 with gestión and 3,000 without
+- **THEN** its row shows "10.00%" and 9,000
+- **AND** with no payments in the period it shows "0.00%"
+
+#### Scenario: Collections above the average principal
+
+- **WHEN** a cartera collected more than its average assigned principal
+- **THEN** the number exceeds 100% and the bar is full
+
+#### Scenario: Some days without a known principal
+
+- **WHEN** a 31-day month has a principal total of 100,000 for 10 days and an unknown total
+  after, with payments of 13,190 in the first 10 days and 26,810 after
+- **THEN** the row shows "13.19%", 40,000 and "Calculado con 10 de 31 días"
+
+#### Scenario: A cartera without principal shows no rate
+
+- **WHEN** no day of the period has a known principal total and one active account has no
+  `outstandingPrincipal`
+- **THEN** the row shows "—", the collected amount and "Falta el capital pendiente de 1 cuenta
+  activa", with no bar
+- **AND** when every account has it, the sentence is "Sin datos de capital pendiente en el
+  período"
+
+#### Scenario: Figures still loading
+
+- **WHEN** a cartera's figures for the period have not arrived
+- **THEN** its row shows only its name, with no "—", percentage or sentence
 
 #### Scenario: Contact rate defaults to a seven-day window
 
