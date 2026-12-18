@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.2.0](https://github.com/fonoster/qcobro/compare/v6.1.0...v6.2.0) (2026-12-18)
+
+### Features
+
+- **webapp:** add a quick link per channel to Agentes IA ([#304](https://github.com/fonoster/qcobro/issues/304)) ([569291a](https://github.com/fonoster/qcobro/commit/569291a1eab7c6bbdffa39cf0de8adf13d63d63e))
+
 # [6.1.0](https://github.com/fonoster/qcobro/compare/v6.0.0...v6.1.0) (2026-12-18)
 
 ### Features
