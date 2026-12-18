@@ -83,7 +83,7 @@ export function registerTools(server: McpServer, client: Client): void {
     "portfolios_sync",
     {
       description:
-        "Sends accounts of a portfolio, one entry per account with its status. IN_PORTFOLIO puts the account in the portfolio and replaces the whole account: every field left out is stored empty, so send fullName, outstandingBalance, outstandingPrincipal and every value you have. To change only contact data, use portfolios_update_account instead. CAUGHT_UP, PAID_OFF, WRITTEN_OFF and OTHER take the account out. Accounts not sent are left as they are. Pass dryRun: true to check and count without saving. Entries with a bad value come back in rejected; the rest is saved.",
+        "Sends accounts of a portfolio, one entry per account with its status. IN_PORTFOLIO puts the account in the portfolio and replaces the whole account: every field left out is stored empty, so send fullName, outstandingBalance, outstandingPrincipal and every value you have. To change only contact data, use portfolios_update_account instead. CAUGHT_UP, PAID_OFF, WRITTEN_OFF and OTHER take the account out. Accounts not sent are left as they are. Pass recentPayments, the payments of the last 30 days, in every call: each is stored only when the day it was paid falls while the account was in this portfolio, and the rest are counted as ignored; resending one doesn't duplicate it, and voided: true cancels it. Pass dryRun: true to check and count without saving. Entries with a bad value come back in rejected; the rest is saved.",
       inputSchema: portfoliosSyncToolSchema
     },
     createPortfoliosSync(client)

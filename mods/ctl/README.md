@@ -305,8 +305,8 @@ synchronize a portfolio from a JSON file
 
 ```
 USAGE
-  $ qcobro portfolios:sync --portfolio-id <value> [--missing-accounts REMOVE|KEEP] [--file <value>] [--dry-run]
-    [--json] [--exits <value>] [--mode APPEND_ONLY|UPDATE_EXISTING|REPLACE]
+  $ qcobro portfolios:sync --portfolio-id <value> [--missing-accounts REMOVE|KEEP] [--file <value>] [--payments
+    <value>] [--dry-run] [--json] [--exits <value>] [--mode APPEND_ONLY|UPDATE_EXISTING|REPLACE]
 
 FLAGS
   --dry-run                    with --missing-accounts: check and count, save nothing
@@ -320,19 +320,24 @@ FLAGS
                                <options: REMOVE|KEEP>
   --mode=<option>              merge strategy, without --missing-accounts (default APPEND_ONLY)
                                <options: APPEND_ONLY|UPDATE_EXISTING|REPLACE>
+  --payments=<value>           with --missing-accounts: path to a JSON file, an array of { externalId, paymentId, date,
+                               amount } or { externalId, paymentId, voided: true }
   --portfolio-id=<value>       (required) the portfolio id
 
 DESCRIPTION
   synchronize a portfolio from a JSON file
 
   With --missing-accounts, the file holds one entry per account with its status, sent to
-  portfolios.sync. Exit codes: 0 everything was saved; 1 the call failed and nothing was saved;
-  3 saved, with rejected entries or a VALUE_DROPPED or LARGE_REMOVAL warning.
+  portfolios.sync, and --payments adds the payments of the last 30 days. Exit codes: 0 everything
+  was saved; 1 the call failed and nothing was saved; 3 saved, with rejected entries or a
+  VALUE_DROPPED or LARGE_REMOVAL warning.
 
   Without it, the file holds account rows, merged with --mode, and --exits records accounts that left.
 
 EXAMPLES
   $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file accounts.json
+
+  $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file accounts.json --payments payments.json
 
   $ qcobro portfolios:sync --portfolio-id <id> --missing-accounts KEEP --file accounts.json --dry-run --json
 

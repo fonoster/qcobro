@@ -303,6 +303,26 @@ test("portfolios_sync sends KEEP and the entries as given", async () => {
   });
 });
 
+test("portfolios_sync sends recentPayments as given", async () => {
+  const recentPayments = [
+    { externalId: "PR-000124", paymentId: "RC-88120", date: "2026-12-16", amount: 2500 },
+    { externalId: "PR-000117", paymentId: "RC-88031", voided: true }
+  ];
+
+  const result = await mcpClient.callTool({
+    name: "portfolios_sync",
+    arguments: { portfolioId: "p_sync", accounts: [], recentPayments }
+  });
+
+  assert.notEqual(result.isError, true);
+  assert.deepEqual(lastPortfolioSync, {
+    portfolioId: "p_sync",
+    accounts: [],
+    recentPayments,
+    missingAccounts: "KEEP"
+  });
+});
+
 test("portfolios_sync refuses an unknown key in an entry or at the top, without a request", async () => {
   const before = portfolioSyncCalls;
 

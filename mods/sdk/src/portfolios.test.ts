@@ -114,6 +114,13 @@ const emptySyncResult = {
     inPortfolio: 0,
     cleared: {}
   },
+  recentPayments: {
+    created: 0,
+    updated: 0,
+    voided: 0,
+    unchanged: 0,
+    ignored: { UNKNOWN_ACCOUNT: 0, OUTSIDE_STAY: 0, TOO_OLD: 0, VOIDED: 0 }
+  },
   rejected: [],
   warnings: []
 };
@@ -180,6 +187,62 @@ test("sync sends an entry with a negative balance and returns the server's rejec
     accounts: [entry]
   });
   assert.deepEqual(result.rejected, rejected);
+});
+
+test("sync sends recentPayments and returns what the server counted", async () => {
+  // Arrange
+  const recentPayments = {
+    ...emptySyncResult.recentPayments,
+    created: 1,
+    voided: 1
+  };
+  const { requests, fetchImpl } = recordingFetch((call) =>
+    trpcData(call, { ...emptySyncResult, recentPayments })
+  );
+  const client = authedClient(fetchImpl);
+  const payments = [
+    { externalId: "PR-000124", paymentId: "RC-88120", date: "2026-12-16", amount: 2500 },
+    { externalId: "PR-000117", paymentId: "RC-88031", voided: true }
+  ];
+
+  // Act
+  const result = await client.portfolios.sync({
+    portfolioId: "p1",
+    missingAccounts: "KEEP",
+    accounts: [],
+    recentPayments: payments
+  });
+
+  // Assert
+  assert.deepEqual(JSON.parse(requests[0].body ?? "null").recentPayments, payments);
+  assert.deepEqual(result.recentPayments, recentPayments);
+});
+
+test("sync refuses an unknown key in a payment before any request", async () => {
+  // Arrange
+  const { calls, fetchImpl } = recordingFetch();
+  const client = authedClient(fetchImpl);
+
+  // Act + Assert
+  await assert.rejects(
+    () =>
+      client.portfolios.sync({
+        portfolioId: "p1",
+        missingAccounts: "KEEP",
+        accounts: [],
+        // @ts-expect-error - exercising an unknown key in a payment
+        recentPayments: [{ externalId: "PR-000124", paymentId: "RC-1", paidAt: "2026-12-16" }]
+      }),
+    (err: unknown) => {
+      assert.ok(err instanceof ValidationError);
+      assert.deepEqual(
+        err.fieldErrors.map((f) => [f.field, f.code]),
+        [["recentPayments.0.paidAt", "UNKNOWN_FIELD"]]
+      );
+      return true;
+    }
+  );
+  assert.equal(calls.length, 0);
 });
 
 test("a server-side EMPTY_REMOVE is thrown as ValidationError with that code", async () => {

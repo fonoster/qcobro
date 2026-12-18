@@ -32,8 +32,11 @@ export interface AccountWrite {
   contactCorrections: ContactCorrections;
 }
 
+/** What the accounts of a call add to its result; the payments add the rest. */
+export type AccountsResult = Omit<PortfolioSyncResult, "dryRun" | "recentPayments">;
+
 export interface SyncPlan {
-  result: Omit<PortfolioSyncResult, "dryRun">;
+  result: AccountsResult;
   creates: { externalId: string; values: AccountValues }[];
   /** Only those whose stored values, corrections or hold change. */
   updates: AccountWrite[];

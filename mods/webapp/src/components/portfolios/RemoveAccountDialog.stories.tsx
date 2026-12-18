@@ -15,6 +15,7 @@ const meta: Meta<typeof RemoveAccountDialog> = {
     portfolioName: "Fintech S.A.",
     money: (value) => `RD$${value.toLocaleString("en-US")}`,
     currency: "RD$",
+    timeZone: "America/Santo_Domingo",
     onClose: () => {},
     onRemove: () => {}
   }
@@ -30,6 +31,9 @@ export const Default: Story = {};
 export const WithoutTerms: Story = {
   args: { account: { ...meta.args!.account!, missedInstallments: 0, termsAmount: 0 } }
 };
+
+/** Pick Al día: the workspace's timezone hasn't loaded, so the payment can't be dated yet. */
+export const TimezoneLoading: Story = { args: { timeZone: undefined } };
 
 export const Removing: Story = { args: { isPending: true } };
 

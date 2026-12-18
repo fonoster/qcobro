@@ -183,11 +183,13 @@ export interface UpdateAccountClient {
 
 export type { CreatePortfolioInput, UpdatePortfolioInput, DeletePortfolioInput, AccountRowInput };
 
-/** Where a `portfolios.sync` entry was found: always the `accounts` list. */
+/** Where a `portfolios.sync` entry was found: its list and its position in it. */
 export interface SyncEntryRef {
-  list: "accounts";
+  list: "accounts" | "recentPayments";
   index: number;
   externalId: string;
+  /** On an entry of `recentPayments` that carries one. */
+  paymentId?: string;
 }
 
 export interface SyncRejectedEntry extends SyncEntryRef {
@@ -225,6 +227,14 @@ export interface PortfolioSyncResult {
     inPortfolio: number;
     /** Per field: accounts whose stored value this call emptied. */
     cleared: Record<string, number>;
+  };
+  recentPayments: {
+    created: number;
+    updated: number;
+    voided: number;
+    unchanged: number;
+    /** Not stored, by why. */
+    ignored: Record<"UNKNOWN_ACCOUNT" | "OUTSIDE_STAY" | "TOO_OLD" | "VOIDED", number>;
   };
   rejected: SyncRejectedEntry[];
   warnings: SyncWarning[];

@@ -14,12 +14,20 @@ const nonZero = (counts: Record<string, number>) =>
     .filter(([, n]) => n > 0)
     .map(([key, n]) => `${key} ${n}`);
 
-/** `accounts[17] PR-000131 phone`: index, externalId and field, never a name or a phone. */
-const entryRef = (e: { list: string; index: number; externalId: string; field?: string }) =>
-  [`${e.list}[${e.index}]`, e.externalId, e.field].filter(Boolean).join(" ");
+/**
+ * `accounts[17] PR-000131 phone`: index, externalId, the paymentId of a payment and the field,
+ * never a name or a phone.
+ */
+const entryRef = (e: {
+  list: string;
+  index: number;
+  externalId: string;
+  paymentId?: string;
+  field?: string;
+}) => [`${e.list}[${e.index}]`, e.externalId, e.paymentId, e.field].filter(Boolean).join(" ");
 
-/** The lines `portfolios:sync --missing-accounts` prints for a result. */
-function describeResult(result: PortfolioSyncResult): string[] {
+/** The lines `portfolios:sync --missing-accounts` prints for a result; `payments` when sent. */
+function describeResult(result: PortfolioSyncResult, payments: boolean): string[] {
   const a = result.accounts;
   const counts = [`${a.created} created`, `${a.updated} updated`, `${a.returned} returned`];
   if (a.corrected) counts.push(`${a.corrected} corrected`);
@@ -38,6 +46,14 @@ function describeResult(result: PortfolioSyncResult): string[] {
   lines.push(`Accounts: ${counts.join(", ")}.${left} Active: ${a.inPortfolio}.${notListed}`);
   const cleared = nonZero(a.cleared);
   if (cleared.length > 0) lines.push(`Emptied: ${cleared.join(", ")}.`);
+  if (payments) {
+    const p = result.recentPayments;
+    const i = p.ignored;
+    lines.push(
+      `Payments: ${p.created} created, ${p.updated} updated, ${p.voided} voided, ${p.unchanged} unchanged.` +
+        ` Ignored: ${i.UNKNOWN_ACCOUNT} unknown account, ${i.OUTSIDE_STAY} outside its stay, ${i.TOO_OLD} too old, ${i.VOIDED} voided.`
+    );
+  }
   for (const w of result.warnings) {
     const refs = w.entries.map(entryRef).join(", ");
     lines.push(`Warning ${w.code} (${w.count})${refs ? `: ${refs}` : ""}.`);
@@ -55,12 +71,14 @@ export default class Sync extends AuthenticatedCommand<typeof Sync> {
   static override readonly description = `synchronize a portfolio from a JSON file
 
 With --missing-accounts, the file holds one entry per account with its status, sent to
-portfolios.sync. Exit codes: 0 everything was saved; 1 the call failed and nothing was saved;
-3 saved, with rejected entries or a VALUE_DROPPED or LARGE_REMOVAL warning.
+portfolios.sync, and --payments adds the payments of the last 30 days. Exit codes: 0 everything
+was saved; 1 the call failed and nothing was saved; 3 saved, with rejected entries or a
+VALUE_DROPPED or LARGE_REMOVAL warning.
 
 Without it, the file holds account rows, merged with --mode, and --exits records accounts that left.`;
   static override readonly examples = [
     "<%= config.bin %> <%= command.id %> --portfolio-id <id> --missing-accounts REMOVE --file accounts.json",
+    "<%= config.bin %> <%= command.id %> --portfolio-id <id> --missing-accounts REMOVE --file accounts.json --payments payments.json",
     "<%= config.bin %> <%= command.id %> --portfolio-id <id> --missing-accounts KEEP --file accounts.json --dry-run --json",
     "<%= config.bin %> <%= command.id %> --portfolio-id <id> --file rows.json --mode APPEND_ONLY",
     "<%= config.bin %> <%= command.id %> --portfolio-id <id> --file rows.json --exits exits.json --mode REPLACE"
@@ -75,6 +93,10 @@ Without it, the file holds account rows, merged with --mode, and --exits records
     file: Flags.string({
       description:
         "path to a JSON file: an array of account entries with --missing-accounts, of account rows without it"
+    }),
+    payments: Flags.string({
+      description:
+        "with --missing-accounts: path to a JSON file, an array of { externalId, paymentId, date, amount } or { externalId, paymentId, voided: true }"
     }),
     "dry-run": Flags.boolean({
       description: "with --missing-accounts: check and count, save nothing"
@@ -93,6 +115,9 @@ Without it, the file holds account rows, merged with --mode, and --exits records
   public async run(): Promise<void> {
     const { flags } = await this.parse(Sync);
     if (flags["missing-accounts"]) return this.sync(flags);
+    if (flags.payments !== undefined) {
+      this.error("--payments needs --missing-accounts", { exit: 1 });
+    }
 
     const mode = flags.mode ?? "APPEND_ONLY";
     if (!flags.file && !flags.exits) {
@@ -150,6 +175,7 @@ Without it, the file holds account rows, merged with --mode, and --exits records
     "portfolio-id": string;
     "missing-accounts"?: string;
     file?: string;
+    payments?: string;
     exits?: string;
     mode?: string;
     "dry-run": boolean;
@@ -161,6 +187,9 @@ Without it, the file holds account rows, merged with --mode, and --exits records
     if (!flags.file) this.error("--missing-accounts needs --file", { exit: 1 });
 
     const accounts = this.readInput(flags.file) as PortfolioSyncInput["accounts"];
+    const recentPayments = flags.payments
+      ? (this.readInput(flags.payments) as PortfolioSyncInput["recentPayments"])
+      : undefined;
     const client = await this.createSdkClient();
 
     let result: PortfolioSyncResult;
@@ -169,6 +198,7 @@ Without it, the file holds account rows, merged with --mode, and --exits records
         portfolioId: flags["portfolio-id"],
         missingAccounts: flags["missing-accounts"] as PortfolioSyncInput["missingAccounts"],
         accounts,
+        ...(recentPayments === undefined ? {} : { recentPayments }),
         ...(flags["dry-run"] ? { dryRun: true } : {})
       });
     } catch (err) {
@@ -179,7 +209,9 @@ Without it, the file holds account rows, merged with --mode, and --exits records
       return this.error(message, { exit: 1 });
     }
 
-    const lines = flags.json ? [JSON.stringify(result, null, 2)] : describeResult(result);
+    const lines = flags.json
+      ? [JSON.stringify(result, null, 2)]
+      : describeResult(result, recentPayments !== undefined);
     for (const line of lines) this.log(line);
 
     const partial =

@@ -39,7 +39,22 @@ export const SYNC_ENTRY_FIELDS = [
   "negotiationOptions"
 ] as const;
 
-const TOP_LEVEL_FIELDS = ["portfolioId", "missingAccounts", "accounts", "dryRun"] as const;
+/** Every key a payment in `recentPayments` may carry. */
+export const PAYMENT_ENTRY_FIELDS = [
+  "externalId",
+  "paymentId",
+  "date",
+  "amount",
+  "voided"
+] as const;
+
+const TOP_LEVEL_FIELDS = [
+  "portfolioId",
+  "missingAccounts",
+  "accounts",
+  "recentPayments",
+  "dryRun"
+] as const;
 
 export interface InPortfolioEntry {
   externalId: string;
@@ -70,11 +85,26 @@ export interface LeavingEntry {
 
 export type AccountEntry = InPortfolioEntry | LeavingEntry;
 
+/** A payment the lender received for one account, sent again in every call while it is recent. */
+export interface PaymentEntry {
+  externalId: string;
+  /** The lender's own id for the payment; never changes. */
+  paymentId: string;
+  /** "YYYY-MM-DD", the day the customer paid, in the workspace's timezone. */
+  date?: string;
+  /** Above 0. */
+  amount?: number;
+  /** true: the payment no longer exists; date and amount are then ignored. */
+  voided?: boolean;
+}
+
 export interface PortfolioSyncInput {
   portfolioId: string;
   /** What happens to the accounts in the portfolio that `accounts` doesn't name. */
   missingAccounts: "REMOVE" | "KEEP";
   accounts: AccountEntry[];
+  /** The payments of the last days, sent in every call; QCobro keeps those that fall in a stay. */
+  recentPayments?: PaymentEntry[];
   /** true: check and count, save nothing. */
   dryRun?: boolean;
 }
@@ -151,19 +181,32 @@ function checkShape(input: unknown, ctx: z.RefinementCtx): void {
 
   if (input.accounts === undefined) {
     addSyncIssue(ctx, ["accounts"], "REQUIRED", "accounts is required");
+  } else {
+    checkEntries(input.accounts, "accounts", SYNC_ENTRY_FIELDS, ctx);
+  }
+  if (input.recentPayments !== undefined) {
+    checkEntries(input.recentPayments, "recentPayments", PAYMENT_ENTRY_FIELDS, ctx);
+  }
+}
+
+/** A list of objects, each with a non-empty externalId and only known keys. */
+function checkEntries(
+  list: unknown,
+  name: "accounts" | "recentPayments",
+  known: readonly string[],
+  ctx: z.RefinementCtx
+): void {
+  if (!Array.isArray(list)) {
+    addSyncIssue(ctx, [name], "INVALID_VALUE", `${name} must be a list of objects`);
     return;
   }
-  if (!Array.isArray(input.accounts)) {
-    addSyncIssue(ctx, ["accounts"], "INVALID_VALUE", "accounts must be a list of objects");
-    return;
-  }
-  input.accounts.forEach((entry: unknown, i: number) => {
-    const path = ["accounts", i];
+  list.forEach((entry: unknown, i: number) => {
+    const path = [name, i];
     if (!isObject(entry)) {
-      addSyncIssue(ctx, path, "INVALID_VALUE", "each entry in accounts must be an object");
+      addSyncIssue(ctx, path, "INVALID_VALUE", `each entry in ${name} must be an object`);
       return;
     }
-    checkUnknownKeys(entry, SYNC_ENTRY_FIELDS, path, ctx);
+    checkUnknownKeys(entry, known, path, ctx);
     if (entry.externalId === undefined || entry.externalId === null) {
       addSyncIssue(ctx, [...path, "externalId"], "REQUIRED", "externalId is required");
     } else if (typeof entry.externalId !== "string" || entry.externalId.trim() === "") {
@@ -179,8 +222,8 @@ function checkShape(input: unknown, ctx: z.RefinementCtx): void {
 
 /**
  * The shape of a `portfolios.sync` call, strict and without defaults: the top-level keys,
- * `missingAccounts`, and each entry being an object with a non-empty `externalId` and no unknown
- * key. A failure here fails the whole call. Entry values are not checked here: the sync checks
+ * `missingAccounts`, and each entry of `accounts` and `recentPayments` being an object with a
+ * non-empty `externalId` and no unknown key. A failure here fails the whole call. Entry values are not checked here: the sync checks
  * them one entry at a time, so a bad value rejects only its entry.
  */
 export const portfolioSyncInputSchema = z.custom<PortfolioSyncInput>().superRefine(checkShape);

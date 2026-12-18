@@ -214,6 +214,13 @@ const savedResult = {
     inPortfolio: 297,
     cleared: { phone: 1 }
   },
+  recentPayments: {
+    created: 0,
+    updated: 0,
+    voided: 0,
+    unchanged: 0,
+    ignored: { UNKNOWN_ACCOUNT: 0, OUTSIDE_STAY: 0, TOO_OLD: 0, VOIDED: 0 }
+  },
   rejected: [] as unknown[],
   warnings: [] as unknown[]
 };
@@ -375,6 +382,110 @@ test("--json prints the raw result", async () => {
 
   // Assert
   assert.deepEqual(JSON.parse(lines.join("\n")), savedResult);
+});
+
+test("--payments sends recentPayments and prints the Payments line", async () => {
+  // Arrange
+  const file = writeJson("accounts.json", entries);
+  const payments = [
+    { externalId: "PR-000124", paymentId: "RC-88120", date: "2026-12-16", amount: 2500 },
+    { externalId: "PR-000117", paymentId: "RC-88031", voided: true }
+  ];
+  const paymentsFile = writeJson("payments.json", payments);
+  portfolioSync = async () => ({
+    ...savedResult,
+    recentPayments: {
+      created: 14,
+      updated: 1,
+      voided: 1,
+      unchanged: 96,
+      ignored: { UNKNOWN_ACCOUNT: 2, OUTSIDE_STAY: 310, TOO_OLD: 0, VOIDED: 0 }
+    }
+  });
+
+  // Act
+  await Sync.run(
+    [
+      "--portfolio-id",
+      "p1",
+      "--missing-accounts",
+      "REMOVE",
+      "--file",
+      file,
+      "--payments",
+      paymentsFile
+    ],
+    config
+  );
+
+  // Assert
+  assert.deepEqual(calls, [
+    { portfolioId: "p1", missingAccounts: "REMOVE", accounts: entries, recentPayments: payments }
+  ]);
+  assert.deepEqual(lines.slice(1), [
+    "Emptied: phone 1.",
+    "Payments: 14 created, 1 updated, 1 voided, 96 unchanged. Ignored: 2 unknown account, 310 outside its stay, 0 too old, 0 voided."
+  ]);
+});
+
+test("--payments exits 3 with a rejected payment and names its paymentId", async () => {
+  // Arrange
+  const file = writeJson("accounts.json", entries);
+  const paymentsFile = writeJson("payments.json", [
+    { externalId: "PR-000124", paymentId: "RC-1", date: "2099-01-01", amount: 1 }
+  ]);
+  portfolioSync = async () => ({
+    ...savedResult,
+    rejected: [
+      {
+        list: "recentPayments",
+        index: 0,
+        externalId: "PR-000124",
+        paymentId: "RC-1",
+        errors: [{ field: "date", code: "FUTURE_DATE", message: "after today" }]
+      }
+    ]
+  });
+
+  // Act + Assert
+  await assert.rejects(
+    () =>
+      Sync.run(
+        [
+          "--portfolio-id",
+          "p1",
+          "--missing-accounts",
+          "KEEP",
+          "--file",
+          file,
+          "--payments",
+          paymentsFile
+        ],
+        config
+      ),
+    (err: Exiting) => err.oclif?.exit === 3
+  );
+  assert.ok(
+    lines.includes("Rejected (1): recentPayments[0] PR-000124 RC-1 date FUTURE_DATE."),
+    lines.join("\n")
+  );
+});
+
+test("--payments without --missing-accounts is refused before calling the API", async () => {
+  const paymentsFile = writeJson("payments.json", []);
+  await assert.rejects(
+    () =>
+      Sync.run(
+        ["--portfolio-id", "p1", "--file", paymentsFile, "--payments", paymentsFile],
+        config
+      ),
+    (err: Exiting) => {
+      assert.equal(err.message, "--payments needs --missing-accounts");
+      assert.equal(err.oclif?.exit, 1);
+      return true;
+    }
+  );
+  assert.equal(calls.length, 0);
 });
 
 for (const extra of [

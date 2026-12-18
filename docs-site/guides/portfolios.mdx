@@ -72,12 +72,14 @@ contactarla y su historial se conserva.
 | **Otro motivo** | Está duplicada, se cargó por error u otra causa. | No cambia. | Pasan a **Expirada**. |
 
 En **Al día** y **Saldada**, revisa las **Cuotas pagadas** y el **Monto por cuota** antes de
-confirmar: **Pago que se registrará** muestra el monto exacto que se suma a
-[Recuperado](/guides/recovery).
+confirmar: **Pago que se registrará** muestra el monto exacto del pago que QCobro registra con fecha
+de hoy. Ese pago cuenta en [Recuperado](/guides/recovery) hasta que tu sistema envíe un pago de esa
+cuenta; desde entonces cuentan los pagos de tu sistema. Si la confirmación falla y la repites, el
+pago se registra una sola vez.
 
 <Warning>
-  Quita la cuenta también de tu archivo. Si un próximo archivo la incluye, **Agregar y actualizar**
-  o **Reemplazar todo** la devuelven a la cartera y las campañas pueden contactarla otra vez. El
+  Quita la cuenta también de tu archivo, o márcala con su `status`. Si un próximo archivo la incluye
+  como cuenta en la cartera, vuelve a la cartera y las campañas pueden contactarla otra vez. El
   pago ya registrado se conserva.
 </Warning>
 

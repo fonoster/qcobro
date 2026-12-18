@@ -1,123 +1,221 @@
 import { useRef, useState } from "react";
-import { FileSpreadsheet, TriangleAlert, Upload } from "lucide-react";
+import { FileSpreadsheet, Upload } from "lucide-react";
+import {
+  csvColumn,
+  parseCsv,
+  type CsvError,
+  type ParsedCsv,
+  type PortfolioSyncResult,
+  type SyncRejectedEntry,
+  type SyncWarning
+} from "@qcobro/common";
 import { trpc } from "../../lib/trpc.js";
-import { useI18n } from "../../lib/i18n.js";
-import { parseCsv } from "../../lib/csv.js";
-import { useMoney } from "../../lib/useWorkspaceCurrency.js";
+import { useI18n, type MessageId } from "../../lib/i18n.js";
 import { cn } from "../../lib/utils.js";
-import type { AccountRowInput, SyncResult } from "@qcobro/common";
 import { Alert } from "../ui/alert.js";
 import { Button } from "../ui/button.js";
 import { Dialog } from "../ui/dialog.js";
 import { ChoiceCardGroup } from "../ui/choice-cards.js";
 
-/** A muted warning, icon and words, for an import that won't detect what the operator expects. */
-function ImportWarning({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="flex items-start gap-1.5 text-xs text-fg-muted">
-      <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
-      {children}
-    </p>
+export type MissingAccounts = "REMOVE" | "KEEP";
+
+const MISSING: MissingAccounts[] = ["REMOVE", "KEEP"];
+const LEFT = ["CAUGHT_UP", "PAID_OFF", "WRITTEN_OFF", "OTHER"] as const;
+/** Lines of a list shown before "…and N more". */
+const MAX_LINES = 10;
+/** Rows named in one warning before the rest are left out. */
+const MAX_ROWS = 5;
+
+type T = (id: MessageId) => string;
+
+/** Replaces each `{name}` in a message. */
+function fill(text: string, values: Record<string, string | number | undefined>): string {
+  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
+    values[name] === undefined ? match : String(values[name])
   );
 }
 
-type SyncMode = "APPEND_ONLY" | "UPDATE_EXISTING" | "REPLACE";
+/** The `.one` or `.other` form of a message with a `{count}`. */
+function plural(t: T, base: string, count: number, values: Record<string, string> = {}) {
+  const id = `${base}.${count === 1 ? "one" : "other"}` as MessageId;
+  return fill(t(id), { ...values, count: count.toLocaleString() });
+}
 
-const SYNC_MODES: SyncMode[] = ["APPEND_ONLY", "UPDATE_EXISTING", "REPLACE"];
+/** A file error as the operator reads it. */
+export function csvErrorText(t: T, error: CsvError): string {
+  if (error.code === "UNKNOWN_COLUMN") {
+    return fill(t("portfolios.csv.unknownColumn"), { name: error.column });
+  }
+  return fill(t(`portfolios.csv.error.${error.code}` as MessageId), { ...error });
+}
 
-export function CsvSyncModal({
-  portfolio,
+/** The lines of a list, cut at MAX_LINES with "…and N more". */
+function capped(t: T, lines: string[]): string[] {
+  if (lines.length <= MAX_LINES) return lines;
+  return [
+    ...lines.slice(0, MAX_LINES),
+    fill(t("portfolios.csv.errors.more"), { count: lines.length - MAX_LINES })
+  ];
+}
+
+const ROW_CODES = ["REQUIRED", "INVALID_VALUE", "DUPLICATE"];
+const WARNING_CODES = ["NO_CONTACT_DATA", "PRINCIPAL_ABOVE_BALANCE", "STATUS_NOT_CHANGED"];
+
+/** A server error on one row, its field named by the CSV column the file used. */
+function problemText(
+  t: T,
+  error: SyncRejectedEntry["errors"][number],
+  columns: ParsedCsv["columns"]
+): string {
+  const column = csvColumn(error.field, columns);
+  return ROW_CODES.includes(error.code)
+    ? fill(t(`portfolios.csv.error.${error.code}` as MessageId), { column })
+    : `${column}: ${error.message}`;
+}
+
+/** One line per warning; VALUE_DROPPED gets one per column. LARGE_REMOVAL is shown apart. */
+function warningLines(
+  t: T,
+  warnings: SyncWarning[],
+  csv: Pick<ParsedCsv, "rows" | "columns">
+): string[] {
+  const rowsOf = (indexes: number[]) => {
+    const rows = indexes.map((i) => csv.rows[i] ?? i + 2);
+    const shown = rows.slice(0, MAX_ROWS).join(", ") + (rows.length > MAX_ROWS ? ", …" : "");
+    return plural(t, "portfolios.csv.review.rows", rows.length, { rows: shown });
+  };
+  return warnings.flatMap((w) => {
+    if (w.code === "LARGE_REMOVAL") return [];
+    if (w.code === "VALUE_DROPPED") {
+      const byField = new Map<string, number[]>();
+      for (const e of w.entries) {
+        const field = e.field ?? "";
+        byField.set(field, [...(byField.get(field) ?? []), e.index]);
+      }
+      return [...byField].map(([field, indexes]) =>
+        plural(
+          t,
+          field === "phone"
+            ? "portfolios.csv.error.VALUE_DROPPED.phone"
+            : "portfolios.csv.error.VALUE_DROPPED",
+          indexes.length,
+          { column: csvColumn(field, csv.columns), rows: rowsOf(indexes) }
+        )
+      );
+    }
+    return [
+      WARNING_CODES.includes(w.code)
+        ? fill(t(`portfolios.csv.error.${w.code}` as MessageId), { count: w.count })
+        : `${w.message}: ${w.count}`
+    ];
+  });
+}
+
+/** A failed `portfolios.sync` call as the operator reads it. */
+export function callFailureText(
+  t: T,
+  error: {
+    message: string;
+    data?: { validation?: { fieldErrors: { field: string; code: string }[] } } | null;
+  },
+  columns: ParsedCsv["columns"]
+): string {
+  const fieldErrors = error.data?.validation?.fieldErrors ?? [];
+  if (fieldErrors.some((e) => e.code === "EMPTY_REMOVE")) {
+    return t("portfolios.csv.error.EMPTY_REMOVE");
+  }
+  const unusable = fieldErrors.filter((e) => e.code === "FIELD_UNUSABLE");
+  if (unusable.length > 0) {
+    return unusable
+      .map((e) =>
+        fill(t("portfolios.csv.error.FIELD_UNUSABLE"), { column: csvColumn(e.field, columns) })
+      )
+      .join("\n");
+  }
+  return error.message;
+}
+
+function Lines({ lines }: { lines: string[] }) {
+  return (
+    <div className="mt-0.5 flex flex-col gap-0.5 opacity-80">
+      {lines.map((line, i) => (
+        <p key={i}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
+export type CsvSyncStep = "file" | "review" | "done";
+
+/**
+ * The import dialog's steps, drawn from props: pick a file and what happens to the accounts not
+ * in it (1), review what a dry run says the import will change (2), and the result (3). File
+ * errors (4) block step 1; a failed call (5) shows in step 2 with Importar disabled.
+ */
+export function CsvSyncDialog({
+  portfolioName,
+  step,
+  fileName,
+  csv,
+  missing,
+  review,
+  result,
+  callError,
+  pending,
+  onFile,
+  onMissingChange,
+  onReview,
+  onBack,
+  onImport,
   onClose,
-  onSuccess
+  onDone
 }: {
-  portfolio: { id: string; name: string };
+  portfolioName: string;
+  step: CsvSyncStep;
+  fileName: string;
+  /** The parsed file; null before one is chosen. */
+  csv: ParsedCsv | null;
+  missing: MissingAccounts | null;
+  /** The dry run's result, on step 2. */
+  review: PortfolioSyncResult | null;
+  /** The import's result, on step 3. */
+  result: PortfolioSyncResult | null;
+  /** The failed call's message, already translated. */
+  callError: string | null;
+  pending: boolean;
+  onFile: (file: File) => void;
+  onMissingChange: (missing: MissingAccounts) => void;
+  onReview: () => void;
+  onBack: () => void;
+  onImport: () => void;
   onClose: () => void;
-  onSuccess: () => void;
+  onDone: () => void;
 }) {
   const { t } = useI18n();
-  const money = useMoney();
-  // UPDATE_EXISTING by default: APPEND_ONLY never updates an account, so it detects no payments.
-  const [mode, setMode] = useState<SyncMode>("UPDATE_EXISTING");
-  const [rows, setRows] = useState<AccountRowInput[]>([]);
-  const [parseErrors, setParseErrors] = useState<string[]>([]);
-  const [columns, setColumns] = useState<string[]>([]);
-  const [fileName, setFileName] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [result, setResult] = useState<SyncResult | null>(null);
-  const [syncError, setSyncError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const sync = trpc.portfolios.syncAccounts.useMutation({
-    onSuccess: (data) => {
-      setResult(data);
-      setSyncError(null);
-    },
-    onError: (err) => setSyncError(err.message)
-  });
-
-  function readFile(file: File) {
-    setFileName(file.name);
-    setResult(null);
-    setSyncError(null);
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const parsed = parseCsv(ev.target?.result as string);
-      setRows(parsed.rows);
-      setParseErrors(parsed.errors);
-      setColumns(parsed.columns);
-    };
-    reader.readAsText(file);
-  }
-
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) readFile(file);
-  }
-
-  // Recoveries this import detected; the console shows no exits (classifying them is API-only).
-  const detected = result
-    ? result.recoveries.partial + result.recoveries.caughtUp + result.recoveries.paidOff
-    : 0;
-
-  const canSync = rows.length > 0 && parseErrors.length === 0 && !sync.isPending && !result;
-  const modeLabel = (m: SyncMode) => t(`portfolios.csv.mode.${m}.label` as Parameters<typeof t>[0]);
-
-  if (result) {
+  if (step === "done" && result) {
+    const a = result.accounts;
+    const left = Object.values(a.left).reduce((sum, n) => sum + n, 0);
     const stats = [
-      { label: t("portfolios.csv.created"), value: result.created },
-      { label: t("portfolios.csv.updated"), value: result.updated },
-      { label: t("portfolios.csv.archived"), value: result.archived },
-      { label: t("portfolios.csv.total"), value: result.total }
+      { label: t("portfolios.csv.created"), value: a.created },
+      { label: t("portfolios.csv.updated"), value: a.updated },
+      { label: t("portfolios.csv.left"), value: left },
+      { label: t("portfolios.csv.total"), value: a.inPortfolio }
     ];
-    // "Pagos detectados" only when the import detected some: no row reads better than RD$0.
     const details: [string, React.ReactNode][] = [
-      ...(detected === 0
-        ? []
-        : [
-            [
-              t("portfolios.csv.paymentsDetected"),
-              <span className="font-mono">
-                {money(result.recoveries.amount)} ·{" "}
-                {detected === 1
-                  ? t("portfolios.recovery.accounts.one")
-                  : t("portfolios.recovery.accounts.other").replace(
-                      "{count}",
-                      detected.toLocaleString()
-                    )}
-              </span>
-            ] as [string, React.ReactNode]
-          ]),
-      [t("portfolios.csv.modeRow"), modeLabel(mode)],
+      [t("portfolios.csv.modeRow"), missing ? t(`portfolios.csv.missing.${missing}.row`) : ""],
       [t("portfolios.csv.fileRow"), <span className="font-mono text-xs">{fileName}</span>]
     ];
     return (
       <Dialog
         open
-        onClose={onSuccess}
+        onClose={onDone}
         width={560}
         title={t("portfolios.csv.done")}
-        subtitle={t("portfolios.csv.doneSubtitle").replace("{name}", portfolio.name)}
-        footer={<Button onClick={onSuccess}>{t("portfolios.csv.close")}</Button>}
+        subtitle={fill(t("portfolios.csv.doneSubtitle"), { name: portfolioName })}
+        footer={<Button onClick={onDone}>{t("portfolios.csv.close")}</Button>}
       >
         <div className="grid grid-cols-4 gap-3 rounded-control bg-elevated px-[18px] py-4">
           {stats.map(({ label, value }) => (
@@ -141,8 +239,95 @@ export function CsvSyncModal({
     );
   }
 
-  const hasFile = Boolean(fileName);
-  const fileOk = rows.length > 0 && parseErrors.length === 0;
+  if (step === "review") {
+    const a = review?.accounts;
+    const large = review?.warnings.some((w) => w.code === "LARGE_REMOVAL") ?? false;
+    const notListed =
+      a && missing === "REMOVE" && a.notListed > 0
+        ? fill(t("portfolios.csv.review.notListed"), { count: a.notListed.toLocaleString() })
+        : null;
+    const rejected = (review?.rejected ?? []).filter((r) => r.list === "accounts");
+    const rejectedLines = rejected.map((r) =>
+      fill(t("portfolios.csv.review.rejectedRow"), {
+        row: csv?.rows[r.index] ?? r.index + 2,
+        id: r.externalId,
+        problem: r.errors.map((e) => problemText(t, e, csv?.columns ?? {})).join("; ")
+      })
+    );
+    const warnings = review && csv ? warningLines(t, review.warnings, csv) : [];
+    return (
+      <Dialog
+        open
+        onClose={onClose}
+        width={560}
+        title={t("portfolios.csv.reviewTitle")}
+        subtitle={
+          missing ? `${fileName} · ${t(`portfolios.csv.missing.${missing}.label`)}` : fileName
+        }
+        footer={
+          <>
+            <Button type="button" variant="ghost" onClick={onBack} disabled={pending}>
+              {t("portfolios.csv.back")}
+            </Button>
+            <Button
+              type="button"
+              onClick={onImport}
+              disabled={pending || !review || Boolean(callError)}
+            >
+              {pending ? t("portfolios.csv.importing") : t("portfolios.csv.import")}
+            </Button>
+          </>
+        }
+      >
+        {callError && (
+          <Alert variant="error" title={t("portfolios.csv.callFailed")}>
+            <Lines lines={callError.split("\n")} />
+          </Alert>
+        )}
+        {large && notListed && (
+          <Alert
+            variant="warning"
+            title={notListed}
+            description={t("portfolios.csv.error.LARGE_REMOVAL")}
+          />
+        )}
+        {a && (
+          <div className="flex flex-col gap-2 rounded-control bg-elevated px-[18px] py-4 text-[13px] text-fg">
+            <p className="text-sm font-medium">
+              {[
+                plural(t, "portfolios.csv.review.created", a.created),
+                plural(t, "portfolios.csv.review.updated", a.updated),
+                plural(t, "portfolios.csv.review.returned", a.returned)
+              ].join(" · ")}
+            </p>
+            <p>
+              {fill(t("portfolios.csv.review.leaving"), {
+                list: LEFT.map((s) => plural(t, `portfolios.csv.review.left.${s}`, a.left[s])).join(
+                  " · "
+                )
+              })}
+            </p>
+            {notListed && !large && <p>{notListed}</p>}
+          </div>
+        )}
+        {rejected.length > 0 && (
+          <Alert
+            variant="warning"
+            title={plural(t, "portfolios.csv.review.rejected", rejected.length)}
+          >
+            <Lines lines={capped(t, rejectedLines)} />
+          </Alert>
+        )}
+        {warnings.map((line) => (
+          <Alert key={line} variant="warning" title={line} />
+        ))}
+      </Dialog>
+    );
+  }
+
+  const fileErrors = csv?.errors ?? [];
+  const accountCount = csv && fileErrors.length === 0 ? csv.accounts.length : 0;
+  const canReview = accountCount > 0 && missing !== null && !pending;
 
   return (
     <Dialog
@@ -150,16 +335,10 @@ export function CsvSyncModal({
       onClose={onClose}
       width={560}
       title={t("portfolios.csv.title")}
-      subtitle={t("portfolios.csv.subtitle").replace("{name}", portfolio.name)}
-      confirmLabel={
-        sync.isPending
-          ? t("portfolios.csv.importing")
-          : rows.length > 0
-            ? t("portfolios.csv.import").replace("{n}", String(rows.length))
-            : t("portfolios.csv.title")
-      }
-      confirmDisabled={!canSync}
-      onConfirm={() => canSync && sync.mutate({ portfolioId: portfolio.id, mode, rows })}
+      subtitle={fill(t("portfolios.csv.subtitle"), { name: portfolioName })}
+      confirmLabel={pending ? t("portfolios.csv.reviewing") : t("portfolios.csv.review")}
+      confirmDisabled={!canReview}
+      onConfirm={() => canReview && onReview()}
     >
       <div
         onDragOver={(e) => {
@@ -171,25 +350,25 @@ export function CsvSyncModal({
           e.preventDefault();
           setDragging(false);
           const file = e.dataTransfer.files?.[0];
-          if (file) readFile(file);
+          if (file) onFile(file);
         }}
         className={cn(
           "flex items-center gap-3 rounded-control border bg-bg px-3.5 py-3",
           dragging ? "border-fg" : "border-border"
         )}
       >
-        {hasFile ? (
+        {fileName ? (
           <FileSpreadsheet className="h-[18px] w-[18px] shrink-0 text-fg" aria-hidden="true" />
         ) : (
           <Upload className="h-[18px] w-[18px] shrink-0 text-fg-muted" aria-hidden="true" />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {hasFile ? (
+          {fileName ? (
             <>
               <span className="truncate font-mono text-[13px] text-fg">{fileName}</span>
-              {fileOk && (
+              {accountCount > 0 && (
                 <span className="text-xs text-fg-muted">
-                  {t("portfolios.csv.ready").replace("{n}", rows.length.toLocaleString())}
+                  {plural(t, "portfolios.recovery.accounts", accountCount)}
                 </span>
               )}
             </>
@@ -201,56 +380,127 @@ export function CsvSyncModal({
           )}
         </div>
         <Button variant="outline" onClick={() => fileRef.current?.click()}>
-          {hasFile ? t("portfolios.csv.change") : t("portfolios.csv.selectFile")}
+          {fileName ? t("portfolios.csv.change") : t("portfolios.csv.selectFile")}
         </Button>
         <input
           ref={fileRef}
           type="file"
           accept=".csv,text/csv"
           className="hidden"
-          onChange={handleFile}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onFile(file);
+            e.target.value = "";
+          }}
         />
       </div>
 
-      {parseErrors.length > 0 && (
+      {fileErrors.length > 0 && (
         <Alert variant="error" title={t("portfolios.csv.errors.title")}>
-          <div className="mt-0.5 flex flex-col gap-0.5 opacity-80">
-            {parseErrors.map((e, i) => (
-              <p key={i}>{e}</p>
-            ))}
-          </div>
+          <Lines
+            lines={capped(
+              t,
+              fileErrors.map((e) => csvErrorText(t, e))
+            )}
+          />
         </Alert>
       )}
 
-      {syncError && (
-        <Alert variant="error" title={t("portfolios.csv.errors.title")} description={syncError} />
-      )}
-
-      {fileOk && !columns.includes("missed_installments") && (
-        <Alert
-          variant="warning"
-          title={t("portfolios.csv.warning.missedInstallments.title")}
-          description={t("portfolios.csv.warning.missedInstallments")}
-        />
-      )}
-
-      <div className="flex flex-col gap-2">
-        <ChoiceCardGroup
-          label={t("portfolios.csv.mode.label")}
-          name="syncMode"
-          vertical
-          value={mode}
-          onChange={setMode}
-          options={SYNC_MODES.map((m) => ({
-            value: m,
-            title: modeLabel(m),
-            description: t(`portfolios.csv.mode.${m}.description` as Parameters<typeof t>[0])
-          }))}
-        />
-        {mode === "APPEND_ONLY" && (
-          <ImportWarning>{t("portfolios.csv.warning.appendOnly")}</ImportWarning>
-        )}
-      </div>
+      <ChoiceCardGroup
+        label={t("portfolios.csv.missing.label")}
+        name="missingAccounts"
+        vertical
+        value={missing}
+        onChange={onMissingChange}
+        options={MISSING.map((m) => ({
+          value: m,
+          title: t(`portfolios.csv.missing.${m}.label`),
+          description: t(`portfolios.csv.missing.${m}.description`)
+        }))}
+      />
     </Dialog>
+  );
+}
+
+/**
+ * Imports a CSV into a portfolio through `portfolios.sync`: "Revisar" sends it with `dryRun`,
+ * "Importar" sends the same input without it.
+ */
+export function CsvSyncModal({
+  portfolio,
+  onClose,
+  onSuccess
+}: {
+  portfolio: { id: string; name: string };
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const { t } = useI18n();
+  const [step, setStep] = useState<CsvSyncStep>("file");
+  const [fileName, setFileName] = useState("");
+  const [csv, setCsv] = useState<ParsedCsv | null>(null);
+  const [missing, setMissing] = useState<MissingAccounts | null>(null);
+  const [review, setReview] = useState<PortfolioSyncResult | null>(null);
+  const [result, setResult] = useState<PortfolioSyncResult | null>(null);
+  const [callError, setCallError] = useState<string | null>(null);
+
+  const onError = (err: Parameters<typeof callFailureText>[1]) => {
+    setCallError(callFailureText(t, err, csv?.columns ?? {}));
+    setStep("review");
+  };
+  const dryRun = trpc.portfolios.sync.useMutation({
+    onSuccess: (data) => {
+      setReview(data);
+      setStep("review");
+    },
+    onError
+  });
+  const sync = trpc.portfolios.sync.useMutation({
+    onSuccess: (data) => {
+      setResult(data);
+      setStep("done");
+    },
+    onError
+  });
+
+  function readFile(file: File) {
+    setFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (ev) => setCsv(parseCsv(ev.target?.result as string));
+    reader.readAsText(file);
+  }
+
+  const input = () => ({
+    portfolioId: portfolio.id,
+    missingAccounts: missing!,
+    accounts: csv!.accounts
+  });
+
+  return (
+    <CsvSyncDialog
+      portfolioName={portfolio.name}
+      step={step}
+      fileName={fileName}
+      csv={csv}
+      missing={missing}
+      review={review}
+      result={result}
+      callError={callError}
+      pending={dryRun.isPending || sync.isPending}
+      onFile={readFile}
+      onMissingChange={setMissing}
+      onReview={() => {
+        setReview(null);
+        setCallError(null);
+        dryRun.mutate({ ...input(), dryRun: true });
+      }}
+      onBack={() => {
+        setCallError(null);
+        setStep("file");
+      }}
+      onImport={() => sync.mutate(input())}
+      onClose={onClose}
+      onDone={onSuccess}
+    />
   );
 }

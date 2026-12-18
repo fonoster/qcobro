@@ -20,6 +20,7 @@ import {
   type ExitStatus
 } from "./syncPlan.js";
 import { lockPortfolio, recordPortfolioTotals } from "./portfolioTotals.js";
+import { applyPayments } from "./applyPayments.js";
 import { buildRecoveryContext, CONTACT_LOG_TOUCH_SELECT } from "./recoveryContext.js";
 
 // A whole portfolio is written in one transaction; Prisma's 5 s default would roll it back.
@@ -135,7 +136,17 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
             select: ACCOUNT_SELECT
           });
           const plan = planSync(entries, rows.map(toExisting), missingAccounts, now);
-          const result: PortfolioSyncResult = { dryRun, ...plan.result };
+          const result: PortfolioSyncResult = {
+            dryRun,
+            ...plan.result,
+            recentPayments: {
+              created: 0,
+              updated: 0,
+              voided: 0,
+              unchanged: 0,
+              ignored: { UNKNOWN_ACCOUNT: 0, OUTSIDE_STAY: 0, TOO_OLD: 0, VOIDED: 0 }
+            }
+          };
           const rowById = new Map(rows.map((r) => [r.id, r]));
 
           // --- Holds, creates, updates.
@@ -151,7 +162,15 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
               data: plan.creates.map(({ externalId, values }) => {
                 const id = randomUUID();
                 createdIds.set(externalId, id);
-                return { id, portfolioId, externalId, ...values, lastSyncedAt: now };
+                // The call's own time: a payment's stay starts on this account's createdAt day.
+                return {
+                  id,
+                  portfolioId,
+                  externalId,
+                  ...values,
+                  lastSyncedAt: now,
+                  createdAt: now
+                };
               })
             });
           }
@@ -354,6 +373,18 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
               },
               data: { suppressUntil: until }
             });
+          }
+
+          // --- Payments, after the accounts: an account created or leaving in this call is known.
+          if (input.recentPayments && input.recentPayments.length > 0) {
+            const payments = await applyPayments(tx, {
+              portfolioId,
+              entries: input.recentPayments as unknown as Record<string, unknown>[],
+              now,
+              timezone
+            });
+            result.recentPayments = payments.result;
+            result.rejected.push(...payments.rejected);
           }
 
           await recordPortfolioTotals(tx as never, portfolioId, now, timezone, true);

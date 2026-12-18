@@ -124,6 +124,33 @@ La excepción son el nombre, el teléfono y el correo corregidos a mano con
 [`updateAccount`](/sdk/portfolios#corrige-los-datos-de-contacto-de-una-cuenta) o en la consola: se
 mantienen mientras tu sistema siga enviando el valor anterior a la corrección, o ninguno.
 
+## Los pagos recientes
+
+Envía en cada llamada, a cada una de tus carteras, todos los pagos que registraste en los últimos 30
+días. No los filtres por cartera ni por las cuentas que envías hoy: QCobro cuenta cada pago en la
+cartera donde estaba la cuenta ese día y reporta el resto en `ignored`.
+
+| Campo        | Qué envías                                                                            |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `externalId` | El préstamo que pagó.                                                                 |
+| `paymentId`  | Un identificador que nunca cambia para ese pago, como la clave de tu tabla de pagos.  |
+| `date`       | El día en que el cliente pagó, en la zona horaria de tu workspace, como `YYYY-MM-DD`. |
+| `amount`     | Mayor que cero.                                                                       |
+| `voided`     | `true` para anular un pago. Basta con `externalId` y `paymentId`.                     |
+
+- Enviar otra vez un pago no lo duplica. El mismo `paymentId` con otra fecha u otro monto lo corrige.
+- Dejar de enviar un pago no lo borra. Si lo reversaste o lo eliminaste, envíalo con `voided: true`.
+  Un pago anulado no vuelve a contar.
+- QCobro acepta y corrige pagos con fecha de los últimos 90 días.
+- Los pagos no cambian saldos: el saldo y el capital son siempre los que envías.
+- Los identificadores que empiezan con `console-` están reservados.
+
+Si guardas la hora del pago, conviértela a tu zona horaria antes de cortar la fecha:
+
+```ts
+const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(paidAt);
+```
+
 ## Referencia
 
 <ParamField body="portfolioId" type="string" required>
@@ -134,6 +161,9 @@ mantienen mientras tu sistema siga enviando el valor anterior a la corrección, 
 </ParamField>
 <ParamField body="accounts" type="array" required>
   Una entrada por cuenta. Un `externalId` repetido rechaza todas las entradas que lo llevan.
+</ParamField>
+<ParamField body="recentPayments" type="array">
+  Los pagos de los últimos 30 días, como se describe en [Los pagos recientes](#los-pagos-recientes).
 </ParamField>
 <ParamField body="dryRun" type="boolean" default="false">
   `true` revisa y cuenta sin guardar nada.
@@ -176,6 +206,10 @@ Cada cuenta `IN_PORTFOLIO` lleva estos campos. Una cuenta que sale solo necesita
   guarda), `left` (las que salieron en esta llamada, por motivo, `UNKNOWN` incluido), `notListed`
   (las cuentas de la cartera que no enviaste), `inPortfolio` (las cuentas en la cartera después de
   la llamada) y `cleared` (por campo, las cuentas cuyo valor guardado quedó vacío).
+</ResponseField>
+<ResponseField name="recentPayments" type="object">
+  Los conteos de los pagos: `created`, `updated`, `voided`, `unchanged` e `ignored` (los que no se
+  guardaron, por motivo: `UNKNOWN_ACCOUNT`, `OUTSIDE_STAY`, `TOO_OLD` y `VOIDED`).
 </ResponseField>
 <ResponseField name="rejected" type="array">
   Las cuentas que no se guardaron, con `index`, `externalId` y sus `errors` (`field`, `code`,

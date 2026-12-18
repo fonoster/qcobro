@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { newOwner, signUpAndEnter } from "./helpers.js";
+import { importCsv, newOwner, signUpAndEnter } from "./helpers.js";
 
 const CSV = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "accounts.csv");
 
@@ -34,10 +34,7 @@ test.describe("portfolio last synced column", () => {
     await row.getByRole("button", { name: "Acciones" }).click();
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
     await page.getByRole("button", { name: "Seleccionar archivo" }).click();
-    await page.locator('input[type="file"]').setInputFiles(CSV);
-    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
-    await expect(page.getByText("Importación completada")).toBeVisible();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await importCsv(page, CSV);
 
     await expect(row.getByText("Nunca sincronizada")).not.toBeVisible();
   });

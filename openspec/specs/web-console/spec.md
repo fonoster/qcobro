@@ -1032,7 +1032,10 @@ emptied phone or email as `null`, and SHALL close without a request when nothing
 "Quitar de la cartera" in an account's row menu SHALL open a dialog that asks for a reason: Al día,
 Saldada, Castigada or Otro motivo, none preselected, with the confirm button disabled until one is
 chosen. Al día and Saldada SHALL also ask for the installments paid and the amount of each, prefilled
-from the account, and SHALL show the payment that will be recorded.
+from the account, and SHALL show the payment that will be recorded. Confirming SHALL send one
+`portfolios.sync` call with `missingAccounts: KEEP`, the account's entry with the chosen status and,
+for Al día and Saldada, the payment. A paid removal SHALL NOT be confirmable until the workspace's
+timezone has loaded.
 
 #### Scenario: Removed as Al día
 

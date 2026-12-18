@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { newOwner, signUpAndEnter } from "./helpers.js";
+import { importCsv, newOwner, signUpAndEnter } from "./helpers.js";
 
 const CSV = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "accounts.csv");
 const API = "http://localhost:3000";
@@ -38,9 +38,7 @@ test.describe("payment promises — worklist", () => {
     await expect(page).toHaveURL(/\/portfolios\/[a-f0-9-]+$/);
     const portfolioId = page.url().split("/portfolios/")[1];
     await page.getByRole("button", { name: "Sincronizar CSV" }).click();
-    await page.locator('input[type="file"]').setInputFiles(CSV);
-    await page.getByRole("button", { name: "Importar 1 cuentas" }).click();
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await importCsv(page, CSV);
     await expect(page.getByText("María E2E")).toBeVisible();
 
     // --- Resolve the account id, seed a PAYMENT_PROMISE gestión via the API --
