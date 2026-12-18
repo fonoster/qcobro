@@ -58,11 +58,14 @@ test("--by CHANNEL ends with a TOTAL row", async () => {
   assert.doesNotMatch(output, /not additive/);
 });
 
-test("--by CAMPAIGN prints names and the non-additive line instead of a total", async () => {
+test("--by CAMPAIGN prints names and ends with a TOTAL row", async () => {
   // Arrange
   breakdownResult = {
-    additive: false,
-    rows: [{ key: "cmp-1", name: "Mora 8-30", amount: 30100, count: 18 }]
+    additive: true,
+    rows: [
+      { key: "cmp-1", name: "Mora 8-30", amount: 30100, count: 18 },
+      { key: "NONE", name: null, amount: 900, count: 1 }
+    ]
   };
 
   // Act
@@ -71,9 +74,6 @@ test("--by CAMPAIGN prints names and the non-additive line instead of a total", 
   // Assert
   assert.match(output, /^KEY\s+NAME\s+AMOUNT\s+COUNT/m);
   assert.match(output, /^cmp-1\s+Mora 8-30\s+30100\s+18/m);
-  assert.doesNotMatch(output, /TOTAL/);
-  assert.match(
-    output,
-    /^Amounts are not additive: each campaign active on an account is credited the full amount\.$/m
-  );
+  assert.match(output, /^TOTAL\s+-\s+31000\s+19\s*$/m);
+  assert.doesNotMatch(output, /not additive/);
 });

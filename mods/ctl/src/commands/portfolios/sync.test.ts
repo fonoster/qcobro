@@ -40,8 +40,7 @@ const quietResult = {
     UNKNOWN: 0,
     classified: 0,
     skipped: 0
-  },
-  recoveries: { partial: 0, caughtUp: 0, paidOff: 0, amount: 0 }
+  }
 };
 
 before(async () => {
@@ -85,7 +84,7 @@ function writeJson(name: string, value: unknown): string {
 }
 
 const exits = [
-  { externalId: "C-0877", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 1500 },
+  { externalId: "C-0877", reason: "CAUGHT_UP" },
   { externalId: "C-0878", reason: "WRITTEN_OFF" }
 ];
 
@@ -97,8 +96,7 @@ test("an exits-only sync without --file sends rows: [] and prints the non-zero l
     updated: 0,
     archived: 2,
     total: 413,
-    exitsByReason: { ...quietResult.exitsByReason, CAUGHT_UP: 1, WRITTEN_OFF: 1 },
-    recoveries: { partial: 0, caughtUp: 1, paidOff: 0, amount: 3000 }
+    exitsByReason: { ...quietResult.exitsByReason, CAUGHT_UP: 1, WRITTEN_OFF: 1 }
   };
 
   // Act
@@ -111,7 +109,6 @@ test("an exits-only sync without --file sends rows: [] and prints the non-zero l
   assert.deepEqual(calls, [{ portfolioId: "p1", mode: "UPDATE_EXISTING", rows: [], exits }]);
   assert.deepEqual(lines, [
     "Synced: 0 created, 0 updated, 2 archived (total 413).",
-    "Recovered: 0 partial, 1 caught up, 0 paid off (amount 3000).",
     "Exits: 1 caught up, 0 paid off, 1 written off, 0 other, 0 unknown."
   ]);
 });

@@ -55,6 +55,20 @@ export function useMoney(): (value: number) => string {
   );
 }
 
+/** Formats a rate (0.1 is 10%) with two decimals, in the workspace's number format. */
+export function useRate(): (rate: number) => string {
+  const locale = useWorkspaceLocale();
+  return useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: "percent",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format,
+    [locale]
+  );
+}
+
 /**
  * The symbol the console prints before amounts (RD$, US$, $…), taken from the same formatter
  * as `useMoney` so a caption naming the currency matches the figures beside it.

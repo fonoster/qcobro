@@ -91,7 +91,7 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "portfolios_sync_accounts",
-    "Synchronizes a batch of account rows into a portfolio (APPEND_ONLY, UPDATE_EXISTING, or REPLACE mode). Pass exits to record accounts that left, with a reason; CAUGHT_UP and PAID_OFF exits also need missedInstallments and termsAmount.",
+    "Synchronizes a batch of account rows into a portfolio (APPEND_ONLY, UPDATE_EXISTING, or REPLACE mode). Pass exits to record accounts that left, each with an externalId and a reason. An exit records no money.",
     syncAccountsInputSchema.shape,
     createPortfoliosSyncAccounts(client)
   );
@@ -105,28 +105,28 @@ export function registerTools(server: McpServer, client: Client): void {
 
   server.tool(
     "portfolios_classify_exits",
-    "Assigns a reason to exits recorded as UNKNOWN. CAUGHT_UP or PAID_OFF require missedInstallments and termsAmount and record a recovery of their product.",
+    "Assigns a reason (externalId and reason) to exits recorded as UNKNOWN. CAUGHT_UP or PAID_OFF turn the promises the exit expired MET; no reason records money.",
     classifyExitsInputSchema.shape,
     createPortfoliosClassifyExits(client)
   );
 
   server.tool(
     "recovery_summary",
-    "Gets the amount recovered in a period (from/to, YYYY-MM-DD, inclusive), optionally for one portfolio. With portfolioId, also its average assigned principal and how many active accounts have no outstandingPrincipal.",
+    "Gets Recuperado for a period (from/to, YYYY-MM-DD, inclusive): the payments the client sent in recentPayments dated in it, con gestión and without, optionally for one portfolio. With portfolioId, also its average assigned principal and how many active accounts have no outstandingPrincipal.",
     recoverySummaryInputSchema.shape,
     createRecoverySummary(client)
   );
 
   server.tool(
     "recovery_breakdown",
-    "Breaks down the amount recovered in a period by CAMPAIGN, CHANNEL, OUTCOME or DAYS_SINCE_TOUCH. CAMPAIGN amounts are not additive.",
+    "Breaks down the payments con gestión in a period by the CAMPAIGN, CHANNEL, OUTCOME or DAYS_SINCE_TOUCH of the gestión behind each. Every dimension adds up to recovered.",
     recoveryBreakdownInputSchema.shape,
     createRecoveryBreakdown(client)
   );
 
   server.tool(
     "recovery_list",
-    "Lists the recoveries detected in a period.",
+    "Lists the payments dated in a period, newest first, each with whether it counted and the gestiones behind it.",
     recoveryListInputSchema.shape,
     createRecoveryList(client)
   );

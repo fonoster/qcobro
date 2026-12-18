@@ -225,15 +225,10 @@ Cada elemento de `items` describe una salida:
   Cuándo salió la cuenta (ISO 8601).
 </ResponseField>
 <ResponseField name="missedInstallments" type="number">
-  Cuotas vencidas guardadas en la salida: las de la cuenta al salir, o las que enviaste al darle
-  motivo `CAUGHT_UP` o `PAID_OFF`.
+  Cuotas vencidas que tenía la cuenta al salir.
 </ResponseField>
 <ResponseField name="termsAmount" type="number">
-  Importe de cada cuota guardado en la salida, con el mismo criterio.
-</ResponseField>
-<ResponseField name="amountIfRecovered" type="number">
-  `missedInstallments × termsAmount`. En una salida `UNKNOWN` es una estimación de lo que se
-  registraría si la clasificas como `CAUGHT_UP` o `PAID_OFF`.
+  Importe de cada cuota que tenía la cuenta al salir.
 </ResponseField>
 <ResponseField name="classifiedAt" type="string | null">
   Cuándo se dio el motivo a una salida que había salido sin él, o `null`.
@@ -242,20 +237,20 @@ Cada elemento de `items` describe una salida:
 ## Clasifica las salidas sin motivo
 
 Una cuenta que desaparece de un lote `REPLACE` sale **sin motivo** (`UNKNOWN`). `classifyExits`
-le da el motivo después, sin tener que esperar a la siguiente sincronización. Las entradas
-siguen las mismas reglas que `exits` en [Sincronizar cuentas](/sdk/sync-accounts#informa-las-salidas):
-`CAUGHT_UP` y `PAID_OFF` llevan `missedInstallments` (las cuotas vencidas que ahora están pagadas)
-y `termsAmount` (el importe de cada cuota), y registran una recuperación de su producto.
+le da el motivo después, sin tener que esperar a la siguiente sincronización. Cada entrada lleva
+solo `externalId` y `reason`, como `exits` en
+[Sincronizar cuentas](/sdk/sync-accounts#informa-las-salidas). Un motivo no suma dinero:
+[Recuperado](/sdk/sync#recuperado) sale solo de los pagos que envías.
 
 ```ts
 const result = await client.portfolios.classifyExits({
   portfolioId: "f47ac10b-...",
   exits: [
-    { externalId: "C-0877", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 1500 },
+    { externalId: "C-0877", reason: "CAUGHT_UP" },
     { externalId: "C-0878", reason: "WRITTEN_OFF" }
   ]
 });
-// → { classified: 2, recoveries: { caughtUp: 1, paidOff: 0, amount: 3000 }, promisesMet: 1 }
+// → { classified: 2, promisesMet: 1 }
 ```
 
 <ParamField body="portfolioId" type="string" required>
@@ -267,15 +262,12 @@ const result = await client.portfolios.classifyExits({
 </ParamField>
 
 La llamada es de todo o nada: si una entrada no corresponde a una salida que espera motivo, no
-se clasifica ninguna y la API responde con el error. La recuperación cuenta en la fecha en que
-la cuenta salió, así que la cifra de un período ya cerrado puede subir. En `CAUGHT_UP` y `PAID_OFF`,
-las promesas de pago que esa salida había expirado pasan a **Cumplida**.
+se clasifica ninguna y la API responde con el error. En `CAUGHT_UP` y `PAID_OFF`, las promesas de
+pago que esa salida había expirado pasan a **Cumplida**. Si envías `missedInstallments` o
+`termsAmount`, se ignoran.
 
 <ResponseField name="classified" type="number">
   Salidas que recibieron su motivo.
-</ResponseField>
-<ResponseField name="recoveries" type="object">
-  Recuperaciones registradas: `caughtUp`, `paidOff`, y `amount`, la suma de sus importes.
 </ResponseField>
 <ResponseField name="promisesMet" type="number">
   Promesas de pago que pasaron a **Cumplida**.

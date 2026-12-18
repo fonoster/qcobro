@@ -81,8 +81,8 @@ archived), and Eliminar. Eliminar SHALL require a confirmation dialog before exe
 
 ### Requirement: Recovered amount is system-computed, not manually entered
 
-A portfolio's recovered amount (Recuperado) SHALL come only from the `Recovery` rows a sync
-records (installments × `termsAmount`), read through `recovery.summary` for a period. A
+A portfolio's recovered amount (Recuperado) SHALL come only from the payments the client sends in
+`portfolios.sync`, read through `recovery.summary` for a period. A
 portfolio SHALL store no recovered-amount field, and no form SHALL let the operator enter or
 override a portfolio's recovered amount. The dialog that removes one account as Al día or Saldada
 SHALL take the installments paid and the amount of each, and SHALL send them in the same
@@ -97,8 +97,8 @@ and kept on retry.
 
 #### Scenario: Recovered amount comes from the sync
 
-- **WHEN** a sync records a `Recovery` for one of the portfolio's accounts
-- **THEN** `recovery.summary` for a period that includes it counts that recovery's amount
+- **WHEN** a sync stores a payment for one of the portfolio's accounts
+- **THEN** `recovery.summary` for a period that includes its date counts its amount
 - **AND** the operator cannot override this computed value
 
 #### Scenario: Removing an account as paid records a payment

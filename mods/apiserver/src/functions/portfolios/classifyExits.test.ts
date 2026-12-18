@@ -116,7 +116,7 @@ const classify = (t: ReturnType<typeof makeDb>, exits: Row[]) =>
   createClassifyExits(t.client as never)({ portfolioId: "p1", exits });
 
 describe("portfolios.classifyExits", () => {
-  it("records a CAUGHT_UP recovery from the sent values on the exit's date and meets its promises", async () => {
+  it("records no money for a CAUGHT_UP that still carries the two numbers, and meets its promises", async () => {
     const t = makeDb({
       exits: [unknownExit("A")],
       promises: [
@@ -127,20 +127,11 @@ describe("portfolios.classifyExits", () => {
     const result = await classify(t, [
       { externalId: "A", reason: "CAUGHT_UP", missedInstallments: 2, termsAmount: 1500 }
     ]);
-    assert.deepEqual(result, {
-      classified: 1,
-      recoveries: { caughtUp: 1, paidOff: 0, amount: 3000 },
-      promisesMet: 1
-    });
-    const rec = t.db.recoveries[0]!;
-    assert.equal(rec.amount, 3000);
-    assert.equal(rec.installments, 2);
-    assert.equal((rec.detectedAt as Date).getTime(), T1.getTime());
-    assert.deepEqual(rec.context, CONTEXT);
-    assert.deepEqual(rec.campaignIds, ["c1"]);
-    assert.equal(rec.lastTouchAgentType, "VOICE_AI");
+    assert.deepEqual(result, { classified: 1, promisesMet: 1 });
+    assert.equal(t.db.recoveries.length, 0, "no Recovery is written");
     assert.equal(t.db.exits[0]!.reason, "CAUGHT_UP");
-    assert.equal(t.db.exits[0]!.missedInstallments, 2);
+    assert.equal(t.db.exits[0]!.missedInstallments, 3, "the account's stored values stay");
+    assert.equal(t.db.exits[0]!.termsAmount, 1500);
     assert.ok(t.db.exits[0]!.classifiedAt instanceof Date);
     assert.equal(t.db.promises[0]!.status, "MET");
     assert.equal(t.db.promises[1]!.status, "EXPIRED", "an earlier episode's promise stays EXPIRED");
@@ -148,12 +139,12 @@ describe("portfolios.classifyExits", () => {
     assert.equal(t.db.portfolioWrites, 0, "the portfolio row is not written");
   });
 
-  it("records PAID_OFF the same way", async () => {
+  it("classifies PAID_OFF with only externalId and reason", async () => {
     const t = makeDb({ exits: [unknownExit("A")] });
-    const result = await classify(t, [
-      { externalId: "A", reason: "PAID_OFF", missedInstallments: 4, termsAmount: 1000 }
-    ]);
-    assert.deepEqual(result.recoveries, { caughtUp: 0, paidOff: 1, amount: 4000 });
+    const result = await classify(t, [{ externalId: "A", reason: "PAID_OFF" }]);
+    assert.deepEqual(result, { classified: 1, promisesMet: 0 });
+    assert.equal(t.db.exits[0]!.reason, "PAID_OFF");
+    assert.equal(t.db.recoveries.length, 0);
   });
 
   it("only sets the reason for WRITTEN_OFF, leaving promises EXPIRED", async () => {
@@ -164,11 +155,7 @@ describe("portfolios.classifyExits", () => {
       ]
     });
     const result = await classify(t, [{ externalId: "A", reason: "WRITTEN_OFF" }]);
-    assert.deepEqual(result, {
-      classified: 1,
-      recoveries: { caughtUp: 0, paidOff: 0, amount: 0 },
-      promisesMet: 0
-    });
+    assert.deepEqual(result, { classified: 1, promisesMet: 0 });
     assert.equal(t.db.recoveries.length, 0);
     assert.equal(t.db.exits[0]!.reason, "WRITTEN_OFF");
     assert.equal(t.db.exits[0]!.missedInstallments, 3);
@@ -211,15 +198,5 @@ describe("portfolios.classifyExits", () => {
       ]),
       /externalId "A" has no exit pending classification.*externalId "B".*externalId "ZZ"/s
     );
-  });
-
-  it("rejects CAUGHT_UP without termsAmount before touching anything", async () => {
-    const t = makeDb({ exits: [unknownExit("A")] });
-    await assert.rejects(
-      classify(t, [{ externalId: "A", reason: "CAUGHT_UP", missedInstallments: 2 }]),
-      ValidationError
-    );
-    assert.equal(t.db.exits[0]!.reason, "UNKNOWN");
-    assert.deepEqual(t.db.locks, []);
   });
 });

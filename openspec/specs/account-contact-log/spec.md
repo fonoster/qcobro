@@ -43,7 +43,9 @@ Each `AccountContactLog` entry SHALL capture:
   follow-ups; identifies the channel + script/voice configuration)
 - `paymentPromiseId?` — set when this gestión is a follow-up on a specific `PaymentPromise`
 - `agentType` — channel used: SMS, VOICE_PRERECORDED, VOICE_AI, EMAIL, WHATSAPP
-- `contactedAt` — timestamp when the attempt began
+- `contactedAt` — timestamp when the attempt began. It SHALL be set when the gestión is created and
+  SHALL never be rewritten: a later reply, delivery event or outcome that enriches the gestión
+  leaves it unchanged, because Recuperado's 7-day window reads it
 - `durationSeconds?` — answered call duration in seconds; set for **both** voice channels
   (`VOICE_AI` and `VOICE_PRERECORDED`) when the call was answered, and 0/absent when never
   answered

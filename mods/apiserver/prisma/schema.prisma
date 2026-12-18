@@ -521,6 +521,8 @@ model AccountContactLog {
 
   // Contactability counts filter on delivery; the Gestiones list filters on both axes.
   @@index([portfolioAccountId, createdAt])
+  // Recuperado reads a loan's gestiones around each payment's date.
+  @@index([portfolioAccountId, contactedAt])
   @@index([delivery])
   @@index([outcome])
   // The voice completion timeout sweep's query (delivery=DISPATCHED, agentType IN (...), contactedAt < cutoff).
@@ -610,6 +612,8 @@ model Payment {
   @@map("payments")
 }
 
+// Estimates of the old Recuperado. Neither written nor read: Recuperado comes only from Payment.
+// Kept so a rollback finds its history.
 model Recovery {
   id                 String           @id @default(uuid())
   portfolioId        String

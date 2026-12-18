@@ -2,18 +2,20 @@ import type { ExitReasonInput } from "../schemas/portfolios.js";
 import type { ContactCorrections } from "./portfolios.js";
 
 export type ExitReason = ExitReasonInput | "UNKNOWN";
-export type RecoveryKind = "PARTIAL" | "CAUGHT_UP" | "PAID_OFF";
 
 /**
- * What was happening with an account between two syncs: the gestiones with `contactedAt` in
- * `(previousSyncAt, detectedAt]`. Computed once, when the recovery or exit is recorded, and
- * never recomputed, so it survives later edits or deletion of the campaigns it names.
+ * The gestiones behind a payment, computed when read from the gestiones as they are then: the
+ * delivered ones of the loan (same externalId, any portfolio with the same clientId) with
+ * `contactedAt` on the payment's date or in the 7 days before it, or, when there are none, the
+ * gestión that recorded a promise of the loan due no more than 3 days before the payment.
+ * Older exits store an empty one.
  */
 export interface RecoveryContext {
-  /** `touches > 0`. */
+  /** Whether the payment is con gestión. */
   hasGestion: boolean;
+  /** The gestiones that make it con gestión. */
   touches: number;
-  /** Distinct non-null campaigns among those gestiones, with the name at the time. */
+  /** Distinct non-null campaigns among those gestiones, with their current name. */
   activeCampaigns: { id: string; name: string }[];
   lastTouch: {
     contactLogId: string;
@@ -24,7 +26,7 @@ export interface RecoveryContext {
     /** ISO 8601. */
     contactedAt: string;
   } | null;
-  /** Whole days from `lastTouch.contactedAt` to the detecting sync. */
+  /** Whole days from the local day of `lastTouch.contactedAt` to the payment's date. */
   daysSinceLastTouch: number | null;
 }
 
@@ -39,11 +41,9 @@ export interface SyncResult {
    * this call (not added to the per-reason counters); `skipped` counts no-op exit entries.
    */
   exitsByReason: Record<ExitReason, number> & { classified: number; skipped: number };
-  /** Every Recovery this call created, including those from late classifications. */
-  recoveries: { partial: number; caughtUp: number; paidOff: number; amount: number };
 }
 
-/** The account fields the sync reads to detect recoveries, exits and hand corrections. */
+/** The account fields the sync reads to detect exits and hand corrections. */
 export interface SyncAccountState {
   id: string;
   externalId: string;
@@ -69,24 +69,6 @@ export interface AccountExitRecord {
   reenteredAt: Date | null;
 }
 
-export interface RecoveryCreate {
-  id: string;
-  portfolioId: string;
-  portfolioAccountId: string;
-  exitId: string | null;
-  kind: RecoveryKind;
-  installments: number;
-  amount: number;
-  detectedAt: Date;
-  previousSyncAt: Date;
-  hasGestion: boolean;
-  lastTouchAgentType: string | null;
-  lastTouchOutcome: string | null;
-  daysSinceLastTouch: number | null;
-  campaignIds: string[];
-  context: RecoveryContext;
-}
-
 /** One gestión as the snapshot reads it. */
 export interface ContactLogTouch {
   id: string;
@@ -103,7 +85,7 @@ export interface ContactLogTouch {
 type Where = Record<string, unknown>;
 
 /**
- * The Prisma surface recovery tracking writes through, inside one interactive transaction.
+ * The Prisma surface exits are recorded through, inside one interactive transaction.
  * Arguments are Prisma's own shapes; the sync and classify functions are the only callers.
  */
 export interface RecoveryTx {
@@ -116,12 +98,6 @@ export interface RecoveryTx {
     }>;
     updateMany(args: { where: Where; data: Where }): Promise<{ count: number }>;
   };
-  recovery: {
-    createMany(args: { data: RecoveryCreate[] }): Promise<{ count: number }>;
-  };
-  accountContactLog: {
-    findMany(args: { where: Where; select: Where }): Promise<ContactLogTouch[]>;
-  };
   paymentPromise: {
     findMany(args: { where: Where; select: Where }): Promise<{ portfolioAccountId: string }[]>;
     updateMany(args: { where: Where; data: Where }): Promise<{ count: number }>;
@@ -129,7 +105,7 @@ export interface RecoveryTx {
 }
 
 export interface RecoverySummary {
-  /** Σ amount of recoveries with a gestión between syncs, detected in the period. */
+  /** Σ amount of the counted payments dated in the period that are con gestión. */
   recovered: number;
   count: number;
   withoutGestion: number;
@@ -144,6 +120,16 @@ export interface RecoverySummary {
   averageAssignedPrincipal: number | null;
   /** Active accounts with no stored `outstandingPrincipal` now. Null without `portfolioId`. */
   accountsWithoutPrincipal: number | null;
+  /**
+   * The counted payments, with and without gestión, dated on the period's days with a known
+   * total, over `averageAssignedPrincipal` (0.0427 is 4.27%). Null without `portfolioId`, or
+   * when the average is null or 0.
+   */
+  collectionRate: number | null;
+  /** Days of the period, up to today, with a known principal total. Null without `portfolioId`. */
+  knownDays: number | null;
+  /** Days of the period, up to today. Null without `portfolioId`. */
+  periodDays: number | null;
 }
 
 export interface RecoveryBreakdownRow {
@@ -155,7 +141,7 @@ export interface RecoveryBreakdownRow {
 }
 
 export interface RecoveryBreakdown {
-  /** False only for CAMPAIGN: a recovery counts in full for every campaign that touched it. */
+  /** Always true: each payment counts once, under the keys of the gestión behind it. */
   additive: boolean;
   rows: RecoveryBreakdownRow[];
 }
@@ -166,11 +152,14 @@ export interface RecoveryListItem {
   portfolioAccountId: string;
   externalId: string;
   fullName: string;
-  kind: RecoveryKind;
-  installments: number;
+  /** The client's own id for the payment. */
+  paymentId: string;
+  /** The day the customer paid, `YYYY-MM-DD`. */
+  date: string;
   amount: number;
-  detectedAt: Date;
-  previousSyncAt: Date;
+  source: "CLIENT" | "CONSOLE";
+  /** False for a console payment that a client payment of the same stay replaced. */
+  counted: boolean;
   context: RecoveryContext;
 }
 
@@ -180,31 +169,29 @@ export interface ExitListItem {
   fullName: string;
   reason: ExitReason;
   exitedAt: Date;
+  /** The account's stored values when it left. */
   missedInstallments: number;
   termsAmount: number;
-  /** Stored missedInstallments × termsAmount at exit: an estimate until the exit is classified. */
-  amountIfRecovered: number;
   classifiedAt: Date | null;
 }
 
 export interface ClassifyExitsResult {
   classified: number;
-  recoveries: { caughtUp: number; paidOff: number; amount: number };
   promisesMet: number;
 }
 
+type Rows = Promise<Record<string, unknown>[]>;
+
 /** The Prisma surface the recovery read procedures query. */
 export interface RecoveryReadClient {
-  recovery: {
-    findMany(args: {
-      where: Where;
-      select?: Where;
-      include?: Where;
-      orderBy?: Where;
-      take?: number;
-      skip?: number;
-    }): Promise<Record<string, unknown>[]>;
-    count(args: { where: Where }): Promise<number>;
+  payment: {
+    findMany(args: { where: Where; select: Where }): Rows;
+  };
+  accountContactLog: {
+    findMany(args: { where: Where; select: Where }): Rows;
+  };
+  paymentPromise: {
+    findMany(args: { where: Where; select: Where }): Rows;
   };
   accountExit: {
     findMany(args: {

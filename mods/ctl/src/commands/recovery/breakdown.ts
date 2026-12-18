@@ -43,17 +43,15 @@ export default class Breakdown extends AuthenticatedCommand<typeof Breakdown> {
     for (const r of breakdown.rows) {
       row(r.key, r.name, String(r.amount), String(r.count));
     }
-    if (!byCampaign) {
+    if (breakdown.additive) {
       const amount = breakdown.rows.reduce((sum, r) => sum + r.amount, 0);
       const count = breakdown.rows.reduce((sum, r) => sum + r.count, 0);
       row("TOTAL", null, String(amount), String(count));
     }
 
     this.log(ui.toString());
-    if (byCampaign) {
-      this.log(
-        "Amounts are not additive: each campaign active on an account is credited the full amount."
-      );
+    if (!breakdown.additive) {
+      this.log("Amounts are not additive: a payment counts in more than one row.");
     }
   }
 }

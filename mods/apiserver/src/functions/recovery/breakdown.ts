@@ -4,20 +4,11 @@ import {
   type RecoveryBreakdown,
   type RecoveryBreakdownInput,
   type RecoveryBreakdownRow,
-  type RecoveryContext,
   type RecoveryReadClient,
   type WorkspaceSettingsClient
 } from "@qcobro/common";
 import { createGetWorkspaceSettings } from "../workspaceSettings/getWorkspaceSettings.js";
-import { periodRange, recoveryWhere } from "./period.js";
-
-interface BreakdownSource {
-  amount: number;
-  lastTouchAgentType: string | null;
-  lastTouchOutcome: string | null;
-  daysSinceLastTouch: number | null;
-  context: RecoveryContext;
-}
+import { countedPayments, readPayments, type ReadPayment } from "./payments.js";
 
 function daysBucket(days: number | null): string {
   const d = days ?? 0;
@@ -27,27 +18,32 @@ function daysBucket(days: number | null): string {
   return "8+";
 }
 
-/** The rows a recovery contributes to, by dimension: one each, or one per campaign. */
-function keysOf(
+/** The row a payment con gestión adds to, from the gestión behind it. */
+function keyOf(
   by: RecoveryBreakdownInput["by"],
-  r: BreakdownSource
-): { key: string; name: string | null }[] {
+  p: ReadPayment
+): { key: string; name: string | null } {
+  const touch = p.keyTouch!;
   switch (by) {
     case "CAMPAIGN":
-      return r.context.activeCampaigns.map((c) => ({ key: c.id, name: c.name }));
+      return touch.campaignId
+        ? { key: touch.campaignId, name: touch.campaign?.name ?? null }
+        : { key: "NONE", name: null };
     case "CHANNEL":
-      return [{ key: r.lastTouchAgentType ?? "NONE", name: null }];
+      return { key: touch.agentType, name: null };
     case "OUTCOME":
-      return [{ key: r.lastTouchOutcome ?? r.context.lastTouch?.path ?? "NONE", name: null }];
+      return { key: touch.outcome ?? touch.path ?? "NONE", name: null };
     case "DAYS_SINCE_TOUCH":
-      return [{ key: daysBucket(r.daysSinceLastTouch), name: null }];
+      return { key: daysBucket(p.context.daysSinceLastTouch), name: null };
   }
 }
 
 /**
  * Recuperado for a period broken down by campaign, channel, outcome or days since the last
- * gestión. Same base as `recovered`: only recoveries with a gestión between syncs. CAMPAIGN is
- * not additive, since a recovery counts in full for every campaign active on the account.
+ * gestión. Same base as `recovered`: the counted payments con gestión, each once. A payment adds
+ * to the keys of the last counting gestión or, when only a kept promise counts, of the gestión
+ * that recorded it; a gestión from another portfolio shows its own campaign. Every dimension adds
+ * up to `recovered`.
  */
 export function createRecoveryBreakdown(
   client: RecoveryReadClient & WorkspaceSettingsClient,
@@ -57,29 +53,21 @@ export function createRecoveryBreakdown(
 
   const fn = async (input: RecoveryBreakdownInput): Promise<RecoveryBreakdown> => {
     const settings = await getSettings(workspaceRef);
-    const range = periodRange(input.from, input.to, settings.timezone);
-    const rows = (await client.recovery.findMany({
-      where: { ...recoveryWhere(workspaceRef, range, input.portfolioId), hasGestion: true },
-      select: {
-        amount: true,
-        lastTouchAgentType: true,
-        lastTouchOutcome: true,
-        daysSinceLastTouch: true,
-        context: true
-      }
-    })) as unknown as BreakdownSource[];
+    const payments = await readPayments(client, workspaceRef, input, settings.timezone);
+    const withGestion = countedPayments(payments, input.portfolioId).filter(
+      (p) => p.context.hasGestion
+    );
 
     const totals = new Map<string, RecoveryBreakdownRow>();
-    for (const r of rows) {
-      for (const { key, name } of keysOf(input.by, r)) {
-        const row = totals.get(key) ?? { key, name, amount: 0, count: 0 };
-        row.amount += r.amount;
-        row.count++;
-        totals.set(key, row);
-      }
+    for (const p of withGestion) {
+      const { key, name } = keyOf(input.by, p);
+      const row = totals.get(key) ?? { key, name, amount: 0, count: 0 };
+      row.amount += p.amount;
+      row.count++;
+      totals.set(key, row);
     }
     return {
-      additive: input.by !== "CAMPAIGN",
+      additive: true,
       rows: [...totals.values()].sort((a, b) => b.amount - a.amount)
     };
   };

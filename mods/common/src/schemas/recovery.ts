@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkExitEntry, checkUniqueExits, EXIT_REASONS, exitEntrySchema } from "./portfolios.js";
+import { checkUniqueExits, EXIT_REASONS, exitEntrySchema } from "./portfolios.js";
 
 /** True for a real calendar date written as YYYY-MM-DD (rejects 2026-13-01 and 2026-02-30). */
 function isCalendarDate(v: string): boolean {
@@ -51,7 +51,6 @@ export const recoveryListInputSchema = z
   .object({
     ...period,
     portfolioId: z.string().min(1).optional(),
-    kind: z.enum(["PARTIAL", "CAUGHT_UP", "PAID_OFF"]).optional(),
     hasGestion: z.boolean().optional(),
     ...paging
   })
@@ -65,15 +64,13 @@ export const listExitsInputSchema = z.object({
 });
 export type ListExitsInput = z.infer<typeof listExitsInputSchema>;
 
-// Same entry rules as the sync's `exits`: CAUGHT_UP and PAID_OFF carry the installments now paid
-// and the installment amount.
+// Same entries as the sync's `exits`: an externalId and a reason.
 export const classifyExitsInputSchema = z
   .object({
     portfolioId: z.string().min(1),
     exits: z.array(exitEntrySchema).min(1).max(1000)
   })
   .superRefine((input, ctx) => {
-    input.exits.forEach((exit, i) => checkExitEntry(exit, ["exits", i], ctx));
     checkUniqueExits(input.exits, ctx);
   });
 export type ClassifyExitsInput = z.infer<typeof classifyExitsInputSchema>;

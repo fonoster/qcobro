@@ -28,7 +28,6 @@ export type {
   ClassifyExitsInput,
   ExitEntryInput,
   ExitReason,
-  RecoveryKind,
   RecoveryContext,
   RecoverySummary,
   RecoveryBreakdown,

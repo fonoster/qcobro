@@ -17,7 +17,10 @@ interface ExitRow {
   portfolioAccount: { externalId: string; fullName: string };
 }
 
-/** A portfolio's open exits (accounts that left and haven't come back), newest first. */
+/**
+ * A portfolio's open exits (accounts that left and haven't come back), newest first, with the
+ * account's stored missedInstallments and termsAmount when it left.
+ */
 export function createListExits(client: RecoveryReadClient, workspaceRef: string) {
   const fn = async (input: ListExitsInput): Promise<{ items: ExitListItem[]; total: number }> => {
     const where = {
@@ -36,21 +39,16 @@ export function createListExits(client: RecoveryReadClient, workspaceRef: string
       }),
       client.accountExit.count({ where })
     ]);
-    const items = (rows as unknown as ExitRow[]).map((e) => {
-      const missedInstallments = e.missedInstallments ?? 0;
-      const termsAmount = e.termsAmount ?? 0;
-      return {
-        id: e.id,
-        externalId: e.portfolioAccount.externalId,
-        fullName: e.portfolioAccount.fullName,
-        reason: e.reason,
-        exitedAt: e.exitedAt,
-        missedInstallments,
-        termsAmount,
-        amountIfRecovered: missedInstallments * termsAmount,
-        classifiedAt: e.classifiedAt
-      };
-    });
+    const items = (rows as unknown as ExitRow[]).map((e) => ({
+      id: e.id,
+      externalId: e.portfolioAccount.externalId,
+      fullName: e.portfolioAccount.fullName,
+      reason: e.reason,
+      exitedAt: e.exitedAt,
+      missedInstallments: e.missedInstallments ?? 0,
+      termsAmount: e.termsAmount ?? 0,
+      classifiedAt: e.classifiedAt
+    }));
     return { items, total };
   };
 

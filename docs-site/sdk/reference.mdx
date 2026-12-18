@@ -92,13 +92,13 @@ Detalle de cada método en [Gestionar carteras](/sdk/portfolios) y
 
 Accesible vía `client.recovery`. No se construye directamente. Todos los métodos están acotados
 al workspace activo y validan su entrada en el cliente. `from` y `to` son fechas `YYYY-MM-DD`,
-ambas incluidas, en la zona horaria del workspace.
+ambas incluidas. Recuperado sale solo de los pagos que envías en `recentPayments`.
 
 | Método | Firma | Descripción |
 | --- | --- | --- |
-| `summary` | `({ from, to, portfolioId? }) => Promise<RecoverySummary>` | Importe recuperado en un período, con y sin gestión, y las salidas por clasificar. |
-| `breakdown` | `({ by, from, to, portfolioId? }) => Promise<RecoveryBreakdown>` | Importe recuperado desglosado por `CAMPAIGN`, `CHANNEL`, `OUTCOME` o `DAYS_SINCE_TOUCH`. |
-| `list` | `({ from, to, portfolioId?, kind?, hasGestion?, limit?, offset? }) => Promise<{ items: RecoveryListItem[]; total }>` | Lista una página de las recuperaciones detectadas en un período. |
+| `summary` | `({ from, to, portfolioId? }) => Promise<RecoverySummary>` | Los pagos de un período, con y sin gestión, y las salidas por clasificar. |
+| `breakdown` | `({ by, from, to, portfolioId? }) => Promise<RecoveryBreakdown>` | Los pagos con gestión desglosados por `CAMPAIGN`, `CHANNEL`, `OUTCOME` o `DAYS_SINCE_TOUCH`. |
+| `list` | `({ from, to, portfolioId?, hasGestion?, limit?, offset? }) => Promise<{ items: RecoveryListItem[]; total }>` | Lista una página de los pagos de un período, cada uno con `paymentId`, `date`, `amount`, `source` y `counted`. |
 
 Detalle de cada método y de sus respuestas en [Leer la recuperación](/sdk/recovery).
 

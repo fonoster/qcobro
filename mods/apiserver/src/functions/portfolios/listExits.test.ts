@@ -22,7 +22,7 @@ const exit = (id: string, fields: Record<string, unknown> = {}) => ({
 });
 
 describe("portfolios.listExits", () => {
-  it("returns only open exits with the requested reason, with amountIfRecovered", async () => {
+  it("returns only open exits with the requested reason and the stored values", async () => {
     const client = readClient({
       exits: [
         exit("e1"),
@@ -45,7 +45,6 @@ describe("portfolios.listExits", () => {
         exitedAt: new Date("2026-11-12T12:00:00Z"),
         missedInstallments: 3,
         termsAmount: 2500,
-        amountIfRecovered: 7500,
         classifiedAt: null
       }
     ]);
@@ -55,5 +54,11 @@ describe("portfolios.listExits", () => {
     const client = readClient({ exits: [exit("e1"), exit("e2", { reason: "WRITTEN_OFF" })] });
     const result = await createListExits(client as never, "ws")({ portfolioId: "p1" });
     assert.equal(result.total, 2);
+  });
+
+  it("returns no estimate of money", async () => {
+    const client = readClient({ exits: [exit("e1")] });
+    const result = await createListExits(client as never, "ws")({ portfolioId: "p1" });
+    assert.equal("amountIfRecovered" in result.items[0]!, false);
   });
 });

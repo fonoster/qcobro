@@ -80,18 +80,17 @@ server does nothing but authenticate with them and delegate every tool call to t
    use `portfolios_update_account` to change contact data alone.
 9. `portfolios_sync_accounts` — synchronizes a batch of account rows into a portfolio
    (`portfolioId`, `mode`: `APPEND_ONLY` | `UPDATE_EXISTING` | `REPLACE`, `rows`, optional
-   `exits`: accounts that left, each with a `reason`; `CAUGHT_UP` and `PAID_OFF` exits also need
-   `missedInstallments` and `termsAmount`).
+   `exits`: accounts that left, each with an `externalId` and a `reason`).
 10. `portfolios_list_exits` — lists the accounts that left a portfolio and have not come back
     (`portfolioId`, optional `reason`, `limit`/`offset`), with the total count.
 11. `portfolios_classify_exits` — assigns a reason to exits recorded as `UNKNOWN` (`portfolioId`,
-    `exits`); `CAUGHT_UP` and `PAID_OFF` record a recovery of `missedInstallments × termsAmount`.
-12. `recovery_summary` — gets the amount recovered in a period (`from`/`to`, `YYYY-MM-DD`,
-    inclusive), optionally for one `portfolioId`.
-13. `recovery_breakdown` — breaks down the amount recovered in a period `by` `CAMPAIGN`,
-    `CHANNEL`, `OUTCOME` or `DAYS_SINCE_TOUCH`. `CAMPAIGN` amounts are not additive.
-14. `recovery_list` — lists a page of the recoveries detected in a period (optional
-    `portfolioId`, `kind`, `hasGestion`, `limit`/`offset`), with the total count.
+    `exits`). A reason adds no money.
+12. `recovery_summary` — sums the payments the client sent for a period, with and without a
+    gestión (`from`/`to`, `YYYY-MM-DD`, inclusive), optionally for one `portfolioId`.
+13. `recovery_breakdown` — breaks down the payments with a gestión in a period `by` `CAMPAIGN`,
+    `CHANNEL`, `OUTCOME` or `DAYS_SINCE_TOUCH`. The rows add up to the total.
+14. `recovery_list` — lists a page of the payments dated in a period (optional `portfolioId`,
+    `hasGestion`, `limit`/`offset`), with the total count. It no longer takes `kind`.
 
 Every tool's input is validated against the exact same Zod schema the SDK method it delegates to
 already validates against — no separate rules to drift out of sync. The exception is

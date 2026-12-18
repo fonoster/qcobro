@@ -36,20 +36,13 @@ export default class ListExits extends AuthenticatedCommand<typeof ListExits> {
         ...cells.map((text, i) => ({
           text,
           padding: [0, 0, 0, 0] as [number, number, number, number],
-          width: [13, 20, 30, 13, 14, undefined][i]
+          width: [13, 20, 30, 13, undefined][i]
         }))
       );
 
-    row(["EXITED", "EXTERNAL ID", "NAME", "REASON", "INSTALLMENTS", "AMOUNT IF RECOVERED"]);
+    row(["EXITED", "EXTERNAL ID", "NAME", "REASON", "INSTALLMENTS"]);
     for (const e of page.items) {
-      row([
-        isoDate(e.exitedAt),
-        e.externalId,
-        e.fullName,
-        e.reason,
-        String(e.missedInstallments),
-        String(e.amountIfRecovered)
-      ]);
+      row([isoDate(e.exitedAt), e.externalId, e.fullName, e.reason, String(e.missedInstallments)]);
     }
 
     this.log(ui.toString());

@@ -21,7 +21,7 @@ import {
 } from "./syncPlan.js";
 import { lockPortfolio, recordPortfolioTotals } from "./portfolioTotals.js";
 import { applyPayments } from "./applyPayments.js";
-import { buildRecoveryContext, CONTACT_LOG_TOUCH_SELECT } from "./recoveryContext.js";
+import { buildRecoveryContext } from "./recoveryContext.js";
 
 // A whole portfolio is written in one transaction; Prisma's 5 s default would roll it back.
 const SYNC_TIMEOUT_MS = 60_000;
@@ -274,14 +274,6 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
                 termsAmount: row.termsAmount
               };
             });
-            const earliest = new Date(Math.min(...leaving.map((e) => e.previousSyncAt.getTime())));
-            const logs = await tx.accountContactLog.findMany({
-              where: {
-                portfolioAccountId: { in: leaving.map((e) => e.portfolioAccountId) },
-                contactedAt: { gt: earliest, lte: now }
-              },
-              select: CONTACT_LOG_TOUCH_SELECT
-            });
             await tx.portfolioAccount.updateMany({
               where: { id: { in: leaving.map((e) => e.portfolioAccountId) } },
               data: { archivedAt: now, syncRejectedAt: null }
@@ -289,10 +281,11 @@ export function createPortfolioSync(client: PrismaClient, workspaceRef: string) 
             await tx.accountExit.createMany({
               data: leaving.map((exit) => ({
                 ...exit,
+                // Exits keep a context column; it records no gestiones now.
                 context: buildRecoveryContext(
-                  logs,
+                  [],
                   exit.portfolioAccountId,
-                  exit.previousSyncAt,
+                  now,
                   now
                 ) as unknown as Prisma.InputJsonValue
               }))
