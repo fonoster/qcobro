@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [5.0.0](https://github.com/fonoster/qcobro/compare/v4.9.0...v5.0.0) (2026-12-18)
+
+- feat(recovery)!: count only the payments clients send in Recuperado, and show the collection rate per portfolio (#298) ([2ec4afd](https://github.com/fonoster/qcobro/commit/2ec4afdc3994b05acba73021274fd73b0f6bcd12)), closes [#298](https://github.com/fonoster/qcobro/issues/298) [#279](https://github.com/fonoster/qcobro/issues/279) [#281](https://github.com/fonoster/qcobro/issues/281)
+
+### BREAKING CHANGES
+
+- recovery.list no longer takes kind and returns payments (paymentId, date, amount,
+  source, counted) instead of estimates. SyncResult and ClassifyExitsResult drop recoveries,
+  ExitListItem drops amountIfRecovered, and @qcobro/sdk no longer exports RecoveryKind. The CLI's
+  recovery:list drops --kind. To migrate: send recentPayments in portfolios.sync, stop sending kind,
+  and read the new list item fields.
+
+Signed-off-by: Pedro Sanders <psanders@fonoster.com>
+
 # [4.9.0](https://github.com/fonoster/qcobro/compare/v4.8.0...v4.9.0) (2026-12-18)
 
 ### Features
