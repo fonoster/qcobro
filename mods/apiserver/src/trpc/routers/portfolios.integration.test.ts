@@ -259,7 +259,7 @@ describe("portfolios router (integration)", { skip: !RUN ? "no DATABASE_URL" : f
         "{{principalAmount}} {{termsAmount}} {{termsLength}} {{daysPastDue}} {{missedInstallments}}",
         context
       ),
-      "   0 0"
+      "    "
     );
     assert.equal(context.isDue, false);
 

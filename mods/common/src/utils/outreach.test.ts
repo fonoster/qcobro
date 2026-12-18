@@ -75,6 +75,12 @@ describe("renderTemplate + buildOutreachContext", () => {
     assert.equal(renderTemplate(names, unknown), "|||");
     const old = "{{principalAmount}}|{{termsAmount}}|{{termsFrequency}}|{{termsLength}}";
     assert.equal(renderTemplate(old, unknown), "|||");
+    const counts = buildOutreachContext(
+      { ...makeAccount(), daysPastDue: null, missedInstallments: null },
+      { currency: "CRC", locale: esDO }
+    );
+    assert.equal(renderTemplate("{{daysPastDue}}|{{missedInstallments}}", counts), "|");
+    assert.equal(counts.isDue, false);
   });
 
   it("renders a missing field as empty without throwing", () => {
