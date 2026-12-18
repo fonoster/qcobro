@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { on } from "node:events";
+import { TRPCError } from "@trpc/server";
 import {
   agentTypeSchema,
   campaignStatusSchema,
@@ -107,9 +108,24 @@ const contactLogRouter = router({
     };
   }),
 
-  create: workspaceProcedure
-    .input(createContactLogSchema)
-    .mutation(({ input, ctx }) => createCreateContactLog(ctx.prisma as never, ctx.timezone)(input)),
+  // Only on an account of the caller's workspace: another workspace's account answers NOT_FOUND,
+  // the same as one that doesn't exist.
+  create: workspaceProcedure.input(createContactLogSchema).mutation(async ({ input, ctx }) => {
+    const account = await ctx.prisma.portfolioAccount.findFirst({
+      where: {
+        id: input.portfolioAccountId,
+        portfolio: { workspaceRef: ctx.workspace.accessKeyId }
+      },
+      select: { id: true }
+    });
+    if (!account) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: `Account ${input.portfolioAccountId} not found`
+      });
+    }
+    return createCreateContactLog(ctx.prisma as never, ctx.timezone)(input);
+  }),
 
   // Generate (and persist) the AI analysis for a gestión from its transcript. The
   // gestión is workspace-scoped first; generation no-ops when insights are disabled,
