@@ -17,8 +17,8 @@ underlying transport's `query`/`mutate` idiom. Results SHALL be typed from the s
 #### Scenario: Methods are discoverable on the client
 
 - **WHEN** a developer accesses `client.portfolios`
-- **THEN** it provides `list`, `get`, `create`, `update`, `delete`, `listAccounts`, and
-  `syncAccounts` methods that each return a typed promise
+- **THEN** it provides `list`, `get`, `create`, `update`, `delete`, `listAccounts`,
+  `updateAccount`, `sync` and `syncAccounts` methods that each return a typed promise
 
 ### Requirement: List and read portfolios
 
@@ -66,8 +66,11 @@ portfolio SHALL NOT carry a currency — currency is a workspace-level setting (
 
 ### Requirement: List and synchronize accounts
 
-`client.portfolios.listAccounts` SHALL return a page of a portfolio's accounts with a total count.
-`client.portfolios.syncAccounts` SHALL synchronize a batch of account rows into a portfolio using one
+`client.portfolios.listAccounts` SHALL return a page of a portfolio's accounts with a total count,
+validating its input with the server's own `listAccountsInputSchema`, so `status` and `search`
+reach the server. `client.portfolios.updateAccount` SHALL correct one account's `fullName`,
+`phone` or `email` with the server's `updateAccountInputSchema`: an omitted field is unchanged and
+`null` clears `phone` or `email`. `client.portfolios.syncAccounts` SHALL synchronize a batch of account rows into a portfolio using one
 of the supported modes: `APPEND_ONLY`, `UPDATE_EXISTING`, or `REPLACE`.
 
 #### Scenario: List accounts with paging
@@ -75,16 +78,58 @@ of the supported modes: `APPEND_ONLY`, `UPDATE_EXISTING`, or `REPLACE`.
 - **WHEN** `listAccounts({ portfolioId, limit, offset })` is called
 - **THEN** the matching page of accounts and the total count are returned
 
+#### Scenario: Filter accounts by status and text
+
+- **WHEN** `listAccounts({ portfolioId, search: "ana", status: "UNKNOWN" })` is called
+- **THEN** the request carries both `search` and `status`
+
+#### Scenario: Correct one account's phone
+
+- **WHEN** `updateAccount({ portfolioId, externalId, phone })` is called
+- **THEN** the request carries only `portfolioId`, `externalId` and `phone`
+
 #### Scenario: Synchronize accounts
 
 - **WHEN** `syncAccounts({ portfolioId, mode, rows })` is called with valid rows and a supported mode
 - **THEN** the accounts are synchronized into the portfolio according to the mode
 
+### Requirement: Sync a portfolio with one status per account
+
+`client.portfolios.sync` SHALL send `portfolios.sync` with the input as given, after validating it
+only with the shape schema `portfolioSyncInputSchema`: entry values are judged by the server and
+come back in the result's `rejected` and `warnings`. It SHALL return the server's
+`PortfolioSyncResult` unchanged, and the call SHALL travel on a request of its own, never batched
+with another call.
+
+#### Scenario: A bad entry value reaches the server
+
+- **WHEN** `sync` is called with one entry whose `outstandingBalance` is negative
+- **THEN** the request is sent, and the result's `rejected` names that entry
+
+#### Scenario: Two syncs started together
+
+- **WHEN** two `sync` calls are started together
+- **THEN** they travel as two requests
+
 ### Requirement: Client-side input validation
 
 Before sending a request, each `portfolios` method SHALL validate its input against the shared
-`@qcobro/common` schema for that operation. Invalid input SHALL be rejected with a structured
-validation error and SHALL NOT result in a network request.
+`@qcobro/common` schema for that operation; for `sync` that is the shape schema alone. Invalid
+input SHALL be rejected with a structured validation error and SHALL NOT result in a network
+request. A server response with `BAD_REQUEST` carrying `data.validation` SHALL be thrown, by every
+SDK method, as the same `ValidationError`, with the server's `field`, `code` and `message` in
+`fieldErrors`.
+
+#### Scenario: sync without missingAccounts
+
+- **WHEN** `sync` is called without `missingAccounts`
+- **THEN** it throws `ValidationError` with the code `REQUIRED` and no request is sent
+
+#### Scenario: A server-side validation failure
+
+- **WHEN** the server answers `sync` with a `BAD_REQUEST` whose `data.validation` carries
+  `EMPTY_REMOVE`
+- **THEN** the SDK throws `ValidationError` with that code in `fieldErrors`
 
 #### Scenario: Invalid input rejected before the request
 

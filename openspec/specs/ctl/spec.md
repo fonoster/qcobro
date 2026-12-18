@@ -88,9 +88,15 @@ remove a configured workspace.
 
 ### Requirement: Portfolio commands
 
-`qcobro portfolios:sync`, `portfolios:list`, and `portfolios:get` SHALL wrap
-`client.portfolios.syncAccounts`, `client.portfolios.list`, and `client.portfolios.get`
-respectively, using the active workspace's authenticated client.
+`qcobro portfolios:sync`, `portfolios:list`, `portfolios:get` and `portfolios:update-account` SHALL
+wrap `client.portfolios.syncAccounts`, `client.portfolios.list`, `client.portfolios.get` and
+`client.portfolios.updateAccount` respectively, using the active workspace's authenticated client.
+With `--missing-accounts REMOVE|KEEP`, `portfolios:sync` SHALL instead call
+`client.portfolios.sync` with the file's entries, refuse `--mode` and `--exits`, accept `--dry-run`
+and `--json`, and exit 0 when everything was saved, 1 when the call failed and nothing was saved,
+and 3 when it saved with rejected entries or a `VALUE_DROPPED` or `LARGE_REMOVAL` warning. Its
+text output SHALL print every non-zero counter, and rejected entries and warnings by index,
+`externalId`, field and code, never names or phones.
 
 #### Scenario: Syncing a portfolio's accounts from a file
 
@@ -98,6 +104,19 @@ respectively, using the active workspace's authenticated client.
 <mode>`
 - **THEN** the CLI reads and parses the file, calls `client.portfolios.syncAccounts` with
   the portfolio id, mode, and parsed rows, and reports the result
+
+#### Scenario: Syncing a portfolio with one status per account
+
+- **WHEN** a developer runs `portfolios:sync --portfolio-id <id> --missing-accounts REMOVE --file
+accounts.json`
+- **THEN** the CLI calls `client.portfolios.sync`, prints the result's counters, and exits 0 when
+  everything was saved, 1 when the call failed, or 3 when entries were rejected or a
+  `VALUE_DROPPED` or `LARGE_REMOVAL` warning came back
+
+#### Scenario: Mixing the two sync forms is refused
+
+- **WHEN** `--missing-accounts` is passed together with `--mode` or `--exits`
+- **THEN** the CLI fails with exit 1 before calling the API
 
 #### Scenario: Listing portfolios
 

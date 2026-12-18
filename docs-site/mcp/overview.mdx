@@ -100,7 +100,9 @@ hace más que autenticarse con ellas y delegar cada llamada al SDK.
 | `portfolios_create`         | Crea una cartera (`name`, `clientId`).                                                                                                                                                                                                                                                                   |
 | `portfolios_update`         | Actualiza una cartera; `archived: true`/`false` archiva o restaura.                                                                                                                                                                                                                                      |
 | `portfolios_delete`         | Elimina una cartera por `id`.                                                                                                                                                                                                                                                                            |
-| `portfolios_list_accounts`  | Lista una página de cuentas de una cartera (`portfolioId`, `limit`/`offset` opcionales), con el total.                                                                                                                                                                                                   |
+| `portfolios_list_accounts`  | Lista una página de cuentas de una cartera (`portfolioId`; `status`, `search` y `limit`/`offset` opcionales), con el total. `status` es `IN_PORTFOLIO` por defecto; otro estado lista las cuentas que salieron con él.                                                                                   |
+| `portfolios_update_account` | Corrige a mano el `fullName`, el `phone` o el `email` de una cuenta (`portfolioId`, `externalId`). Un campo omitido no cambia; `null` borra el teléfono o el correo.                                                                                                                                     |
+| `portfolios_sync`           | Envía cuentas de una cartera, cada una con su `status` (`portfolioId`, `accounts`, `dryRun` opcional). Siempre deja como están las cuentas que no envía. Una cuenta `IN_PORTFOLIO` reemplaza la cuenta completa; para cambiar solo los datos de contacto, usa `portfolios_update_account`.               |
 | `portfolios_sync_accounts`  | Sincroniza un lote de cuentas en una cartera (`portfolioId`, `mode`: `APPEND_ONLY` \| `UPDATE_EXISTING` \| `REPLACE`, `rows`). Con `exits` opcional informa las cuentas que salieron, cada una con su `reason`; las salidas `CAUGHT_UP` y `PAID_OFF` llevan además `missedInstallments` y `termsAmount`. |
 | `portfolios_list_exits`     | Lista las cuentas que salieron de una cartera y no han vuelto (`portfolioId`, `reason` opcional, `limit`/`offset`), con el total.                                                                                                                                                                        |
 | `portfolios_classify_exits` | Da un motivo a las salidas registradas como `UNKNOWN` (`portfolioId`, `exits`). `CAUGHT_UP` y `PAID_OFF` registran una recuperación de `missedInstallments × termsAmount`.                                                                                                                               |
@@ -110,8 +112,9 @@ hace más que autenticarse con ellas y delegar cada llamada al SDK.
 
 <Note>
   Cada herramienta valida su entrada contra el mismo esquema que ya valida el método del SDK al que
-  delega: no hay reglas paralelas que puedan desincronizarse. Una entrada inválida se rechaza antes
-  de que cualquier petición llegue a la API de QCobro.
+  delega: no hay reglas paralelas que puedan desincronizarse. La excepción es `portfolios_sync`, que
+  rechaza cualquier campo desconocido, arriba o en una cuenta, en lugar de ignorarlo. Una entrada
+  inválida se rechaza antes de que cualquier petición llegue a la API de QCobro.
 </Note>
 
 ## Solución de problemas
@@ -134,4 +137,3 @@ Si una llamada a una herramienta falla con un error de autenticación, comprueba
     El detalle de cada operación de carteras, desde el lado del SDK.
   </Card>
 </CardGroup>
-

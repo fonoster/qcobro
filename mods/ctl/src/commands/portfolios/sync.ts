@@ -52,8 +52,13 @@ function describeResult(result: PortfolioSyncResult): string[] {
 }
 
 export default class Sync extends AuthenticatedCommand<typeof Sync> {
-  static override readonly description =
-    "synchronize a portfolio from a JSON file. With --missing-accounts, the file is one entry per account with its status; it exits 0 when everything was saved, 1 when nothing was, 3 when it was saved with rejected entries or a VALUE_DROPPED or LARGE_REMOVAL warning";
+  static override readonly description = `synchronize a portfolio from a JSON file
+
+With --missing-accounts, the file holds one entry per account with its status, sent to
+portfolios.sync. Exit codes: 0 everything was saved; 1 the call failed and nothing was saved;
+3 saved, with rejected entries or a VALUE_DROPPED or LARGE_REMOVAL warning.
+
+Without it, the file holds account rows, merged with --mode, and --exits records accounts that left.`;
   static override readonly examples = [
     "<%= config.bin %> <%= command.id %> --portfolio-id <id> --missing-accounts REMOVE --file accounts.json",
     "<%= config.bin %> <%= command.id %> --portfolio-id <id> --missing-accounts KEEP --file accounts.json --dry-run --json",

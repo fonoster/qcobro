@@ -1,6 +1,6 @@
 ---
 title: "Gestionar carteras"
-description: "Lista, obtén, crea, actualiza, archiva y elimina carteras, lista sus cuentas y clasifica sus salidas con client.portfolios."
+description: "Lista, obtén, crea, actualiza, archiva y elimina carteras, lista y corrige sus cuentas y clasifica sus salidas con client.portfolios."
 ---
 
 Una **cartera** agrupa las cuentas de deuda que QCobro gestiona para un cliente. El recurso
@@ -9,7 +9,8 @@ Una **cartera** agrupa las cuentas de deuda que QCobro gestiona para un cliente.
 Todos los métodos están **acotados al workspace activo**: necesitas un `Client` autenticado
 con un workspace seleccionado. Las entradas se validan en el cliente contra los esquemas
 compartidos de `@qcobro/common` **antes** de enviar la petición: una entrada inválida lanza un
-`ValidationError` y nunca llega a la red.
+`ValidationError` y nunca llega a la red. La excepción es [`sync`](/sdk/sync), que solo revisa la
+forma de la llamada y deja que la API juzgue cada cuenta.
 
 ## Lista las carteras
 
@@ -97,7 +98,8 @@ await client.portfolios.delete({ id: "f47ac10b-..." });
 ## Lista las cuentas de una cartera
 
 `listAccounts` devuelve una página de las cuentas de una cartera junto con el total. Acota la
-página con `limit` (1–200) y `offset`.
+página con `limit` (1–200) y `offset`. Por defecto lista las cuentas en la cartera; pasa otro
+`status` para listar las que salieron con él, y `search` para buscar por texto.
 
 ```ts
 const { items, total } = await client.portfolios.listAccounts({
@@ -105,15 +107,29 @@ const { items, total } = await client.portfolios.listAccounts({
   limit: 50,
   offset: 0
 });
+
+// Las cuentas que salieron pagadas cuyo nombre, externalId o teléfono contiene "pérez".
+const paid = await client.portfolios.listAccounts({
+  portfolioId: "f47ac10b-...",
+  status: "PAID_OFF",
+  search: "pérez"
+});
 ```
 
 <ParamField body="portfolioId" type="string" required>
   Id de la cartera cuyas cuentas listar.
 </ParamField>
-<ParamField body="limit" type="number">
+<ParamField body="status" type="string" default="IN_PORTFOLIO">
+  `IN_PORTFOLIO` lista las cuentas en la cartera; `CAUGHT_UP`, `PAID_OFF`, `WRITTEN_OFF`, `OTHER` o
+  `UNKNOWN` lista las que salieron con ese estado.
+</ParamField>
+<ParamField body="search" type="string">
+  Texto contenido en el nombre, el `externalId` o el teléfono. Vacío no filtra.
+</ParamField>
+<ParamField body="limit" type="number" default="50">
   Número máximo de cuentas a devolver (1–200).
 </ParamField>
-<ParamField body="offset" type="number">
+<ParamField body="offset" type="number" default="0">
   Número de cuentas a omitir desde el inicio (para paginar).
 </ParamField>
 
@@ -130,9 +146,38 @@ Cada cuenta trae su `status`: `IN_PORTFOLIO` mientras está en la cartera. Tambi
   Monto de la cuota; `null` si no se conoce.
 </ResponseField>
 
-<Note>
-  `listAccounts` lista las cuentas en la cartera. El SDK aún no permite filtrar por otro `status`.
-</Note>
+## Corrige los datos de contacto de una cuenta
+
+`updateAccount` corrige a mano el `fullName`, el `phone` o el `email` de una cuenta en la
+cartera, sin tocar nada más. Un campo que omites no cambia; `null` borra el teléfono o el correo.
+El nombre no se puede borrar.
+
+```ts
+await client.portfolios.updateAccount({
+  portfolioId: "f47ac10b-...",
+  externalId: "PR-000123",
+  phone: "+18095550188"
+});
+```
+
+<ParamField body="portfolioId" type="string" required>
+  Id de la cartera.
+</ParamField>
+<ParamField body="externalId" type="string" required>
+  Tu identificador de la cuenta.
+</ParamField>
+<ParamField body="fullName" type="string">
+  Nuevo nombre.
+</ParamField>
+<ParamField body="phone" type="string | null">
+  Nuevo teléfono con código de país (E.164), o `null` para borrarlo.
+</ParamField>
+<ParamField body="email" type="string | null">
+  Nuevo correo, o `null` para borrarlo.
+</ParamField>
+
+La corrección se mantiene mientras tu sincronización siga enviando el valor que la cuenta tenía
+antes, o ninguno. Cuando tu sistema envía un valor nuevo, ese valor la reemplaza.
 
 ## Lista las salidas de una cartera
 
@@ -239,6 +284,9 @@ las promesas de pago que esa salida había expirado pasan a **Cumplida**.
 ## Siguientes pasos
 
 <CardGroup cols={2}>
+  <Card title="Sincronizar una cartera" icon="arrows-rotate" href="/sdk/sync">
+    Envía cada cuenta con su estado en una sola llamada.
+  </Card>
   <Card title="Sincronizar cuentas" icon="arrows-rotate" href="/sdk/sync-accounts">
     Carga y mantiene las cuentas de una cartera por lotes desde tu sistema de origen.
   </Card>

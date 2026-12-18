@@ -69,25 +69,35 @@ server does nothing but authenticate with them and delegate every tool call to t
 4. `portfolios_update` — updates a portfolio; set `archived: true`/`false` to archive/restore.
 5. `portfolios_delete` — deletes a portfolio by `id`.
 6. `portfolios_list_accounts` — lists a page of a portfolio's accounts (`portfolioId`, optional
-   `limit`/`offset`), with the total count.
-7. `portfolios_sync_accounts` — synchronizes a batch of account rows into a portfolio
+   `status`, `search`, `limit`/`offset`), with the total count. `status` defaults to
+   `IN_PORTFOLIO`; any other status lists the accounts that left with it.
+7. `portfolios_update_account` — corrects one account's `fullName`, `phone` or `email` by hand
+   (`portfolioId`, `externalId`); an omitted field is unchanged and `null` clears `phone` or
+   `email`.
+8. `portfolios_sync` — sends accounts of a portfolio, one entry per account with its `status`
+   (`portfolioId`, `accounts`, optional `dryRun`). It always sends `missingAccounts: "KEEP"`, so
+   the accounts not sent are left as they are. An `IN_PORTFOLIO` entry replaces the whole account;
+   use `portfolios_update_account` to change contact data alone.
+9. `portfolios_sync_accounts` — synchronizes a batch of account rows into a portfolio
    (`portfolioId`, `mode`: `APPEND_ONLY` | `UPDATE_EXISTING` | `REPLACE`, `rows`, optional
    `exits`: accounts that left, each with a `reason`; `CAUGHT_UP` and `PAID_OFF` exits also need
    `missedInstallments` and `termsAmount`).
-8. `portfolios_list_exits` — lists the accounts that left a portfolio and have not come back
-   (`portfolioId`, optional `reason`, `limit`/`offset`), with the total count.
-9. `portfolios_classify_exits` — assigns a reason to exits recorded as `UNKNOWN` (`portfolioId`,
-   `exits`); `CAUGHT_UP` and `PAID_OFF` record a recovery of `missedInstallments × termsAmount`.
-10. `recovery_summary` — gets the amount recovered in a period (`from`/`to`, `YYYY-MM-DD`,
+10. `portfolios_list_exits` — lists the accounts that left a portfolio and have not come back
+    (`portfolioId`, optional `reason`, `limit`/`offset`), with the total count.
+11. `portfolios_classify_exits` — assigns a reason to exits recorded as `UNKNOWN` (`portfolioId`,
+    `exits`); `CAUGHT_UP` and `PAID_OFF` record a recovery of `missedInstallments × termsAmount`.
+12. `recovery_summary` — gets the amount recovered in a period (`from`/`to`, `YYYY-MM-DD`,
     inclusive), optionally for one `portfolioId`.
-11. `recovery_breakdown` — breaks down the amount recovered in a period `by` `CAMPAIGN`,
+13. `recovery_breakdown` — breaks down the amount recovered in a period `by` `CAMPAIGN`,
     `CHANNEL`, `OUTCOME` or `DAYS_SINCE_TOUCH`. `CAMPAIGN` amounts are not additive.
-12. `recovery_list` — lists a page of the recoveries detected in a period (optional
+14. `recovery_list` — lists a page of the recoveries detected in a period (optional
     `portfolioId`, `kind`, `hasGestion`, `limit`/`offset`), with the total count.
 
 Every tool's input is validated against the exact same Zod schema the SDK method it delegates to
-already validates against — no separate rules to drift out of sync. Invalid input is rejected
-before any request reaches the QCobro API.
+already validates against — no separate rules to drift out of sync. The exception is
+`portfolios_sync`: its input is a strict object at every depth, so an unknown key (a misspelled
+field, or `missingAccounts`) is refused instead of dropped. Invalid input is rejected before any
+request reaches the QCobro API.
 
 ## Testing with the MCP Inspector
 

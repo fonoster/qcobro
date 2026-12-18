@@ -1,6 +1,6 @@
 ---
 title: "Validación y errores"
-description: "El SDK valida las entradas en el cliente contra los esquemas compartidos y lanza un ValidationError estructurado, con detalle por campo."
+description: "El SDK lanza un ValidationError estructurado, con detalle por campo, tanto si la entrada falla en el cliente como si la rechaza la API."
 ---
 
 El SDK valida las entradas de cada método **en el cliente**, contra los mismos esquemas de
@@ -32,8 +32,7 @@ Un `ValidationError` lleva un código estable, un mensaje legible y una lista de
 campo.
 
 <ResponseField name="code" type="string">
-  Siempre `"VALIDATION_ERROR"`. Úsalo para distinguir los fallos de validación de otros
-  errores.
+  Siempre `"VALIDATION_ERROR"`. Úsalo para distinguir los fallos de validación de otros errores.
 </ResponseField>
 <ResponseField name="message" type="string">
   Resumen legible que combina los errores de campo (por ejemplo `name: ...; clientId: ...`).
@@ -45,14 +44,15 @@ campo.
 Cada entrada de `fieldErrors` tiene esta forma:
 
 <ResponseField name="field" type="string">
-  Ruta del campo inválido (por ejemplo `rows.0.email`), o `"root"` si el error no es de un
-  campo concreto.
+  Ruta del campo inválido (por ejemplo `rows.0.email`), o `"root"` si el error no es de un campo
+  concreto.
 </ResponseField>
 <ResponseField name="message" type="string">
   Descripción legible del fallo de ese campo.
 </ResponseField>
 <ResponseField name="code" type="string">
-  Código del fallo (por ejemplo `too_small`, `invalid_type`), proveniente del esquema.
+  Código del fallo (por ejemplo `too_small`, `invalid_type`), proveniente del esquema. En
+  [`sync`](/sdk/sync) es un código propio de QCobro; consulta la tabla de abajo.
 </ResponseField>
 
 ## Serializa el error
@@ -62,7 +62,11 @@ representación serializable.
 
 ```ts
 try {
-  await client.portfolios.syncAccounts({ portfolioId: "f47ac10b-...", mode: "APPEND_ONLY", rows: [] });
+  await client.portfolios.syncAccounts({
+    portfolioId: "f47ac10b-...",
+    mode: "APPEND_ONLY",
+    rows: []
+  });
 } catch (err) {
   if (err instanceof ValidationError) {
     res.status(400).json(err.toJSON());
@@ -71,16 +75,47 @@ try {
 }
 ```
 
-## Errores del servidor frente a errores de validación
+## Errores de validación de la API
 
-La validación en el cliente solo atrapa entradas malformadas. Los errores que devuelve la API,
-como `UNAUTHORIZED` cuando falta o caduca la autenticación, llegan como errores de tRPC, no
-como `ValidationError`.
+La API también valida cada llamada. Cuando la rechaza por un fallo de validación (un
+`BAD_REQUEST` con `data.validation`), cualquier método del SDK lanza el mismo `ValidationError`,
+con el `field`, el `code` y el `message` que devolvió la API. Capturas los dos casos con el mismo
+`catch`, y en ambos no se guardó nada.
+
+```ts
+try {
+  await client.portfolios.sync({
+    portfolioId: "f47ac10b-...",
+    missingAccounts: "REMOVE",
+    accounts: []
+  });
+} catch (err) {
+  if (err instanceof ValidationError) {
+    console.error(err.fieldErrors);
+    // [{ field: "accounts", code: "EMPTY_REMOVE", message: "..." }]
+  }
+}
+```
+
+En `sync`, los códigos son de QCobro y la lista puede crecer:
+
+| Código           | Cuándo                                                                                            |
+| :--------------- | :------------------------------------------------------------------------------------------------ |
+| `REQUIRED`       | Falta `portfolioId`, `missingAccounts`, `accounts` o el `externalId` de una cuenta.               |
+| `INVALID_VALUE`  | `missingAccounts` no es `REMOVE` ni `KEEP`, o `accounts` no es una lista de objetos.              |
+| `UNKNOWN_FIELD`  | Un campo que no existe, arriba o en una cuenta (por ejemplo `termsAmount`).                       |
+| `EMPTY_REMOVE`   | `REMOVE` sin ninguna cuenta `IN_PORTFOLIO` sacaría las cuentas como no enviadas.                  |
+| `FIELD_UNUSABLE` | El mismo campo no se puede usar en más de la mitad de las cuentas que lo traen, y en al menos 10. |
+
+## Otros errores del servidor
+
+Los demás errores que devuelve la API, como `UNAUTHORIZED` cuando falta o caduca la
+autenticación, llegan como errores de tRPC, no como `ValidationError`.
 
 <Note>
-  Ante un `UNAUTHORIZED`, el cliente intenta por defecto **refrescar el token una vez y
-  reintentar** la petición. Solo si el reintento también falla aflora el error. Consulta
-  [Autenticación y tokens](/sdk/authentication).
+  Ante un `UNAUTHORIZED`, el cliente intenta por defecto **refrescar el token una vez y reintentar**
+  la petición. Solo si el reintento también falla aflora el error. Consulta [Autenticación y
+  tokens](/sdk/authentication).
 </Note>
 
 ## Siguientes pasos
