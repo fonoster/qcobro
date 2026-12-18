@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.7.0](https://github.com/fonoster/qcobro/compare/v4.6.1...v4.7.0) (2026-12-18)
+
+### Features
+
+- **api:** store an account's loan numbers as unknown, read as 0 ([#293](https://github.com/fonoster/qcobro/issues/293)) ([c1f7d8b](https://github.com/fonoster/qcobro/commit/c1f7d8b21c1bfae5afa179d26646bdb63ba549e3))
+
 # [4.5.0](https://github.com/fonoster/qcobro/compare/v4.4.1...v4.5.0) (2026-12-18)
 
 ### Features
