@@ -99,23 +99,22 @@ function warnUnparseableEndedAt(rawValue: unknown): void {
 }
 
 /**
- * gRPC status codes that mean the call request was actually evaluated and rejected on the
- * destination/appRef side (INVALID_ARGUMENT, FAILED_PRECONDITION) rather than a transport,
- * auth (UNAUTHENTICATED/PERMISSION_DENIED), or availability failure.
+ * The gRPC status code that means the destination itself was rejected.
+ * FAILED_PRECONDITION is deliberately not one: Fonoster answers `createCall` with it when the
+ * workspace's account may not place calls (`insufficient_balance`, `trial_ended`,
+ * `concurrency_limit`), before anything is dialed.
  */
-const DELIVERY_REJECTED_GRPC_CODES = new Set([
-  3 /* INVALID_ARGUMENT */, 9 /* FAILED_PRECONDITION */
-]);
+const GRPC_INVALID_ARGUMENT = 3;
 
 /**
- * Classifies a failed login or `createCall`. A recognized carrier/invalid-destination gRPC
- * code is `DELIVERY_REJECTED`; everything else (auth, network, timeout, unclassified) falls
- * back to `SYSTEM_ERROR`, since only those two codes are ones we can confidently attribute
- * to the destination rather than to Fonoster/the transport.
+ * Classifies a failed login or `createCall`. Only an invalid destination is
+ * `DELIVERY_REJECTED`; everything else (account refusals, auth, network, timeout,
+ * unclassified) is `SYSTEM_ERROR`, so it costs the account no attempt and counts toward the
+ * campaign's auto-pause.
  */
 export function classifyVoiceError(err: unknown): DispatchError {
   if (isGrpcServiceError(err) && err.code !== undefined) {
-    const kind = DELIVERY_REJECTED_GRPC_CODES.has(err.code) ? "DELIVERY_REJECTED" : "SYSTEM_ERROR";
+    const kind = err.code === GRPC_INVALID_ARGUMENT ? "DELIVERY_REJECTED" : "SYSTEM_ERROR";
     return new DispatchError(
       kind,
       `Fonoster call origination failed: ${err.message ?? `gRPC code ${err.code}`}`,

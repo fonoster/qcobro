@@ -256,6 +256,12 @@ failure mode never gets mistaken for a real, budget-consuming contact attempt.
   an expired/invalid access token (Meta 5xx or 401/403)
 - **THEN** it throws a `DispatchError` with `kind: SYSTEM_ERROR`
 
+#### Scenario: A call refused for the Fonoster account classifies as system-error
+
+- **WHEN** Fonoster refuses a call with `FAILED_PRECONDITION` because of the account placing it
+  (`insufficient_balance`, `trial_ended`, `concurrency_limit`)
+- **THEN** the voice client throws a `DispatchError` with `kind: SYSTEM_ERROR`
+
 #### Scenario: An unclassifiable failure defaults to system-error
 
 - **WHEN** a provider client encounters a failure it cannot map to either kind
