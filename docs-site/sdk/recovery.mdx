@@ -39,7 +39,8 @@ const summary = await client.recovery.summary({
 // → {
 //     recovered: 48200, count: 31, withoutGestion: 13300, withoutGestionCount: 9,
 //     pendingExits: 7, currency: "DOP",
-//     averageAssignedPrincipal: 512000, accountsWithoutPrincipal: 0
+//     averageAssignedPrincipal: 512000, accountsWithoutPrincipal: 0,
+//     collectionRate: 0.1203, knownDays: 28, periodDays: 31
 //   }
 ```
 
@@ -83,6 +84,21 @@ const summary = await client.recovery.summary({
 <ResponseField name="accountsWithoutPrincipal" type="number | null">
   Cuentas activas que **ahora** no tienen `outstandingPrincipal`. No depende del período. Si es
   mayor que 0, el total del día no se conoce. Es `null` si no envías `portfolioId`.
+</ResponseField>
+<ResponseField name="collectionRate" type="number | null">
+  Porcentaje de cobro de la cartera, como fracción (`0.1203` es 12.03 %): los pagos del período,
+  con y sin gestión, con fecha en los días con un principal conocido, entre
+  `averageAssignedPrincipal`. Puede pasar de 1. Es `null` si no envías `portfolioId`, si ningún
+  día del período tiene un principal conocido o si el promedio es 0. Ver
+  [Porcentaje de cobro por cartera](/guides/recovery#porcentaje-de-cobro-por-cartera).
+</ResponseField>
+<ResponseField name="knownDays" type="number | null">
+  Días del período, hasta hoy, con un total de principal conocido. Son los días que cuentan en
+  `collectionRate`. Es `null` si no envías `portfolioId`.
+</ResponseField>
+<ResponseField name="periodDays" type="number | null">
+  Días del período, hasta hoy. Si `knownDays` es menor, el porcentaje se calculó solo con parte
+  del período. Es `null` si no envías `portfolioId`.
 </ResponseField>
 
 ## Desglosa lo recuperado
