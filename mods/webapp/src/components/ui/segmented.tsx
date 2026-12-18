@@ -47,7 +47,7 @@ export function SegmentedControl<V extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "cursor-pointer rounded-lg px-3 py-1.5 font-mono text-xs transition-colors",
-              active ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg"
+              active ? "bg-surface text-fg shadow-sm" : "text-fg-subtle hover:text-fg"
             )}
           >
             {o.label}

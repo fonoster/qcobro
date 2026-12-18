@@ -164,7 +164,8 @@ test.describe("Recuperado adds only payments", () => {
     // Progreso por cartera counts the payments with and without gestión, over the principal the
     // two active accounts still owe (REC-3 left): 6,500 / 8,000.
     const progress = page.getByRole("region", { name: "Progreso por cartera" });
-    await expect(progress.getByText(/^81\.25% · .*6,500$/)).toBeVisible();
+    await expect(progress.getByText(/^81\.25%$/)).toBeVisible();
+    await expect(progress.getByText(/6,500$/)).toBeVisible();
 
     // --- Hoy and 7 d: today's payments are in both windows -------------------------------
     for (const option of ["Hoy", "7 d"]) {
@@ -184,7 +185,8 @@ test.describe("Recuperado adds only payments", () => {
     await expect(card.getByText("Sin pagos en el período")).toBeVisible();
     await expect(card.getByText(/Sin gestión reciente/)).toHaveCount(0);
     // Before the first daily total, with every account sending principal.
-    await expect(progress.getByText(/^— · \D*0$/)).toBeVisible();
+    await expect(progress.getByText(/^—$/)).toBeVisible();
+    await expect(progress.getByText(/^\D*0$/)).toBeVisible();
     await expect(
       progress.getByText("Sin datos de capital pendiente en el período", { exact: true })
     ).toBeVisible();
@@ -284,10 +286,11 @@ test.describe("Progreso por cartera", () => {
     const filter = page.getByRole("radiogroup", { name: "Período" });
     await filter.getByRole("radio", { name: "Hoy" }).click();
     const progress = region(page);
-    await expect(progress.getByText(/^10\.00% · .*9,000$/)).toBeVisible();
+    await expect(progress.getByText(/^10\.00%$/)).toBeVisible();
+    await expect(progress.getByText(/9,000$/)).toBeVisible();
     await expect(
       progress.getByText(
-        "El % es lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
+        "Lo cobrado en el período, con o sin gestión, sobre el capital pendiente promedio.",
         { exact: true }
       )
     ).toBeVisible();
@@ -307,7 +310,8 @@ test.describe("Progreso por cartera", () => {
     await expect(progress.getByText(figures)).toHaveCount(0);
     await expect(progress.getByRole("progressbar")).toHaveCount(0);
     release();
-    await expect(progress.getByText(/^10\.00% · .*9,000$/)).toBeVisible();
+    await expect(progress.getByText(/^10\.00%$/)).toBeVisible();
+    await expect(progress.getByText(/9,000$/)).toBeVisible();
     await page.unroute(/recovery\.summary/);
 
     // --- An invalid range leaves only the name -------------------------------------------
@@ -319,16 +323,23 @@ test.describe("Progreso por cartera", () => {
   });
 
   test("progress: no principal shows — and the amount", async ({ page }) => {
-    const { pay } = await setUp(page, "progreso-sin", [90_000, null]);
+    const { pay, portfolioName } = await setUp(page, "progreso-sin", [90_000, null]);
     await pay("PR-1", 9000);
 
     await page.getByRole("link", { name: "Panel" }).click();
     const progress = region(page);
-    await expect(progress.getByText(/^— · .*9,000$/)).toBeVisible();
+    await expect(progress.getByText(/^—$/)).toBeVisible();
+    await expect(progress.getByText(/9,000$/)).toBeVisible();
     await expect(
       progress.getByText("Falta el capital pendiente de 1 cuenta activa", { exact: true })
     ).toBeVisible();
     await expect(progress.getByRole("progressbar")).toHaveCount(0);
+
+    // The same gap is listed under Requiere atención, with a link to the cartera.
+    const attention = page.getByRole("region", { name: "Requiere atención" });
+    await expect(attention.getByText("1 cuenta sin capital pendiente")).toBeVisible();
+    await attention.getByRole("link", { name: "Ver cartera" }).click();
+    await expect(page.getByRole("heading", { name: portfolioName })).toBeVisible();
   });
 
   test("progress: nothing collected shows 0.00%", async ({ page }) => {
@@ -336,7 +347,8 @@ test.describe("Progreso por cartera", () => {
 
     await page.getByRole("link", { name: "Panel" }).click();
     const progress = region(page);
-    await expect(progress.getByText(/^0\.00% · \D*0$/)).toBeVisible();
+    await expect(progress.getByText(/^0\.00%$/)).toBeVisible();
+    await expect(progress.getByText(/^\D*0$/)).toBeVisible();
     await expect(progress.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 
@@ -346,7 +358,8 @@ test.describe("Progreso por cartera", () => {
 
     await page.getByRole("link", { name: "Panel" }).click();
     const progress = region(page);
-    await expect(progress.getByText(/^250\.00% · .*2,500$/)).toBeVisible();
+    await expect(progress.getByText(/^250\.00%$/)).toBeVisible();
+    await expect(progress.getByText(/2,500$/)).toBeVisible();
     const bar = progress.getByRole("progressbar");
     await expect(bar).toHaveAttribute("aria-valuenow", "100");
     const track = await bar.boundingBox();
@@ -368,7 +381,8 @@ test.describe("Progreso por cartera", () => {
     await page.getByLabel("Hasta").fill(today);
     await page.getByLabel("Desde").fill(yesterday);
     const progress = region(page);
-    await expect(progress.getByText(/^13\.19% · .*13,190$/)).toBeVisible();
+    await expect(progress.getByText(/^13\.19%$/)).toBeVisible();
+    await expect(progress.getByText(/13,190$/)).toBeVisible();
     await expect(progress.getByText("Calculado con 1 de 2 días", { exact: true })).toBeVisible();
   });
 });

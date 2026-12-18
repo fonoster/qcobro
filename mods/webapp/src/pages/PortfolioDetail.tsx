@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Eye, FolderOpen, Pencil, PhoneOutgoing, Upload, UserMinus } from "lucide-react";
+import { Eye, Pencil, PhoneOutgoing, Upload, UserMinus } from "lucide-react";
+import { FolderOpenIcon } from "../components/icons.js";
 import { keepPreviousData } from "@tanstack/react-query";
 import { trpc } from "../lib/trpc.js";
 import { useI18n } from "../lib/i18n.js";
@@ -141,7 +142,7 @@ export function PortfolioDetail() {
         items={[{ label: t("portfolios.title"), href: "/portfolios" }, { label: p?.name ?? "…" }]}
       />
       <DetailHeader
-        icon={<FolderOpen />}
+        icon={<FolderOpenIcon />}
         title={p?.name ?? "…"}
         meta={facts ?? undefined}
         actions={
@@ -176,7 +177,7 @@ export function PortfolioDetail() {
         }
         toolbarEnd={
           accounts.data && (
-            <span className="text-[13px] text-fg-muted">{count("accounts", total)}</span>
+            <span className="text-[13px] text-fg-subtle">{count("accounts", total)}</span>
           )
         }
         rowHeight={60}
@@ -280,7 +281,7 @@ export function PortfolioDetail() {
               [t("gestiones.detail.email"), String(viewDetail.email ?? "—")]
             ].map(([label, value]) => (
               <div key={label} className="flex flex-col gap-0.5">
-                <dt className="text-xs text-fg-muted">{label}</dt>
+                <dt className="text-xs text-fg-subtle">{label}</dt>
                 <dd className="font-mono text-sm text-fg">{value}</dd>
               </div>
             ))}
@@ -292,7 +293,7 @@ export function PortfolioDetail() {
                 id: "raw",
                 title: t("portfolios.detail.viewMetadata"),
                 content: (
-                  <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs text-fg-muted">
+                  <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs text-fg-subtle">
                     {JSON.stringify(
                       Object.fromEntries(
                         Object.entries(viewDetail).filter(

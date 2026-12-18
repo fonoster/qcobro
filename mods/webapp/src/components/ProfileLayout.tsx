@@ -12,7 +12,7 @@ export function ProfileLayout() {
 
   if (workspaces.isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg text-fg-muted">
+      <div className="flex min-h-screen items-center justify-center bg-bg text-fg-subtle">
         {t("common.loading")}
       </div>
     );

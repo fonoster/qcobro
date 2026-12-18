@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TRPCClientError } from "@trpc/client";
-import { Bot } from "lucide-react";
+import { SmartToyIcon } from "../icons.js";
 import { trpc } from "../../lib/trpc.js";
 import { useI18n } from "../../lib/i18n.js";
 import { Dialog } from "../ui/dialog.js";
@@ -81,7 +81,7 @@ export function BulkReachOutModal({
         <SelectGroup
           label={t("portfolios.reachOut.agent")}
           id="bulk-agent"
-          icon={<Bot />}
+          icon={<SmartToyIcon />}
           value={agentTemplateId}
           error={agentError ?? undefined}
           onChange={(e) => {

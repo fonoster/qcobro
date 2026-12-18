@@ -67,7 +67,7 @@ type Gestion = {
 
 /** A muted uppercase 11 section label (TRANSCRIPCIÓN, METADATOS, GUION REPRODUCIDO). */
 function SectionLabel({ children }: { children: ReactNode }) {
-  return <span className="text-[11px] uppercase tracking-[0.5px] text-fg-muted">{children}</span>;
+  return <span className="text-[11px] uppercase tracking-[0.5px] text-fg-subtle">{children}</span>;
 }
 
 function useCopy(value: string) {
@@ -89,7 +89,7 @@ function CopyButton({ value }: { value: string }) {
       type="button"
       onClick={copy}
       aria-label={copied ? t("gestiones.detail.idCopied") : t("gestiones.detail.copyId")}
-      className="cursor-pointer text-fg-muted transition-colors hover:text-fg"
+      className="cursor-pointer text-fg-subtle transition-colors hover:text-fg"
     >
       {copied ? <Check className="h-[13px] w-[13px]" /> : <Copy className="h-[13px] w-[13px]" />}
     </button>
@@ -100,7 +100,7 @@ function CopyButton({ value }: { value: string }) {
 function KvRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-6 text-[13px]">
-      <span className="shrink-0 text-fg-muted">{label}</span>
+      <span className="shrink-0 text-fg-subtle">{label}</span>
       <span className="min-w-0 text-right text-fg">{children}</span>
     </div>
   );
@@ -148,15 +148,15 @@ function RecordingPlayer({
     <div className="flex flex-col gap-3 rounded-card border border-border bg-bg p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[13px] font-medium text-fg">{title}</span>
-          <span className="truncate text-xs text-fg-muted">{sub}</span>
+          <span className="text-[13px] text-fg">{title}</span>
+          <span className="truncate text-xs text-fg-subtle">{sub}</span>
         </div>
         {src && (
           <a
             href={src}
             download
             aria-label={t("gestiones.detail.download")}
-            className="rounded-md p-1 text-fg-muted hover:bg-elevated hover:text-fg"
+            className="rounded-md p-1 text-fg-subtle hover:bg-elevated hover:text-fg"
           >
             <Download className="h-4 w-4" />
           </a>
@@ -192,7 +192,7 @@ function RecordingPlayer({
             />
           ))}
         </div>
-        <span className="shrink-0 font-mono text-xs text-fg-muted">
+        <span className="shrink-0 font-mono text-xs text-fg-subtle">
           {formatDuration(playing || current > 0 ? current : length) ?? "0:00"}
         </span>
       </div>
@@ -221,11 +221,9 @@ function NoRecording() {
   const { t } = useI18n();
   return (
     <div className="flex flex-col items-center gap-1.5 rounded-card border border-border bg-bg p-5 text-center">
-      <MicOff className="h-[18px] w-[18px] text-fg-muted" />
-      <span className="text-[13px] font-medium text-fg">
-        {t("gestiones.detail.recordingUnavailable")}
-      </span>
-      <span className="text-xs text-fg-muted">
+      <MicOff className="h-[18px] w-[18px] text-fg-subtle" />
+      <span className="text-[13px] text-fg">{t("gestiones.detail.recordingUnavailable")}</span>
+      <span className="text-xs text-fg-subtle">
         {t("gestiones.detail.recordingUnavailableExplanation")}
       </span>
     </div>
@@ -265,9 +263,9 @@ function MessageCard({
           </p>
         ))
       ) : (
-        <p className="text-[13px] text-fg-muted">{t("gestiones.detail.noMessage")}</p>
+        <p className="text-[13px] text-fg-subtle">{t("gestiones.detail.noMessage")}</p>
       )}
-      {foot && <div className="flex items-center justify-end gap-1.5 text-fg-muted">{foot}</div>}
+      {foot && <div className="flex items-center justify-end gap-1.5 text-fg-subtle">{foot}</div>}
     </div>
   );
 }
@@ -293,7 +291,7 @@ function Reply({
     >
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="font-medium text-fg">{who}</span>
-        <span className="text-fg-muted">{when}</span>
+        <span className="text-fg-subtle">{when}</span>
       </div>
       <p className="whitespace-pre-line text-[13px] leading-relaxed text-fg">{text}</p>
     </div>
@@ -357,7 +355,7 @@ export function GestionDetailContent({ id, onClose }: { id: string; onClose: () 
   if (!g) {
     return (
       <Drawer open onClose={onClose} width={560} title="…" footer={null}>
-        <p className="text-[13px] text-fg-muted">{t("common.loading")}</p>
+        <p className="text-[13px] text-fg-subtle">{t("common.loading")}</p>
       </Drawer>
     );
   }
@@ -413,7 +411,7 @@ export function GestionDetailContent({ id, onClose }: { id: string; onClose: () 
       t("gestiones.detail.promise"),
       <span key="promise" className="flex flex-wrap items-center gap-1.5">
         <span className="font-mono">{detail}</span>
-        <span className="text-fg-muted">·</span>
+        <span className="text-fg-subtle">·</span>
         {/* Its own element: the open drawer must reflect a promise resolved elsewhere. */}
         <span>{t(`paymentPromises.status.${promise.status}` as Key)}</span>
       </span>
@@ -505,7 +503,7 @@ export function GestionDetailContent({ id, onClose }: { id: string; onClose: () 
                   agent ? "bg-elevated" : "border border-border"
                 )}
               >
-                <span className="font-mono text-[11px] text-fg-muted">
+                <span className="font-mono text-[11px] text-fg-subtle">
                   {agent
                     ? t("gestiones.detail.agentSpeaker")
                     : t("gestiones.detail.customerSpeaker")}
@@ -574,7 +572,7 @@ export function GestionDetailContent({ id, onClose }: { id: string; onClose: () 
           );
         })}
       {(isEmail || isWhatsApp) && (!thread || thread.length === 0) && (
-        <p className="text-xs text-fg-muted">
+        <p className="text-xs text-fg-subtle">
           {isEmail ? t("gestiones.detail.emailNoReply") : t("gestiones.detail.whatsAppNoReply")}
         </p>
       )}
@@ -583,18 +581,18 @@ export function GestionDetailContent({ id, onClose }: { id: string; onClose: () 
         <div className="flex flex-col gap-2.5 rounded-xl bg-elevated p-4">
           <div className="flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 text-fg" />
-            <span className="text-[13px] font-medium text-fg">
+            <span className="text-[13px] text-fg">
               {t(`gestiones.insightTitle.${g.agentType}` as Key)}
             </span>
           </div>
           {insightText && (
-            <p className="text-[13px] leading-relaxed text-fg-muted">{insightText}</p>
+            <p className="text-[13px] leading-relaxed text-fg-subtle">{insightText}</p>
           )}
           {outcomeCells.length > 0 && (
             <div className="flex flex-wrap gap-x-6 gap-y-3 pt-1">
               {outcomeCells.map(([label, value]) => (
                 <div key={label} className="flex flex-col gap-1.5">
-                  <span className="text-[11px] uppercase tracking-[0.5px] text-fg-muted">
+                  <span className="text-[11px] uppercase tracking-[0.5px] text-fg-subtle">
                     {label}
                   </span>
                   <span className="text-[13px] text-fg">{value}</span>
@@ -604,7 +602,7 @@ export function GestionDetailContent({ id, onClose }: { id: string; onClose: () 
           )}
           {extraLines.map(([label, value]) => (
             <div key={label} className="flex flex-col gap-1">
-              <span className="text-[11px] uppercase tracking-[0.5px] text-fg-muted">{label}</span>
+              <span className="text-[11px] uppercase tracking-[0.5px] text-fg-subtle">{label}</span>
               <span className="text-[13px] text-fg">{value}</span>
             </div>
           ))}

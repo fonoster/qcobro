@@ -21,7 +21,7 @@ export function StatusStrip({ items, className }: StatusStripProps) {
       {items.map((item, i) => (
         <div key={i} className="flex items-center gap-2 text-sm">
           <span className="text-fg-subtle">{item.label}</span>
-          <span className="font-semibold text-fg">{item.value}</span>
+          <span className="font-medium text-fg">{item.value}</span>
         </div>
       ))}
     </div>

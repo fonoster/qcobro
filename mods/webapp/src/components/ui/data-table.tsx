@@ -89,7 +89,7 @@ export function TableCellStack({ title, sub }: { title: React.ReactNode; sub?: R
     <div className="flex flex-col gap-0.5">
       <span className="text-sm font-medium text-fg">{title}</span>
       {sub != null && sub !== "" && (
-        <span className="font-mono text-[11px] text-fg-muted">{sub}</span>
+        <span className="font-mono text-[11px] text-fg-subtle">{sub}</span>
       )}
     </div>
   );
@@ -97,7 +97,7 @@ export function TableCellStack({ title, sub }: { title: React.ReactNode; sub?: R
 
 /** The toolbar count text ("128 cuentas"). */
 export function TableCount({ children }: { children: React.ReactNode }) {
-  return <span className="text-[13px] text-fg-muted">{children}</span>;
+  return <span className="text-[13px] text-fg-subtle">{children}</span>;
 }
 
 /**
@@ -218,7 +218,7 @@ export function DataTable<T extends Record<string, unknown>>({
               <button
                 type="button"
                 onClick={() => setSelected([])}
-                className="flex cursor-pointer items-center gap-1 text-sm text-fg-muted hover:text-fg"
+                className="flex cursor-pointer items-center gap-1 text-sm text-fg-subtle hover:text-fg"
               >
                 <X className="h-4 w-4" />
                 {t("common.cancel")}
@@ -271,7 +271,7 @@ export function DataTable<T extends Record<string, unknown>>({
                     key={String(col.key)}
                     style={widthStyle(col.width)}
                     className={cn(
-                      "whitespace-nowrap px-3 text-left text-[11px] font-normal uppercase tracking-[0.5px] text-fg-muted",
+                      "whitespace-nowrap px-3 text-left text-[11px] font-normal uppercase tracking-[0.5px] text-fg-subtle",
                       i === 0 && !selectable && "pl-5",
                       i === columns.length - 1 && "pr-5",
                       col.align === "right" && "text-right",
@@ -287,7 +287,7 @@ export function DataTable<T extends Record<string, unknown>>({
             <tbody>
               {displayData.length === 0 ? (
                 <tr className="border-t border-border">
-                  <td colSpan={colSpan} className="px-5 py-10 text-center text-sm text-fg-muted">
+                  <td colSpan={colSpan} className="px-5 py-10 text-center text-sm text-fg-subtle">
                     {emptyMessage ?? t("table.empty")}
                   </td>
                 </tr>
@@ -322,8 +322,10 @@ export function DataTable<T extends Record<string, unknown>>({
                           key={String(col.key)}
                           style={widthStyle(col.width)}
                           className={cn(
-                            "whitespace-nowrap px-3 text-[13px] text-fg",
-                            colIdx === 0 && !selectable && "pl-5 font-medium",
+                            "whitespace-nowrap px-3 text-[13px]",
+                            // One lead per row: the first column; the rest recede.
+                            colIdx === 0 ? "text-fg" : "text-fg-muted",
+                            colIdx === 0 && !selectable && "pl-5",
                             colIdx === columns.length - 1 && "pr-5",
                             col.mono && "font-mono",
                             col.align === "right" && "text-right",
@@ -345,7 +347,7 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {showPagination && (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-fg-muted">{rangeLabel}</span>
+          <span className="text-[13px] text-fg-subtle">{rangeLabel}</span>
           {totalPages > 1 && onPageChange && (
             <Pagination page={page} totalPages={totalPages} onPageChange={onPageChange} />
           )}

@@ -27,7 +27,7 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
         return (
           <Fragment key={i}>
             {i > 0 && (
-              <span aria-hidden className="text-fg-muted">
+              <span aria-hidden className="text-fg-subtle">
                 /
               </span>
             )}
@@ -36,11 +36,11 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
                 {item.label}
               </span>
             ) : item.href ? (
-              <Link to={item.href} className="text-fg-muted hover:text-fg">
+              <Link to={item.href} className="text-fg-subtle hover:text-fg">
                 {item.label}
               </Link>
             ) : (
-              <span className="text-fg-muted">{item.label}</span>
+              <span className="text-fg-subtle">{item.label}</span>
             )}
           </Fragment>
         );

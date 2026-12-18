@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
-import { Logo } from "./Logo.js";
+import { LogoMark } from "./Logo.js";
 import { AccountMenu } from "./AccountMenu.js";
 import { AnnouncementBanner } from "./AnnouncementBanner.js";
 import { useAuth } from "../lib/auth.js";
@@ -22,7 +22,7 @@ export function AccountLayout({ padded = false }: { padded?: boolean }) {
       <AnnouncementBanner />
       <header className="flex h-[72px] shrink-0 items-center justify-between gap-4 px-4 sm:px-10">
         <Link to="/workspaces" aria-label={t("nav.toWorkspaces")}>
-          <Logo />
+          <LogoMark />
         </Link>
         <div className="flex items-center gap-3">
           <AccountMenu />
@@ -33,7 +33,7 @@ export function AccountLayout({ padded = false }: { padded?: boolean }) {
               logout();
               navigate("/login");
             }}
-            className="flex items-center gap-1.5 rounded-control px-2 py-1.5 text-[13px] text-fg-muted transition hover:text-fg"
+            className="flex items-center gap-1.5 rounded-control px-2 py-1.5 text-[13px] text-fg-subtle transition hover:text-fg"
           >
             <LogOut aria-hidden className="h-3.5 w-3.5" />
             {t("userMenu.logout")}

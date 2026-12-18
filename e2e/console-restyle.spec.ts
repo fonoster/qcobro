@@ -52,7 +52,7 @@ test.describe("console restyle — Fonoster tokens", () => {
     await enterIn(page, "dark", "tokens-dark");
     const body = page.locator("body");
     await expect(body).toHaveCSS("background-color", "rgb(24, 24, 24)");
-    await expect(body).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(body).toHaveCSS("color", "rgb(237, 237, 237)");
     await expect(body).toHaveCSS("font-family", /^"?Poppins"?,/);
   });
 
@@ -131,14 +131,14 @@ test.describe("console restyle — Fonoster tokens", () => {
       await page.emulateMedia({ colorScheme: scheme });
       await expect.poll(() => htmlTheme(page)).toBe(scheme);
 
-      // Promesas de pago: the status is plain foreground text, no pill and no color.
+      // Promesas de pago: the status is plain text in the row's second step, no pill and no color.
       await page.getByRole("link", { name: "Promesas de pago" }).click();
       const promise = page.getByRole("row", { name: /María E2E/ });
       const status = promise.getByText("Pendiente", { exact: true });
       await expect(status).toBeVisible();
       const neutral = await page.evaluate(() => {
         const probe = document.createElement("span");
-        probe.className = "text-fg";
+        probe.className = "text-fg-muted";
         document.body.append(probe);
         const out = { fg: getComputedStyle(probe).color };
         probe.remove();
@@ -148,7 +148,7 @@ test.describe("console restyle — Fonoster tokens", () => {
       expect(await countDots(promise)).toBe(0);
 
       // Gestiones: delivery and result are plain text, with no dot beside them.
-      await page.getByRole("link", { name: "Gestiones" }).click();
+      await page.getByRole("navigation").getByRole("link", { name: "Gestiones" }).click();
       const gestion = page.getByRole("row", { name: /María E2E/ });
       await expect(gestion).toBeVisible();
       await expect(gestion.getByText(/Promesa de pago/)).toBeVisible();

@@ -116,7 +116,7 @@ test.describe("message delivery — delivery and the Leído stage", () => {
     });
 
     // --- List: delivery is visible without a reply --------------------------
-    await page.getByRole("link", { name: "Gestiones" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Gestiones" }).click();
     const rowWith = (text: string) => page.locator("tbody tr", { hasText: text });
 
     await expect(rowWith("Entregado")).toHaveCount(2);

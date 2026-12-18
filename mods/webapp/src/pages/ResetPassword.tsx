@@ -66,7 +66,7 @@ export function ResetPassword() {
           />
           <Link
             to="/forgot-password"
-            className="text-center text-[13px] font-medium text-fg underline-offset-2 hover:underline"
+            className="text-center text-[13px] text-fg underline-offset-2 hover:underline"
           >
             {t("resetPassword.invalidCta")}
           </Link>

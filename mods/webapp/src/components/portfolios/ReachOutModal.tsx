@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Bot, PhoneOutgoing } from "lucide-react";
+import { PhoneOutgoing } from "lucide-react";
+import { SmartToyIcon } from "../icons.js";
 import {
   normalizeForGsm7,
   renderTemplate,
@@ -192,7 +193,7 @@ export function ReachOutModal({
         <SelectGroup
           label={t("portfolios.reachOut.agent")}
           id="reach-agent"
-          icon={<Bot />}
+          icon={<SmartToyIcon />}
           value={agentTemplateId}
           error={agentError ?? undefined}
           onChange={(e) => {
@@ -268,13 +269,13 @@ export function ReachOutModal({
               rows={3}
               readOnly
             />
-            <p className="-mt-2.5 text-xs text-fg-muted">
+            <p className="-mt-2.5 text-xs text-fg-subtle">
               {t("portfolios.reachOut.whatsAppReadOnly")}
             </p>
           </>
         )}
 
-        {!isLoading && to && <p className="-mt-2.5 text-xs text-fg-muted">{to}</p>}
+        {!isLoading && to && <p className="-mt-2.5 text-xs text-fg-subtle">{to}</p>}
 
         <InfoNote>{t("portfolios.reachOut.footnote")}</InfoNote>
       </div>

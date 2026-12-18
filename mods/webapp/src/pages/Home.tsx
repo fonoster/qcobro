@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { skipToken } from "@tanstack/react-query";
-import { Activity } from "lucide-react";
 import {
   localDateString,
   recoveryPeriodRange,
@@ -9,8 +8,8 @@ import {
 } from "@qcobro/common";
 import { trpc } from "../lib/trpc.js";
 import { useAuth } from "../lib/auth.js";
-import { deliveryLabel, outcomeLabel } from "../lib/contactAxes.js";
-import { useI18n, type Language, type MessageId } from "../lib/i18n.js";
+import { isDue } from "../lib/paymentPromise.js";
+import { useI18n, type MessageId } from "../lib/i18n.js";
 import {
   useCurrencySymbol,
   useMoney,
@@ -25,9 +24,17 @@ import {
 import { PageHeader } from "../components/page-header.js";
 import { SegmentedControl } from "../components/ui/segmented.js";
 import { Input } from "../components/ui/input.js";
-import { DataTable, TableCellStack } from "../components/ui/data-table.js";
-import { EmptyState } from "../components/ui/empty-state.js";
-import { channelIcon } from "../lib/channelIcon.js";
+import { AttentionList, type AttentionItem } from "../components/attention-list.js";
+import { QuickLinks, type QuickLink } from "../components/quick-links.js";
+import {
+  CallLogIcon,
+  CampaignIcon,
+  DatabaseIcon,
+  EventBusyIcon,
+  PauseCircleIcon,
+  SmartToyIcon,
+  UploadFileIcon
+} from "../components/icons.js";
 
 /** The page-level time filter. It drives Recuperado, Progreso por cartera and Contacto. */
 const PANEL_PERIODS = ["today", "7d", "thisMonth", "custom"] as const;
@@ -41,30 +48,8 @@ const CONTACT_WINDOWS: [ContactStatsPeriod, number][] = [
   ["28d", 28]
 ];
 
-const RECENT_LIMIT = 9;
-
-/** Minimal shape of a recent gestión row used by the dashboard widget. */
-type RecentGestion = {
-  id: string;
-  agentType: string;
-  delivery: string;
-  deliveryReason: string | null;
-  outcome: string | null;
-  contactedAt: string | Date;
-  portfolioAccount: { fullName: string; externalId?: string } | null;
-};
-
-/** Relative timestamp ("Hace 5 min" / "5 min ago") localized to the active language. */
-function formatRelative(date: Date | string, language: Language): string {
-  const rtf = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
-  const diffMs = new Date(date).getTime() - Date.now();
-  const diffMin = Math.round(diffMs / 60000);
-  const absMin = Math.abs(diffMin);
-  if (absMin < 60) return rtf.format(diffMin, "minute");
-  const diffHr = Math.round(diffMin / 60);
-  if (Math.abs(diffHr) < 24) return rtf.format(diffHr, "hour");
-  return rtf.format(Math.round(diffHr / 24), "day");
-}
+/** Names spelled out in an attention row before "N más". */
+const MAX_NAMES = 3;
 
 /** `YYYY-MM-DD` shifted by `days` (calendar arithmetic, no timezone involved). */
 function addDays(date: string, days: number): string {
@@ -132,7 +117,7 @@ export function Home() {
           : "7d";
 
   const portfolios = trpc.portfolios.list.useQuery();
-  const recent = trpc.campaigns.contactLog.list.useQuery({ limit: RECENT_LIMIT });
+  const paused = trpc.campaigns.list.useQuery({ status: "PAUSED" });
   const promises = trpc.campaigns.paymentPromise.list.useQuery();
   const contactStats = trpc.portfolios.contactStats.useQuery({ period: contactWindow });
 
@@ -162,7 +147,6 @@ export function Home() {
         .replace("{contacted}", String(cs?.contacted ?? 0))
         .replace("{total}", String(cs?.total ?? 0))
         .replace("{sends}", String(cs?.totalSends ?? 0));
-  const activity = (recent.data?.items ?? []) as RecentGestion[];
 
   // "—" only when no payment at all is dated in the period; payments without a gestión still
   // show RD$ 0 next to them, so their line has a figure to qualify.
@@ -233,7 +217,6 @@ export function Home() {
     label: string;
     value: string;
     meta: string;
-    metaClassName?: string;
     detail?: string;
   }[] = [
     {
@@ -248,7 +231,6 @@ export function Home() {
       label: t("home.kpi.recovered"),
       value: recoveredValue,
       meta: recoveredSubtext,
-      metaClassName: "text-fg-muted",
       detail: recoveredDetail
     },
     {
@@ -263,13 +245,104 @@ export function Home() {
     }
   ];
 
+  const quickLinks: QuickLink[] = [
+    {
+      to: "/campaigns?new=1",
+      label: t("home.quickLinks.newCampaign"),
+      icon: CampaignIcon,
+      accentClassName: "bg-accent-violet text-accent-violet-fg"
+    },
+    {
+      to: "/portfolios?import=1",
+      label: t("home.quickLinks.importCsv"),
+      icon: UploadFileIcon,
+      accentClassName: "bg-accent-teal text-accent-teal-fg"
+    },
+    {
+      to: "/agent-templates?new=1",
+      label: t("home.quickLinks.newAgent"),
+      icon: SmartToyIcon,
+      accentClassName: "bg-accent-plum text-accent-plum-fg"
+    },
+    {
+      to: "/gestiones",
+      label: t("nav.gestiones"),
+      icon: CallLogIcon,
+      accentClassName: "bg-accent-blue text-accent-blue-fg"
+    }
+  ];
+
+  // "A, B y C", or "A, B, C y 4 más".
+  const listNames = (names: string[]) => {
+    const shown = names.slice(0, MAX_NAMES);
+    const rest = names.length - shown.length;
+    if (rest > 0) shown.push(t("home.attention.more").replace("{count}", rest.toLocaleString()));
+    return new Intl.ListFormat(language, { type: "conjunction" }).format(shown);
+  };
+  const counted = (id: string, count: number) =>
+    t(`home.attention.${id}.${count === 1 ? "one" : "other"}` as MessageId).replace(
+      "{count}",
+      count.toLocaleString()
+    );
+
+  const attention: AttentionItem[] = [];
+  const overdue = (
+    (promises.data ?? []) as { status: string; dueDate: string; amount: number | null }[]
+  ).filter(isDue);
+  if (overdue.length > 0) {
+    attention.push({
+      icon: EventBusyIcon,
+      title: counted("promises", overdue.length),
+      detail: t("home.attention.promises.detail").replace(
+        "{amount}",
+        money(overdue.reduce((sum, p) => sum + (p.amount ?? 0), 0))
+      ),
+      to: "/payment-promises?status=DUE",
+      action: t("home.attention.promises.action")
+    });
+  }
+  const pausedNames = ((paused.data ?? []) as { name: string }[]).map((c) => c.name);
+  if (pausedNames.length > 0) {
+    attention.push({
+      icon: PauseCircleIcon,
+      title: counted("campaigns", pausedNames.length),
+      detail: listNames(pausedNames),
+      to: "/campaigns?status=PAUSED",
+      action: t("home.attention.campaigns.action")
+    });
+  }
+  // Portfolios whose rate can't be computed because some active account has no principal.
+  const blocked = carteras.flatMap((p, i) => {
+    const summary = recoveryByPortfolio[i]?.data;
+    const missing = summary?.accountsWithoutPrincipal ?? 0;
+    return summary && summary.collectionRate === null && missing > 0
+      ? [{ id: p.id, name: p.name, missing }]
+      : [];
+  });
+  if (blocked.length > 0) {
+    const plural = blocked.length === 1 ? "one" : "other";
+    attention.push({
+      icon: DatabaseIcon,
+      title: counted(
+        "principal",
+        blocked.reduce((sum, p) => sum + p.missing, 0)
+      ),
+      detail: t(`home.attention.principal.detail.${plural}`).replace(
+        "{names}",
+        listNames(blocked.map((p) => p.name))
+      ),
+      to: blocked.length === 1 ? `/portfolios/${blocked[0]!.id}` : "/portfolios",
+      action: t(`home.attention.principal.action.${plural}`)
+    });
+  }
+
   const selectPeriod = (next: PanelPeriod) => {
     if (next === "custom" && !custom && thisMonth) setCustom(thisMonth);
     setPeriod(next);
   };
 
   return (
-    <div className="flex min-h-full flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={t("home.title")}
         description={t("home.subtitle")
@@ -290,7 +363,7 @@ export function Home() {
                     e.target.value && setCustom({ ...customRange, from: e.target.value })
                   }
                 />
-                <span className="text-fg-muted">–</span>
+                <span className="text-fg-subtle">–</span>
                 <Input
                   type="date"
                   aria-label={t("home.period.to")}
@@ -325,106 +398,53 @@ export function Home() {
             label={k.label}
             value={k.value}
             subtext={k.meta}
-            subtextClassName={k.metaClassName}
             detail={k.detail}
             notesUnderValue
           />
         ))}
       </div>
 
-      <div className="grid flex-1 grid-cols-[1fr_380px] gap-4">
-        <section aria-label={t("home.recentActivity")} className="flex min-w-0 flex-col">
-          {activity.length === 0 ? (
-            <EmptyState
-              className="flex-1"
-              icon={<Activity />}
-              title={t("home.recentActivity")}
-              body={t("gestiones.empty")}
-            />
-          ) : (
-            <DataTable<RecentGestion & Record<string, unknown>>
-              className="flex-1 [&>div]:flex-1"
-              searchable={false}
-              rowHeight={48}
-              data={activity as (RecentGestion & Record<string, unknown>)[]}
-              keyField="id"
-              columns={[
-                {
-                  key: "portfolioAccount",
-                  header: t("home.recent.col.account"),
-                  render: (a) => (
-                    <TableCellStack
-                      title={a.portfolioAccount?.fullName ?? "—"}
-                      sub={a.portfolioAccount?.externalId}
-                    />
-                  )
-                },
-                {
-                  key: "agentType",
-                  header: t("home.recent.col.channel"),
-                  width: 140,
-                  render: (a) => {
-                    const Icon = channelIcon(a.agentType);
-                    return (
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                        <Icon className="h-4 w-4 text-fg-muted" />
-                        {t(`agents.type.${a.agentType}` as MessageId)}
-                      </span>
-                    );
-                  }
-                },
-                {
-                  key: "outcome",
-                  header: t("home.recent.col.result"),
-                  width: 220,
-                  render: (a) =>
-                    outcomeLabel(t, a.outcome) ??
-                    deliveryLabel(t, a.delivery, a.deliveryReason, a.agentType)
-                },
-                {
-                  key: "contactedAt",
-                  header: t("home.recent.col.when"),
-                  width: 110,
-                  render: (a) => (
-                    <span className="whitespace-nowrap text-fg-muted">
-                      {formatRelative(a.contactedAt, language)}
-                    </span>
-                  )
-                }
-              ]}
-            />
-          )}
-        </section>
+      <section aria-labelledby="home-quick-links" className="flex flex-col gap-3">
+        <h2 id="home-quick-links" className="text-sm font-medium text-fg">
+          {t("home.quickLinks.title")}
+        </h2>
+        <QuickLinks links={quickLinks} />
+      </section>
 
-        <section
-          role="region"
-          aria-labelledby="home-progress-by-portfolio"
-          className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
-        >
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="home-progress-by-portfolio" className="text-sm font-medium text-fg">
-                {t("home.progressTitle")}
-              </h2>
-              <span className="text-xs text-fg-muted">{periodInline}</span>
-            </div>
-            <p className="text-xs text-fg-muted">{t("home.progress.caption")}</p>
-          </div>
-          {carteras.length === 0 ? (
-            <p className="py-6 text-sm text-fg-muted">{t("home.noPortfolios")}</p>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {carteras.map((p, i) => (
-                <PortfolioProgressRow
-                  key={p.id}
-                  name={p.name}
-                  figures={progressFigures(recoveryByPortfolio[i]?.data)}
-                />
-              ))}
-            </div>
-          )}
+      {attention.length > 0 && (
+        <section aria-labelledby="home-attention" className="flex flex-col gap-3">
+          <h2 id="home-attention" className="text-sm font-medium text-fg">
+            {t("home.attention.title")}
+          </h2>
+          <AttentionList items={attention} />
         </section>
-      </div>
+      )}
+
+      <section
+        aria-labelledby="home-progress-by-portfolio"
+        className="divide-y divide-border rounded-card border border-border bg-surface"
+      >
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+          <div className="flex flex-col gap-[3px]">
+            <h2 id="home-progress-by-portfolio" className="text-sm font-medium text-fg">
+              {t("home.progressTitle")}
+            </h2>
+            <p className="text-xs text-fg-subtle">{t("home.progress.caption")}</p>
+          </div>
+          <span className="shrink-0 text-xs text-fg-subtle">{periodInline}</span>
+        </div>
+        {carteras.length === 0 ? (
+          <p className="px-5 py-6 text-[13px] text-fg-subtle">{t("home.noPortfolios")}</p>
+        ) : (
+          carteras.map((p, i) => (
+            <PortfolioProgressRow
+              key={p.id}
+              name={p.name}
+              figures={progressFigures(recoveryByPortfolio[i]?.data)}
+            />
+          ))
+        )}
+      </section>
     </div>
   );
 }

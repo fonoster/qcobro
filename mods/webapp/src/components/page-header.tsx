@@ -15,7 +15,7 @@ export interface PageHeaderProps {
 }
 
 /**
- * A page's title row: title 22/600 and a muted subtitle on the left, the page's primary
+ * A page's title row: title 22/500 and a muted subtitle on the left, the page's primary
  * actions on the right. List toolbars carry search, filters and a count, never the
  * page's create action.
  *
@@ -35,8 +35,8 @@ export function PageHeader({
       {breadcrumb}
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-[22px] font-semibold leading-tight text-fg">{title}</h1>
-          {description && <p className="text-[13px] text-fg-muted">{description}</p>}
+          <h1 className="text-[22px] font-medium leading-tight text-fg">{title}</h1>
+          {description && <p className="text-[13px] text-fg-subtle">{description}</p>}
         </div>
         {right && <div className="flex shrink-0 items-center gap-3">{right}</div>}
       </div>

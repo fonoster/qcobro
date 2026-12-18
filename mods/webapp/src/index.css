@@ -20,8 +20,8 @@
   --qc-border: #e8e8e8;
   --qc-input: #e8e8e8;
   --qc-fg: #252525;
-  --qc-fg-muted: #555555;
-  --qc-fg-subtle: #555555;
+  --qc-fg-muted: #4a4a4a;
+  --qc-fg-subtle: #6b6b6b;
   --qc-primary: #39e19e;
   --qc-primary-hover: color-mix(in srgb, var(--qc-primary) 90%, black);
   --qc-primary-fg: #011900;
@@ -37,7 +37,18 @@
   --qc-ring: #008751;
   --qc-sidebar: #efefef;
   --qc-sidebar-accent: #e8e8e8;
-  --qc-sidebar-fg: #555555;
+  --qc-sidebar-fg: #4a4a4a;
+  /* Accents: only on the Panel's quick links and on what is selected. */
+  --qc-accent-violet: #e9e4fd;
+  --qc-accent-violet-fg: #5b3fc4;
+  --qc-accent-plum: #fbe4ee;
+  --qc-accent-plum-fg: #a8326a;
+  --qc-accent-rust: #fce9dd;
+  --qc-accent-rust-fg: #a44a14;
+  --qc-accent-teal: #ddf3f5;
+  --qc-accent-teal-fg: #0f6b75;
+  --qc-accent-blue: #e1ecfb;
+  --qc-accent-blue-fg: #2a5ca8;
   --qc-overlay: rgb(0 0 0 / 0.72);
 }
 
@@ -49,9 +60,9 @@
   --qc-sunken: #121212;
   --qc-border: #333333;
   --qc-input: #333333;
-  --qc-fg: #ffffff;
-  --qc-fg-muted: #c2c2c2;
-  --qc-fg-subtle: #c2c2c2;
+  --qc-fg: #ededed;
+  --qc-fg-muted: #b8b8b8;
+  --qc-fg-subtle: #949494;
   --qc-primary: #39e19e;
   --qc-primary-fg: #011900;
   --qc-brand-green: #39e19e;
@@ -66,9 +77,26 @@
   --qc-ring: #39e19e;
   --qc-sidebar: #121212;
   --qc-sidebar-accent: #2a2a2a;
-  --qc-sidebar-fg: #e8e8e8;
+  --qc-sidebar-fg: #b8b8b8;
+  --qc-accent-violet: #34277a;
+  --qc-accent-violet-fg: #c3b5fd;
+  --qc-accent-plum: #5a1e3a;
+  --qc-accent-plum-fg: #f7a8c8;
+  --qc-accent-rust: #5a2b12;
+  --qc-accent-rust-fg: #f5b48c;
+  --qc-accent-teal: #12444a;
+  --qc-accent-teal-fg: #8fdde3;
+  --qc-accent-blue: #1f3a66;
+  --qc-accent-blue-fg: #a3c6f7;
   --qc-overlay: rgb(0 0 0 / 0.72);
 }
+
+/*
+ * Text has three steps: `fg` for the one thing to read in a row or block, `fg-muted` for the
+ * rest of a row, links, filters and secondary buttons, `fg-subtle` for captions, headers and
+ * metadata. `fg-subtle` is too light for light-mode `sidebar-accent`; use `fg-muted` there.
+ * Weights are 400 and 500 only: 500 for titles and the primary button.
+ */
 
 /*
  * Semantic tokens → Tailwind utilities: bg-surface, text-fg, text-fg-muted, border-border,
@@ -102,6 +130,16 @@
   --color-sidebar-accent: var(--qc-sidebar-accent);
   --color-sidebar-fg: var(--qc-sidebar-fg);
   --color-overlay: var(--qc-overlay);
+  --color-accent-violet: var(--qc-accent-violet);
+  --color-accent-violet-fg: var(--qc-accent-violet-fg);
+  --color-accent-plum: var(--qc-accent-plum);
+  --color-accent-plum-fg: var(--qc-accent-plum-fg);
+  --color-accent-rust: var(--qc-accent-rust);
+  --color-accent-rust-fg: var(--qc-accent-rust-fg);
+  --color-accent-teal: var(--qc-accent-teal);
+  --color-accent-teal-fg: var(--qc-accent-teal-fg);
+  --color-accent-blue: var(--qc-accent-blue);
+  --color-accent-blue-fg: var(--qc-accent-blue-fg);
 
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Roboto Mono", ui-monospace, monospace;
@@ -122,5 +160,10 @@
     color: var(--color-fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Lucide's 2px stroke is heavier than the Material icons (components/icons.tsx) beside it. */
+  .lucide {
+    stroke-width: 1.5;
   }
 }

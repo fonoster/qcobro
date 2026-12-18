@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
-import { Handshake, Send } from "lucide-react";
+import { Send } from "lucide-react";
+import { HandshakeIcon } from "../components/icons.js";
 import { trpc } from "../lib/trpc.js";
+import { isDue } from "../lib/paymentPromise.js";
+import { useArrivalParam } from "../lib/useArrivalParam.js";
 import { useI18n } from "../lib/i18n.js";
 import { useMoney, useWorkspaceLocale, useWorkspaceTimezone } from "../lib/useWorkspaceCurrency.js";
 import { PageHeader } from "../components/page-header.js";
@@ -17,7 +20,7 @@ import { ChannelLabel } from "./Gestiones.js";
 import { formatDay, resolveTimeZone } from "./gestionFormat.js";
 
 type Status = "PENDING" | "MET" | "EXPIRED" | "CANCELLED";
-/** DUE is derived, never stored: a PENDING promise whose dueDate has passed. */
+/** DUE is derived (`isDue`), never stored. */
 type ShownStatus = Status | "DUE";
 
 type PaymentPromise = {
@@ -40,10 +43,6 @@ function daysUntil(due: string): number {
   return Math.ceil((new Date(due).getTime() - Date.now()) / DAY);
 }
 
-function isDue(p: { status: string; dueDate: string }): boolean {
-  return p.status === "PENDING" && new Date(p.dueDate).getTime() < Date.now();
-}
-
 const shownStatus = (p: PaymentPromise): ShownStatus => (isDue(p) ? "DUE" : p.status);
 
 export function PaymentPromises() {
@@ -53,7 +52,10 @@ export function PaymentPromises() {
   const numberLocale = useWorkspaceLocale();
   const utils = trpc.useUtils();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | ShownStatus>("");
+  const arrivedStatus = useArrivalParam("status");
+  const [statusFilter, setStatusFilter] = useState<"" | ShownStatus>(
+    STATUSES.find((s) => s === arrivedStatus) ?? ""
+  );
   const [originFilter, setOriginFilter] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [followUpOpen, setFollowUpOpen] = useState(false);
@@ -202,7 +204,7 @@ export function PaymentPromises() {
         empty={
           isLoading ? undefined : (
             <EmptyState
-              icon={<Handshake />}
+              icon={<HandshakeIcon />}
               title={t("paymentPromises.empty")}
               body={t("paymentPromises.emptyBody")}
             />
@@ -236,7 +238,7 @@ export function PaymentPromises() {
             width: 140,
             render: (r) => {
               const ch = (r.contactLog as { agentType: string } | undefined)?.agentType;
-              return ch ? <ChannelLabel channel={ch} /> : <span className="text-fg-muted">—</span>;
+              return ch ? <ChannelLabel channel={ch} /> : <span className="text-fg-subtle">—</span>;
             }
           },
           {

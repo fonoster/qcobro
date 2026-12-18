@@ -68,7 +68,7 @@ export function OverlayClose({ onClose }: { onClose?: () => void }) {
       type="button"
       aria-label={t("common.closeDialog")}
       onClick={onClose}
-      className="-mr-1 shrink-0 cursor-pointer rounded-md p-1 text-fg-muted hover:bg-elevated hover:text-fg"
+      className="-mr-1 shrink-0 cursor-pointer rounded-md p-1 text-fg-subtle hover:bg-elevated hover:text-fg"
     >
       <X className="h-[18px] w-[18px]" />
     </button>
@@ -144,7 +144,7 @@ export function OverlayContent({
                 {title}
               </h2>
             )}
-            {sub && <div className="text-[13px] text-fg-muted">{sub}</div>}
+            {sub && <div className="text-[13px] text-fg-subtle">{sub}</div>}
             {headerExtra}
           </div>
           <OverlayClose onClose={onClose} />
@@ -176,7 +176,7 @@ export function OverlayContent({
             footerLeft ? "justify-between" : "justify-end"
           )}
         >
-          {footerLeft && <div className="min-w-0 text-[13px] text-fg-muted">{footerLeft}</div>}
+          {footerLeft && <div className="min-w-0 text-[13px] text-fg-subtle">{footerLeft}</div>}
           <div className="flex items-center gap-2.5">{footerButtons}</div>
         </div>
       )}

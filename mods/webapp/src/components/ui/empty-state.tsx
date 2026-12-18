@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils.js";
 import { IconTile } from "./icon-tile.js";
 
 export interface EmptyStateProps {
-  /** A lucide icon element, e.g. <Folder />. */
+  /** An icon element, e.g. <FolderOpenIcon />. */
   icon: ReactNode;
   title: ReactNode;
   body?: ReactNode;
@@ -19,7 +19,7 @@ export interface EmptyStateProps {
  * and an optional CTA, centered. Pass it to DataTable's `empty` or render it in place of a
  * list.
  *
- * @example <EmptyState icon={<Folder />} title="Aún no hay carteras" body="…" action={<Button>…</Button>} />
+ * @example <EmptyState icon={<FolderOpenIcon />} title="Aún no hay carteras" body="…" action={<Button>…</Button>} />
  */
 export function EmptyState({ icon, title, body, action, bare, className }: EmptyStateProps) {
   return (
@@ -32,7 +32,7 @@ export function EmptyState({ icon, title, body, action, bare, className }: Empty
     >
       <IconTile>{icon}</IconTile>
       <p className="text-[15px] font-medium text-fg">{title}</p>
-      {body && <p className="max-w-md text-[13px] text-fg-muted">{body}</p>}
+      {body && <p className="max-w-md text-[13px] text-fg-subtle">{body}</p>}
       {action && <div className="mt-1">{action}</div>}
     </div>
   );

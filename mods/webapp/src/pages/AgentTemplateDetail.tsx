@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Bot, Info, Pencil, RefreshCw } from "lucide-react";
+import { Info, Pencil, RefreshCw } from "lucide-react";
+import { SmartToyIcon } from "../components/icons.js";
 import { calculateSmsSegments, normalizeForGsm7 } from "@qcobro/common";
 import { trpc } from "../lib/trpc.js";
 import { useI18n, type MessageId } from "../lib/i18n.js";
@@ -36,7 +37,7 @@ function KeyValue({ label, value }: { label: string; value?: ReactNode }) {
   if (value === null || value === undefined || value === "") return null;
   return (
     <div className="flex items-start justify-between gap-6 text-[13px]">
-      <span className="shrink-0 text-fg-muted">{label}</span>
+      <span className="shrink-0 text-fg-subtle">{label}</span>
       <span className="min-w-0 text-right text-fg">{value}</span>
     </div>
   );
@@ -256,7 +257,7 @@ export function AgentTemplateDetail() {
                 ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-fg-muted">{t("agents.detail.noCampaigns")}</p>
+              <p className="text-[13px] text-fg-subtle">{t("agents.detail.noCampaigns")}</p>
             )}
           </Panel>
           {syncsWithFonoster && (
@@ -279,7 +280,7 @@ export function AgentTemplateDetail() {
       />
 
       <DetailHeader
-        icon={(tmpl && TYPE_ICON[tmpl.type]) ?? <Bot />}
+        icon={(tmpl && TYPE_ICON[tmpl.type]) ?? <SmartToyIcon />}
         title={tmpl?.name ?? "…"}
         badge={
           syncsWithFonoster && tmpl ? (
@@ -427,7 +428,7 @@ function PreviewTab({ template }: { template: FullTemplate }) {
       <div className="w-full min-w-0 flex-1">
         <Panel
           title={t("agents.preview.rendered")}
-          aside={segLabel && <span className="font-mono text-xs text-fg-muted">{segLabel}</span>}
+          aside={segLabel && <span className="font-mono text-xs text-fg-subtle">{segLabel}</span>}
         >
           <div className="rounded-xl bg-bg p-5">
             <div
@@ -439,7 +440,7 @@ function PreviewTab({ template }: { template: FullTemplate }) {
                 : rendered || (preview.isFetching ? "…" : t("agents.preview.empty"))}
             </div>
           </div>
-          <div className="flex items-start gap-2.5 rounded-control bg-elevated px-3 py-2.5 text-xs text-fg-muted">
+          <div className="flex items-start gap-2.5 rounded-control bg-elevated px-3 py-2.5 text-xs text-fg-subtle">
             <Info aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
             {t("agents.preview.note")}
           </div>

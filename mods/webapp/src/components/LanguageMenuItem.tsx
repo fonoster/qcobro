@@ -24,10 +24,10 @@ export function LanguageMenuItem({ onPicked }: { onPicked?: () => void }) {
   return (
     <div className="relative flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 hover:bg-elevated focus-within:bg-elevated">
       <span className="flex items-center gap-2.5 text-[13px] text-fg">
-        <Globe className="h-4 w-4 text-fg-muted" />
+        <Globe className="h-4 w-4 text-fg-subtle" />
         {t("language.label")}
       </span>
-      <span className="flex items-center gap-1 text-[13px] text-fg-muted">
+      <span className="flex items-center gap-1 text-[13px] text-fg-subtle">
         {languageNames[language]}
         <ChevronRight aria-hidden className="h-3.5 w-3.5" />
       </span>

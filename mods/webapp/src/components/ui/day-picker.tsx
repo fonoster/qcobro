@@ -43,7 +43,7 @@ export function DayPicker({ value, onChange, invalid, className, ...aria }: DayP
               selected
                 ? "border-fg bg-elevated text-fg"
                 : cn(
-                    "bg-bg text-fg-muted hover:text-fg",
+                    "bg-bg text-fg-subtle hover:text-fg",
                     invalid ? "border-danger" : "border-input"
                   )
             )}

@@ -9,11 +9,13 @@ import { Button } from "../components/ui/button.js";
 import { EmptyState } from "../components/ui/empty-state.js";
 import { FilterChip } from "../components/ui/filter-chip.js";
 import { SearchBox } from "../components/ui/input.js";
-import { Megaphone, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { CampaignIcon } from "../components/icons.js";
 import { ConfirmDeleteDialog } from "../components/ui/confirm-delete-dialog.js";
 import { Badge } from "../components/ui/badge.js";
 import { RowActionsMenu, type RowAction } from "../components/ui/row-actions-menu.js";
 import { channelIcon } from "../lib/channelIcon.js";
+import { useArrivalParam } from "../lib/useArrivalParam.js";
 import { useWorkspaceTimezone } from "../lib/useWorkspaceCurrency.js";
 import { formatNextRun, nextRun } from "../lib/campaignSchedule.js";
 import {
@@ -51,11 +53,15 @@ export function Campaigns() {
   const utils = trpc.useUtils();
   const timeZone = useWorkspaceTimezone();
 
-  const [statusFilter, setStatusFilter] = useState<"" | CampaignStatus>("");
+  const arrivedToCreate = useArrivalParam("new") !== null;
+  const arrivedStatus = useArrivalParam("status");
+  const [statusFilter, setStatusFilter] = useState<"" | CampaignStatus>(
+    STATUS_FILTERS.find((s) => s === arrivedStatus) ?? ""
+  );
   const [channelFilter, setChannelFilter] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(arrivedToCreate);
   const [editing, setEditing] = useState<Campaign | null>(null);
   const [deleting, setDeleting] = useState<Campaign | null>(null);
 
@@ -190,7 +196,7 @@ export function Campaigns() {
         empty={
           filtering ? undefined : (
             <EmptyState
-              icon={<Megaphone />}
+              icon={<CampaignIcon />}
               title={t("campaigns.empty.title")}
               body={t("campaigns.empty.body")}
               action={
@@ -218,7 +224,7 @@ export function Campaigns() {
                   {t(`campaigns.status.${r.status}` as Parameters<typeof t>[0])}
                 </Badge>
                 {r.pauseReason === "AUTO_ERROR_THRESHOLD" && (
-                  <span className="text-[11px] text-fg-muted">
+                  <span className="text-[11px] text-fg-subtle">
                     {t("campaigns.list.autopausedReason")}
                   </span>
                 )}
@@ -230,11 +236,11 @@ export function Campaigns() {
             header: t("campaigns.col.channel"),
             width: 160,
             render: (r) => {
-              if (!r.agentTemplate) return <span className="text-fg-muted">—</span>;
+              if (!r.agentTemplate) return <span className="text-fg-subtle">—</span>;
               const Icon = channelIcon(r.agentTemplate.type);
               return (
                 <span className="inline-flex items-center gap-1.5">
-                  <Icon className="h-4 w-4 text-fg-muted" />
+                  <Icon className="h-4 w-4 text-fg-subtle" />
                   {t(`agents.type.${r.agentTemplate.type}` as Parameters<typeof t>[0])}
                 </span>
               );
@@ -244,7 +250,7 @@ export function Campaigns() {
             key: "agentTemplate",
             header: t("campaigns.col.agent"),
             width: 220,
-            render: (r) => <span className="text-fg-muted">{agentLabel(r.agentTemplate, t)}</span>
+            render: (r) => <span className="text-fg-subtle">{agentLabel(r.agentTemplate, t)}</span>
           },
           {
             key: "nextRun",
@@ -257,7 +263,7 @@ export function Campaigns() {
               return run ? (
                 formatNextRun(run, t, language)
               ) : (
-                <span className="text-fg-muted">—</span>
+                <span className="text-fg-subtle">—</span>
               );
             }
           },

@@ -12,7 +12,8 @@ import { Dialog } from "../components/ui/dialog.js";
 import { Button } from "../components/ui/button.js";
 import { Badge } from "../components/ui/badge.js";
 import { EmptyState } from "../components/ui/empty-state.js";
-import { KeyRound, Plus, Terminal } from "lucide-react";
+import { Plus, Terminal } from "lucide-react";
+import { KeyIcon } from "../components/icons.js";
 import { CreateApiKeyDialog } from "../components/CreateApiKeyDialog.js";
 import { ShowSecretDialog, type ApiKeyCredentials } from "../components/ShowSecretDialog.js";
 
@@ -126,7 +127,7 @@ export function ApiKeys() {
       />
 
       {!canManage ? (
-        <EmptyState icon={<KeyRound />} title={t("apiKeys.adminOnly")} />
+        <EmptyState icon={<KeyIcon />} title={t("apiKeys.adminOnly")} />
       ) : (
         <DataTable
           data={rows}
@@ -136,7 +137,7 @@ export function ApiKeys() {
           empty={
             list.isLoading ? undefined : (
               <EmptyState
-                icon={<KeyRound />}
+                icon={<KeyIcon />}
                 title={t("apiKeys.empty")}
                 body={t("apiKeys.emptyBody")}
               />
@@ -146,9 +147,7 @@ export function ApiKeys() {
             {
               key: "accessKeyId",
               header: t("apiKeys.col.accessKeyId"),
-              render: (r) => (
-                <code className="font-mono text-[13px] font-normal text-fg">{r.accessKeyId}</code>
-              )
+              render: (r) => <code className="font-mono text-[13px]">{r.accessKeyId}</code>
             },
             {
               key: "role",
@@ -164,7 +163,7 @@ export function ApiKeys() {
               key: "createdAt",
               header: t("apiKeys.col.created"),
               width: 140,
-              render: (r) => <span className="text-fg-muted">{fmtDate(r.createdAt) ?? "—"}</span>
+              render: (r) => <span className="text-fg-subtle">{fmtDate(r.createdAt) ?? "—"}</span>
             },
             {
               key: "expiresAt",
@@ -174,7 +173,7 @@ export function ApiKeys() {
                 isExpired(r.expiresAt) ? (
                   t("apiKeys.expired")
                 ) : (
-                  <span className="text-fg-muted">
+                  <span className="text-fg-subtle">
                     {fmtDate(r.expiresAt) ?? t("apiKeys.noExpiry")}
                   </span>
                 )
@@ -206,8 +205,8 @@ export function ApiKeys() {
 
       {canManage && (
         <div className="flex flex-wrap items-center gap-2.5">
-          <Terminal className="h-3.5 w-3.5 text-fg-muted" />
-          <span className="text-xs text-fg-muted">{t("apiKeys.sdkHint")}</span>
+          <Terminal className="h-3.5 w-3.5 text-fg-subtle" />
+          <span className="text-xs text-fg-subtle">{t("apiKeys.sdkHint")}</span>
           <code className="rounded-md bg-elevated px-2 py-[3px] font-mono text-xs text-fg">
             {"new Client({ accessKeyId, accessKeySecret })"}
           </code>
@@ -252,7 +251,7 @@ export function ApiKeys() {
         isPending={remove.isPending}
       >
         <div className="flex items-center gap-2">
-          <span className="text-[13px] text-fg-muted">{t("apiKeys.delete.keyLabel")}</span>
+          <span className="text-[13px] text-fg-subtle">{t("apiKeys.delete.keyLabel")}</span>
           <code className="rounded-md bg-elevated px-2 py-[3px] font-mono text-xs text-fg">
             {rows.find((r) => r.ref === deleteTarget)?.accessKeyId}
           </code>

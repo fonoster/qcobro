@@ -6,7 +6,7 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        secondary: "bg-elevated text-fg",
+        secondary: "bg-elevated text-fg-muted",
         destructive: "bg-danger-soft text-danger"
       }
     },

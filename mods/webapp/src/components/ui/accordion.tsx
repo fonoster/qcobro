@@ -35,7 +35,7 @@ export function Accordion({ items, defaultOpen, className }: AccordionProps) {
                 )}
               />
             </button>
-            {isOpen && <div className="px-4 pb-4 text-sm text-fg-muted">{item.content}</div>}
+            {isOpen && <div className="px-4 pb-4 text-sm text-fg-subtle">{item.content}</div>}
           </div>
         );
       })}

@@ -22,7 +22,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
       {(label || description) && (
         <div className="flex flex-col gap-0.5">
           {label && (
-            <label htmlFor={id} className="text-sm font-medium text-fg-muted cursor-pointer">
+            <label htmlFor={id} className="text-sm text-fg-muted cursor-pointer">
               {label}
             </label>
           )}

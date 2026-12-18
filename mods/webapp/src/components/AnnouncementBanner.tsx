@@ -1,21 +1,13 @@
 import { useState } from "react";
-import {
-  Megaphone,
-  Info,
-  AlertTriangle,
-  Sparkles,
-  Rocket,
-  Bell,
-  X,
-  type LucideIcon
-} from "lucide-react";
+import { Info, AlertTriangle, Sparkles, Rocket, Bell, X } from "lucide-react";
+import { CampaignIcon, type Icon as IconType } from "./icons.js";
 import type { LocalizedString } from "@qcobro/common";
 import { trpc } from "../lib/trpc.js";
 import { useI18n, defaultLanguage } from "../lib/i18n.js";
 import { cn } from "@/lib/utils.js";
 
-const ICONS: Record<string, LucideIcon> = {
-  megaphone: Megaphone,
+const ICONS: Record<string, IconType> = {
+  megaphone: CampaignIcon,
   info: Info,
   "alert-triangle": AlertTriangle,
   sparkles: Sparkles,
@@ -60,7 +52,7 @@ export function AnnouncementBanner() {
   const message = resolveLocalized(data.message, language);
   if (!message) return null;
   const title = data.title ? resolveLocalized(data.title, language) : null;
-  const Icon = ICONS[data.icon] ?? Megaphone;
+  const Icon = ICONS[data.icon] ?? CampaignIcon;
 
   function dismiss() {
     if (typeof localStorage !== "undefined") localStorage.setItem(DISMISS_KEY, signature);

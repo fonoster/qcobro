@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
-import { Megaphone, Pause, Pencil, Play } from "lucide-react";
+import { Pause, Pencil, Play } from "lucide-react";
+import { CampaignIcon } from "../components/icons.js";
 import {
   campaignStatusTransitions,
   type CampaignPauseReason,
@@ -47,7 +48,7 @@ function Panel({
     <SectionCard className={`gap-4 rounded-card p-5 shadow-none ${className ?? ""}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-medium text-fg">{title}</h2>
-        {right && <span className="text-xs text-fg-muted">{right}</span>}
+        {right && <span className="text-xs text-fg-subtle">{right}</span>}
       </div>
       <div className="mt-4">{children}</div>
     </SectionCard>
@@ -59,7 +60,7 @@ function KeyValues({ rows }: { rows: [string, ReactNode][] }) {
     <dl className="flex flex-col gap-3">
       {rows.map(([k, v]) => (
         <div key={k} className="flex items-center justify-between gap-4 text-[13px]">
-          <dt className="text-fg-muted">{k}</dt>
+          <dt className="text-fg-subtle">{k}</dt>
           <dd className="text-right text-fg">{v}</dd>
         </div>
       ))}
@@ -197,7 +198,7 @@ export function CampaignDetail() {
       />
 
       <DetailHeader
-        icon={<Megaphone />}
+        icon={<CampaignIcon />}
         title={c?.name ?? "…"}
         badge={
           c ? (
@@ -303,8 +304,8 @@ export function CampaignDetail() {
                   className="flex items-center gap-3 border-t border-border py-3 first:border-t-0 first:pt-0"
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[13px] font-medium text-fg">{r.name}</span>
-                    <span className="text-xs text-fg-muted">{r.rule}</span>
+                    <span className="text-[13px] text-fg">{r.name}</span>
+                    <span className="text-xs text-fg-subtle">{r.rule}</span>
                   </div>
                   <Badge variant="secondary" className="shrink-0 rounded-md px-2 py-0.5 text-xs">
                     {r.scope}

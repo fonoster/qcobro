@@ -49,7 +49,7 @@ export function Tabs({ items, defaultTab, value, onChange, className }: TabsProp
                 "-mb-px cursor-pointer border-b-2 py-2.5 text-[13px] transition-colors",
                 isActive
                   ? "border-fg font-medium text-fg"
-                  : "border-transparent text-fg-muted hover:text-fg"
+                  : "border-transparent text-fg-subtle hover:text-fg"
               )}
             >
               {tab.label}

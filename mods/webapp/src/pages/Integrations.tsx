@@ -84,8 +84,8 @@ function AddSenderDialog({ onClose, onSuccess }: { onClose: () => void; onSucces
         onChange={(e) => setLabel(e.target.value)}
       />
       <div className="flex gap-2.5 rounded-control bg-elevated px-3 py-2.5">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-muted" />
-        <p className="text-xs text-fg-muted">{t("integrations.senders.addNote")}</p>
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+        <p className="text-xs text-fg-subtle">{t("integrations.senders.addNote")}</p>
       </div>
     </Dialog>
   );
@@ -155,7 +155,7 @@ function WabaPanel() {
         </p>
       ) : (
         <>
-          <p className="text-xs text-fg-muted">{t("integrations.waba.intro")}</p>
+          <p className="text-xs text-fg-subtle">{t("integrations.waba.intro")}</p>
           <InputGroup
             label={t("integrations.waba.wabaId")}
             id="w-wabaid"
@@ -193,7 +193,7 @@ function WabaPanel() {
           />
           <div className="flex items-center justify-end gap-2.5">
             {status === "ok" && (
-              <span className="mr-auto text-[13px] text-fg-muted">
+              <span className="mr-auto text-[13px] text-fg-subtle">
                 {t("integrations.waba.saved")}
               </span>
             )}
@@ -257,7 +257,7 @@ export function Integrations() {
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-sm font-medium text-fg">{t("integrations.senders.section")}</h2>
-              <p className="text-xs text-fg-muted">{t("integrations.senders.subtitle")}</p>
+              <p className="text-xs text-fg-subtle">{t("integrations.senders.subtitle")}</p>
             </div>
             <Button variant="outline" disabled={!connected} onClick={() => setShowAddSender(true)}>
               <Plus className="h-4 w-4" />

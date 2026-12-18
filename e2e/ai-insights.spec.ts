@@ -67,7 +67,7 @@ test.describe("ai-insights", () => {
       }
     });
 
-    await page.getByRole("link", { name: "Gestiones" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Gestiones" }).click();
     await page.locator("tr", { hasText: "Voz IA" }).first().click();
 
     const panel = page.getByRole("dialog");

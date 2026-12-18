@@ -221,17 +221,17 @@ export function CsvSyncDialog({
         <div className="grid grid-cols-5 gap-3 rounded-control bg-elevated px-[18px] py-4">
           {stats.map(({ label, value }) => (
             <div key={label} className="flex flex-col gap-1">
-              <span className="font-mono text-[22px] font-medium leading-tight text-fg">
+              <span className="font-mono text-[22px] leading-tight text-fg">
                 {value.toLocaleString()}
               </span>
-              <span className="text-xs text-fg-muted">{label}</span>
+              <span className="text-xs text-fg-subtle">{label}</span>
             </div>
           ))}
         </div>
         <dl className="flex flex-col gap-3">
           {details.map(([label, value]) => (
             <div key={label} className="flex items-center justify-between gap-4 text-[13px]">
-              <dt className="text-fg-muted">{label}</dt>
+              <dt className="text-fg-subtle">{label}</dt>
               <dd className="text-fg">{value}</dd>
             </div>
           ))}
@@ -362,14 +362,14 @@ export function CsvSyncDialog({
         {fileName ? (
           <FileSpreadsheet className="h-[18px] w-[18px] shrink-0 text-fg" aria-hidden="true" />
         ) : (
-          <Upload className="h-[18px] w-[18px] shrink-0 text-fg-muted" aria-hidden="true" />
+          <Upload className="h-[18px] w-[18px] shrink-0 text-fg-subtle" aria-hidden="true" />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {fileName ? (
             <>
               <span className="truncate font-mono text-[13px] text-fg">{fileName}</span>
               {accountCount > 0 && (
-                <span className="text-xs text-fg-muted">
+                <span className="text-xs text-fg-subtle">
                   {plural(t, "portfolios.recovery.accounts", accountCount)}
                 </span>
               )}
@@ -377,7 +377,7 @@ export function CsvSyncDialog({
           ) : (
             <>
               <span className="text-sm text-fg">{t("portfolios.csv.drop")}</span>
-              <span className="text-xs text-fg-muted">{t("portfolios.csv.fileHint")}</span>
+              <span className="text-xs text-fg-subtle">{t("portfolios.csv.fileHint")}</span>
             </>
           )}
         </div>

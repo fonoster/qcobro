@@ -62,7 +62,7 @@ test.describe("gestiones — realtime streaming", () => {
 
     // --- Open the Gestiones list FIRST (empty) so its realtime subscription is live
     // before anything is seeded — a page reload would defeat the point of this test. ------
-    await page.getByRole("link", { name: "Gestiones" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Gestiones" }).click();
     await expect(page.getByRole("heading", { name: "Gestiones" })).toBeVisible();
     await expect(page.getByText("María E2E")).toHaveCount(0);
 

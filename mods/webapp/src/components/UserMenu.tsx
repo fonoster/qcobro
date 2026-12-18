@@ -94,7 +94,7 @@ export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
               <span className="truncate text-sm text-fg">{name}</span>
               {roleLabel && <span className="truncate text-xs text-fg-muted">{roleLabel}</span>}
             </div>
-            <ChevronsUpDown aria-hidden className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+            <ChevronsUpDown aria-hidden className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
           </>
         )}
       </button>

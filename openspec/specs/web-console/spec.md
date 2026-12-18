@@ -106,15 +106,56 @@ key).
 
 ### Requirement: Theme-aware brand logo
 
-The console's brand logo SHALL be the "QCobro" wordmark alone — no separate mark and no
-tagline — and its color SHALL follow the active theme's primary foreground, so it reads as
-dark ink in the light theme and near-white in the dark theme, wherever the logo appears.
+The sign-in, workspace list and account pages and the console's sidebar, expanded and collapsed,
+SHALL show the Q mark alone. It SHALL take the active theme's primary foreground, so it reads as
+dark ink in the light theme and near-white in the dark theme. The favicon SHALL be the same mark.
 
 #### Scenario: Logo adapts to the dark theme
 
 - **WHEN** the console is rendered in the dark theme
-- **THEN** every brand logo instance renders the "QCobro" wordmark in the near-white
-  foreground color
+- **THEN** the Q mark renders in the near-white foreground color
+
+### Requirement: Sign-in form
+
+The sign-in page SHALL offer only email and password. Tab SHALL move from the email field straight
+to the password field, and then to the password recovery link.
+
+#### Scenario: Tab from email to password
+
+- **WHEN** a user presses Tab in the email field
+- **THEN** the password field takes the focus
+
+### Requirement: Text hierarchy and accent color
+
+Console text SHALL use three steps of one neutral color and the weights 400 and 500 only. In a
+table row only the first column SHALL use the first step; the other columns, filters, links and
+secondary buttons SHALL use a lower one. Every step SHALL keep a contrast of at least 4.5:1 on
+the surfaces it is used on, in both themes.
+
+Accent colors SHALL appear only on the Panel de control's quick links and on what is selected:
+the current workspace's tile and the chosen channel when creating an agent. Channel icons in
+lists and tables SHALL be neutral.
+
+#### Scenario: One lead per row
+
+- **WHEN** an operator opens a list
+- **THEN** each row's first column reads stronger than the rest of the row
+
+#### Scenario: Only the selected channel has color
+
+- **WHEN** an operator chooses a channel under "Nuevo agente"
+- **THEN** only that channel's icon tile takes its accent color
+
+### Requirement: Agent forms open in a drawer
+
+Creating or editing an agent SHALL open its form in the same drawer for every channel (Voz IA,
+Voz pregrabada, SMS, WhatsApp and Correo). "Nuevo agente" SHALL first ask for the channel in a
+dialog.
+
+#### Scenario: Create an SMS agent
+
+- **WHEN** an operator picks SMS under "Nuevo agente" and continues
+- **THEN** the SMS form opens in the drawer
 
 ### Requirement: Sign-in pages use one centered card
 
@@ -578,12 +619,18 @@ fulfillment rate.
 
 ### Requirement: Panel de control reads live workspace data
 
-The Panel de control (home) SHALL source its activity and per-cartera widgets, and the
-"Saldo pendiente" KPI, from live workspace data rather than mock constants.
+The Panel de control (home) SHALL show, in this order, the KPI row, "Accesos rápidos",
+"Requiere atención" and "Progreso por cartera", with every figure from live workspace data
+rather than mock constants. It SHALL NOT list recent gestiones; "Gestiones" does.
 
-- "Gestiones recientes" SHALL list the most recent recorded outreach attempts
-  (`AccountContactLog`) for the active workspace, each showing the account/customer
-  identity, a human-readable outcome, and a relative timestamp.
+- "Accesos rápidos" SHALL link to four flows: "Nueva campaña" opens the campaign form, "Importar
+  CSV" asks which cartera and opens its import (or offers to create a cartera when there is
+  none), "Nuevo agente" opens the channel choice, and "Gestiones" opens that page.
+- "Requiere atención" SHALL list only what is pending, each item linking to where it is resolved:
+  overdue promises (pending, with the due date past), with their count and total amount; paused
+  campaigns, with their count and names; and accounts without outstanding principal in the
+  carteras whose collection rate can't be computed for that reason in the page's period. With
+  nothing pending the section SHALL be absent.
 - "Progreso por cartera" SHALL list the workspace's active carteras, each with what it
   collected in the page's period (its payments with and without gestión) and its collection
   rate, `collectionRate` from `recovery.summary`: the payments dated on the period's days with a
@@ -626,12 +673,21 @@ from having attempted contact and reached nobody.
 The other KPI cards SHALL be unaffected by the period control and SHALL retain their existing
 semantics.
 
-#### Scenario: Recent gestiones reflect real attempts
+#### Scenario: A quick link opens its flow
 
-- **WHEN** an operator opens the Panel de control
-- **THEN** "Gestiones recientes" shows real recent contact-log entries for the workspace
-- **AND** when there are no recorded attempts, the widget shows an empty state rather than
-  mock rows
+- **WHEN** an operator clicks "Nueva campaña" in "Accesos rápidos"
+- **THEN** Campañas opens with the campaign form open
+
+#### Scenario: Pending items link to where they are resolved
+
+- **WHEN** the workspace has two overdue promises
+- **THEN** "Requiere atención" shows "2 promesas vencidas" with their total amount
+- **AND** "Dar seguimiento" opens Promesas de pago filtered to the overdue ones
+
+#### Scenario: Nothing is pending
+
+- **WHEN** there are no overdue promises, paused campaigns or accounts without principal
+- **THEN** the Panel de control has no "Requiere atención" section
 
 #### Scenario: Pending balance names its accounts
 

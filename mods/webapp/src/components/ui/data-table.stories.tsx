@@ -5,7 +5,8 @@ import { Badge } from "./badge.js";
 import { Button } from "./button.js";
 import { EmptyState } from "./empty-state.js";
 import { FilterChip } from "./filter-chip.js";
-import { FolderOpen, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { FolderOpenIcon } from "../icons.js";
 
 const meta = {
   title: "UI/DataTable",
@@ -224,7 +225,7 @@ export const Empty: StoryObj = {
       searchable={false}
       empty={
         <EmptyState
-          icon={<FolderOpen />}
+          icon={<FolderOpenIcon />}
           title="Todavía no tienes carteras"
           body="Crea una cartera por cliente y sincroniza sus cuentas desde un CSV."
           action={

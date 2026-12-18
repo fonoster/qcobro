@@ -77,7 +77,7 @@ export function RowActionsMenu({ items }: { items: RowAction[] }) {
                     item.onClick();
                   }}
                   className={cn(
-                    "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-[9px] text-left text-[13px] font-medium",
+                    "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-[9px] text-left text-[13px]",
                     item.variant === "destructive"
                       ? "text-danger hover:bg-danger-soft"
                       : "text-fg hover:bg-elevated"
@@ -87,7 +87,7 @@ export function RowActionsMenu({ items }: { items: RowAction[] }) {
                     <Icon
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        item.variant !== "destructive" && "text-fg-muted"
+                        item.variant !== "destructive" && "text-fg-subtle"
                       )}
                     />
                   )}

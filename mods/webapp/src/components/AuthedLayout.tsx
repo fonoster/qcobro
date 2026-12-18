@@ -1,34 +1,33 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet } from "react-router-dom";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
-  LayoutDashboard,
-  FolderOpen,
-  Megaphone,
-  Bot,
-  PhoneCall,
-  Handshake,
-  Puzzle,
-  Users,
-  KeyRound,
-  Receipt,
-  Settings,
-  PanelLeftClose,
-  PanelLeftOpen,
-  type LucideIcon
-} from "lucide-react";
+  CallLogIcon,
+  CampaignIcon,
+  ExtensionIcon,
+  FolderOpenIcon,
+  GroupIcon,
+  HandshakeIcon,
+  KeyIcon,
+  ReceiptLongIcon,
+  SettingsIcon,
+  SmartToyIcon,
+  SpaceDashboardIcon,
+  type Icon
+} from "./icons.js";
 import { trpc } from "../lib/trpc.js";
 import { useAuth } from "../lib/auth.js";
 import { useI18n, type MessageId } from "../lib/i18n.js";
 import { usePreferenceSync } from "../lib/preferenceSync.js";
 import { isWorkspaceAdmin } from "../lib/workspaceRole.js";
-import { Logo } from "./Logo.js";
+import { LogoMark } from "./Logo.js";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher.js";
 import { UserMenu } from "./UserMenu.js";
 import { AnnouncementBanner } from "./AnnouncementBanner.js";
 import { cn } from "@/lib/utils.js";
 
 interface NavItem {
-  icon: LucideIcon;
+  icon: Icon;
   labelKey: MessageId;
   to: string;
   end?: boolean;
@@ -40,27 +39,27 @@ interface NavItem {
 const NAV: { labelKey?: MessageId; items: NavItem[] }[] = [
   {
     items: [
-      { icon: LayoutDashboard, labelKey: "nav.panel", to: "/", end: true },
-      { icon: FolderOpen, labelKey: "nav.portfolios", to: "/portfolios" },
-      { icon: Megaphone, labelKey: "nav.campaigns", to: "/campaigns" },
-      { icon: Bot, labelKey: "nav.agents", to: "/agent-templates" }
+      { icon: SpaceDashboardIcon, labelKey: "nav.panel", to: "/", end: true },
+      { icon: FolderOpenIcon, labelKey: "nav.portfolios", to: "/portfolios" },
+      { icon: CampaignIcon, labelKey: "nav.campaigns", to: "/campaigns" },
+      { icon: SmartToyIcon, labelKey: "nav.agents", to: "/agent-templates" }
     ]
   },
   {
     labelKey: "nav.section.followUp",
     items: [
-      { icon: PhoneCall, labelKey: "nav.gestiones", to: "/gestiones" },
-      { icon: Handshake, labelKey: "nav.paymentPromises", to: "/payment-promises" }
+      { icon: CallLogIcon, labelKey: "nav.gestiones", to: "/gestiones" },
+      { icon: HandshakeIcon, labelKey: "nav.paymentPromises", to: "/payment-promises" }
     ]
   },
   {
     labelKey: "nav.section.workspace",
     items: [
-      { icon: Puzzle, labelKey: "nav.integrations", to: "/integrations", adminOnly: true },
-      { icon: Users, labelKey: "nav.members", to: "/members" },
-      { icon: KeyRound, labelKey: "nav.apiKeys", to: "/api-keys", adminOnly: true },
-      { icon: Receipt, labelKey: "nav.billing", to: "/billing" },
-      { icon: Settings, labelKey: "nav.settings", to: "/settings" }
+      { icon: ExtensionIcon, labelKey: "nav.integrations", to: "/integrations", adminOnly: true },
+      { icon: GroupIcon, labelKey: "nav.members", to: "/members" },
+      { icon: KeyIcon, labelKey: "nav.apiKeys", to: "/api-keys", adminOnly: true },
+      { icon: ReceiptLongIcon, labelKey: "nav.billing", to: "/billing" },
+      { icon: SettingsIcon, labelKey: "nav.settings", to: "/settings" }
     ]
   }
 ];
@@ -148,7 +147,7 @@ export function AuthedLayout() {
                 <PanelLeftOpen className="h-[18px] w-[18px]" />
               </button>
               <Link to="/workspaces" aria-label={t("nav.toWorkspaces")}>
-                <Logo collapsed />
+                <LogoMark />
               </Link>
               <WorkspaceSwitcher collapsed />
             </div>
@@ -156,7 +155,7 @@ export function AuthedLayout() {
             <div className="flex flex-col gap-4 border-b border-border px-5 pb-5 pt-6">
               <div className="flex items-center justify-between">
                 <Link to="/workspaces" aria-label={t("nav.toWorkspaces")}>
-                  <Logo />
+                  <LogoMark />
                 </Link>
                 <button
                   type="button"
@@ -191,7 +190,7 @@ export function AuthedLayout() {
                       "flex items-center rounded-[var(--radius-control)] text-sm",
                       collapsed ? "h-10 w-10 justify-center" : "gap-3 px-3 py-[7px]",
                       isActive
-                        ? "bg-sidebar-accent font-medium text-fg"
+                        ? "bg-sidebar-accent text-fg"
                         : "text-sidebar-fg hover:bg-sidebar-accent"
                     )
                   }
@@ -213,7 +212,7 @@ export function AuthedLayout() {
                   ) : (
                     <span
                       aria-hidden
-                      className="px-3 pb-1.5 pt-[18px] font-mono text-[11px] uppercase text-fg-muted"
+                      className="px-3 pb-1.5 pt-[18px] font-mono text-[11px] uppercase text-fg-subtle"
                     >
                       {t(groupKey)}
                     </span>

@@ -28,19 +28,18 @@ Input.displayName = "Input";
 export interface InputGroupProps extends InputProps {
   label?: string;
   error?: string;
-  /** Muted text at the label row's right end. */
+  /** Muted text or a link at the label row's right end. Tab reaches it after the field. */
   labelEnd?: React.ReactNode;
 }
 
 export function InputGroup({ label, error, labelEnd, className, id, ...props }: InputGroupProps) {
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      {label && (
-        <FieldLabel htmlFor={id} end={labelEnd}>
-          {label}
-        </FieldLabel>
-      )}
+    <div className={cn("relative flex flex-col gap-2", className)}>
+      {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
       <Input id={id} invalid={Boolean(error)} {...props} />
+      {labelEnd && (
+        <span className="absolute right-0 top-0 text-xs text-fg-subtle">{labelEnd}</span>
+      )}
       <FieldError>{error}</FieldError>
     </div>
   );
@@ -52,7 +51,7 @@ export type SearchBoxProps = React.InputHTMLAttributes<HTMLInputElement>;
 export const SearchBox = forwardRef<HTMLInputElement, SearchBoxProps>(
   ({ className, ...props }, ref) => (
     <div className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
       <input
         ref={ref}
         className={cn(fieldControlClass, "flex h-[38px] bg-surface pl-9 pr-3 border-border")}

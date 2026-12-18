@@ -19,10 +19,10 @@ export const Default: Story = {
       <MenuItem icon={User} label="Mi perfil" onClick={() => {}} />
       <div className="flex items-center justify-between gap-2.5 px-2.5 py-2">
         <span className="flex items-center gap-2.5 text-[13px] text-fg">
-          <Globe className="h-4 w-4 text-fg-muted" />
+          <Globe className="h-4 w-4 text-fg-subtle" />
           Idioma
         </span>
-        <span className="text-[13px] text-fg-muted">Español ›</span>
+        <span className="text-[13px] text-fg-subtle">Español ›</span>
       </div>
       <MenuDivider />
       <MenuItem icon={LogOut} label="Cerrar sesión" onClick={() => {}} />

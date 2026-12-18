@@ -11,7 +11,7 @@ export const fieldControlClass =
 export const fieldErrorClass =
   "border-danger focus:border-danger focus:shadow-[0_0_0_0.5px_var(--color-danger)]";
 
-/** A field label: 12/500 foreground. `end` is muted text at the label row's right end. */
+/** A field label: 12/400 in the second text step. `end` is muted text at the label row's right end. */
 export function FieldLabel({
   className,
   children,
@@ -19,7 +19,7 @@ export function FieldLabel({
   ...props
 }: LabelHTMLAttributes<HTMLLabelElement> & { end?: ReactNode }) {
   const label = (
-    <label className={cn("text-xs font-medium text-fg", className)} {...props}>
+    <label className={cn("text-xs text-fg-muted", className)} {...props}>
       {children}
     </label>
   );
@@ -27,7 +27,7 @@ export function FieldLabel({
   return (
     <div className="flex items-center justify-between gap-2">
       {label}
-      <span className="text-xs text-fg-muted">{end}</span>
+      <span className="text-xs text-fg-subtle">{end}</span>
     </div>
   );
 }

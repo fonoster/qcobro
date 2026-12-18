@@ -66,7 +66,7 @@ export const RecordDetail: StoryObj = {
       footerLeft={<span className="font-mono">ID de gestión 9f3c…</span>}
       footer={<Button variant="outline">Ver cuenta</Button>}
     >
-      <p className="text-sm text-fg-muted">Contenido de la gestión.</p>
+      <p className="text-sm text-fg-subtle">Contenido de la gestión.</p>
     </Drawer>
   )
 };

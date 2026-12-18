@@ -55,8 +55,8 @@ export function CreateApiKeyDialog({
       error={error}
     >
       <div className="flex gap-2.5 rounded-control bg-elevated px-3 py-2.5">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-muted" />
-        <p className="text-xs text-fg-muted">{t("apiKeys.create.roleNote")}</p>
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+        <p className="text-xs text-fg-subtle">{t("apiKeys.create.roleNote")}</p>
       </div>
       <SelectGroup
         label={t("apiKeys.create.expiresAtLabel")}

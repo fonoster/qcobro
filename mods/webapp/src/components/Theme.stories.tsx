@@ -27,7 +27,7 @@ const TOKENS: [string, string][] = [
 
 const TEXT: [string, string][] = [
   ["text-fg", "primary text"],
-  ["text-fg-muted", "secondary text"],
+  ["text-fg-subtle", "secondary text"],
   ["text-fg-subtle", "tertiary text"],
   ["text-sidebar-fg", "sidebar text"],
   ["text-primary", "accent text"],
@@ -77,7 +77,7 @@ export const Palette: StoryObj = {
         </div>
         <Card className="max-w-sm p-4">
           <p className="text-sm font-semibold text-fg">Card surface</p>
-          <p className="mt-1 text-sm text-fg-muted">
+          <p className="mt-1 text-sm text-fg-subtle">
             Sits on the page ground with a subtle border.
           </p>
         </Card>
