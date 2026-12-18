@@ -451,6 +451,54 @@ Calls for portfolios with the same `clientId` SHALL run one at a time.
 - **WHEN** the same move happens between portfolios with different `clientId`
 - **THEN** the promise expires in A and B's account is contacted
 
+### Requirement: Payments in the sync
+
+`portfolios.sync` SHALL accept an optional `recentPayments` list, each entry an `externalId`, a
+`paymentId`, a `date` (`YYYY-MM-DD` in the workspace's timezone), an `amount` above 0, and an
+optional `voided`. Payments SHALL be applied after `accounts`, and SHALL never change an account,
+keep it in the portfolio or count as naming it under `REMOVE`.
+
+A _stay_ SHALL be a period an account was in the portfolio: from the local day it entered (its
+creation, or the re-entry after an exit) to the local day it left, both included, or to today
+while it is in. An `UNKNOWN` exit undone within 7 days SHALL not end the stay; an account archived
+without an exit row SHALL end its stay at `archivedAt`.
+
+A payment SHALL be stored when its `externalId` is an account of the portfolio, its date falls in
+one of that account's stays and is on or after today minus 90 days. Otherwise it SHALL not be
+stored and SHALL count in `ignored` as `UNKNOWN_ACCOUNT`, `OUTSIDE_STAY` or `TOO_OLD`. A payment
+SHALL be identified by its account and `paymentId`: resent identical it is `unchanged`; with
+another date or amount it is `updated` when both dates are within the 90 days and the new one is
+in a stay, and otherwise ignored with the stored row unchanged. `voided: true` SHALL void the
+stored payment, or store a void with no date or amount when none is stored; a void SHALL be tested
+on the stored date, and a voided payment SHALL be final (`ignored.VOIDED`). Entries for one
+account and `paymentId` in one call SHALL act as one: a void wins, identical entries count once,
+and different ones are all rejected as `DUPLICATE`. A missing value SHALL reject the entry as
+`REQUIRED`, an unusable one as `INVALID_VALUE`, and a date after today as `FUTURE_DATE`; the rest
+is saved. A `paymentId` starting with `console-` SHALL be stored with source `CONSOLE`. The same
+payment sent to several portfolios SHALL be stored in each one whose stay covers its date,
+independently. Nothing SHALL read payments yet.
+
+#### Scenario: A payment in and out of the stay
+
+- **WHEN** a payment is dated in the account's stay, and another before it entered or after it left
+- **THEN** the first is stored and the second counts as `OUTSIDE_STAY` and is not stored
+
+#### Scenario: A loan that moved between portfolios
+
+- **WHEN** the same payments go to two portfolios of one client, the loan moved from the first to
+  the second on day 10, and payments are dated days 5 and 15
+- **THEN** the first stores day 5 only and the second day 15 only, in either order of calls
+
+#### Scenario: A gap that an undone exit closes
+
+- **WHEN** an account left as `UNKNOWN` and returns 2 days later
+- **THEN** a payment dated in the gap, ignored while it was out, is stored when resent
+
+#### Scenario: A void
+
+- **WHEN** a stored payment is voided and then sent again
+- **THEN** it stays voided and the resent entry counts as `ignored.VOIDED`
+
 ### Requirement: Outreach templates read the new loan names
 
 The outreach render context SHALL carry `originalPrincipal`, `installmentAmount`,

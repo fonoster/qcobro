@@ -1,9 +1,22 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ValidationError, type PortfolioSyncResult } from "@qcobro/common";
+import { ValidationError } from "@qcobro/common";
 import { checkSyncEntries, type AccountValues } from "./syncEntries.js";
-import { planSync, type ExistingAccount, type ExitStatus } from "./syncPlan.js";
+import {
+  planSync,
+  type AccountsResult,
+  type ExistingAccount,
+  type ExitStatus
+} from "./syncPlan.js";
 import { promiseHoldUntil } from "./sync.js";
+import {
+  accountStays,
+  checkPaymentEntries,
+  planPayments,
+  type PaymentAccount,
+  type Stay,
+  type StoredPayment
+} from "./syncPayments.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date("2026-12-18T15:00:00Z");
@@ -69,7 +82,7 @@ function plan(
 }
 
 /** `accounts.length` equals the counters an entry can land in plus the rejected entries. */
-function assertSum(entries: unknown[], result: Omit<PortfolioSyncResult, "dryRun">) {
+function assertSum(entries: unknown[], result: AccountsResult) {
   const a = result.accounts;
   const sum =
     a.created +
@@ -101,7 +114,7 @@ describe("portfolios.sync status table", () => {
     name: string;
     entries: Record<string, unknown>[];
     existing: ExistingAccount[];
-    counter: (r: Omit<PortfolioSyncResult, "dryRun">) => number;
+    counter: (r: AccountsResult) => number;
     effect: (p: ReturnType<typeof plan>) => void;
   }[] = [
     {
@@ -129,7 +142,7 @@ describe("portfolios.sync status table", () => {
       name: `in the portfolio + ${status} leaves`,
       entries: [OUT("A", status)],
       existing: [active("A")],
-      counter: (r: Omit<PortfolioSyncResult, "dryRun">) => r.accounts.left[status],
+      counter: (r: AccountsResult) => r.accounts.left[status],
       effect: (p: ReturnType<typeof plan>) => assert.deepEqual(p.leaves[0].status, status)
     })),
     {
@@ -435,5 +448,290 @@ describe("portfolios.sync hold for a moved promise", () => {
 
   it("doesn't hold for a promise already past its date", () => {
     assert.equal(promiseHoldUntil(new Date("2026-12-17T00:00:00Z"), now, TZ), null);
+  });
+});
+
+describe("portfolios.sync recent payments", () => {
+  const TZ = "America/Santo_Domingo";
+  const TODAY = "2026-12-18"; // NOW is 11:00 local on Dec 18
+  const ago = (days: number) =>
+    new Date(Date.parse(`${TODAY}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
+  const PAY = (externalId: string, paymentId: string, date: string, amount = 2500) => ({
+    externalId,
+    paymentId,
+    date,
+    amount
+  });
+  const VOID = (externalId: string, paymentId: string) => ({ externalId, paymentId, voided: true });
+  const account = (externalId: string, stays: Stay[] = [{ from: ago(120), to: TODAY }]) => ({
+    id: `acc-${externalId}`,
+    externalId,
+    stays
+  });
+  const storedPayment = (
+    accountId: string,
+    paymentId: string,
+    date: string | null,
+    amount: number | null = 2500,
+    voidedAt: Date | null = null
+  ): StoredPayment => ({
+    id: `pay-${paymentId}`,
+    portfolioAccountId: accountId,
+    paymentId,
+    date: date === null ? null : new Date(`${date}T00:00:00Z`),
+    amount,
+    voidedAt
+  });
+
+  /** Plans the payments and checks the Contract's sum on every result. */
+  function pay(
+    entries: Record<string, unknown>[],
+    accounts: PaymentAccount[] = [account("A")],
+    stored: StoredPayment[] = []
+  ) {
+    const p = planPayments(checkPaymentEntries(entries, TODAY), accounts, stored, TODAY);
+    const r = p.result;
+    const sum =
+      r.created +
+      r.updated +
+      r.voided +
+      r.unchanged +
+      r.ignored.UNKNOWN_ACCOUNT +
+      r.ignored.OUTSIDE_STAY +
+      r.ignored.TOO_OLD +
+      r.ignored.VOIDED +
+      p.rejected.length;
+    assert.equal(sum, entries.length, JSON.stringify(r));
+    return p;
+  }
+
+  it("stores a payment in the stay, and ignores one outside it, unknown or too old", () => {
+    const a = account("A", [{ from: ago(60), to: ago(10) }]);
+    const p = pay(
+      [
+        PAY("A", "in", ago(20)),
+        PAY("A", "before", ago(61)),
+        PAY("A", "after", ago(9)),
+        PAY("Z", "unknown", ago(20)),
+        PAY("B", "day90", ago(90)),
+        PAY("B", "day91", ago(91))
+      ],
+      [a, account("B")]
+    );
+    assert.deepEqual(
+      p.creates.map((c) => c.paymentId),
+      ["in", "day90"]
+    );
+    assert.deepEqual(p.result.ignored, {
+      UNKNOWN_ACCOUNT: 1,
+      OUTSIDE_STAY: 2,
+      TOO_OLD: 1,
+      VOIDED: 0
+    });
+    assert.equal(p.result.created, 2);
+  });
+
+  it("keeps the stored date when a correction falls outside every stay", () => {
+    const a = account("A", [{ from: ago(30), to: ago(10) }]);
+    const p = pay([PAY("A", "RC-1", ago(5))], [a], [storedPayment(a.id, "RC-1", ago(20))]);
+    assert.equal(p.result.ignored.OUTSIDE_STAY, 1);
+    assert.deepEqual(p.updates, []);
+  });
+
+  it("counts a resent payment unchanged, and another amount updated", () => {
+    const stored = [storedPayment("acc-A", "RC-1", ago(3), 2500)];
+    assert.equal(pay([PAY("A", "RC-1", ago(3), 2500)], undefined, stored).result.unchanged, 1);
+    const p = pay([PAY("A", "RC-1", ago(3), 3000)], undefined, stored);
+    assert.equal(p.result.updated, 1);
+    assert.deepEqual(p.updates, [{ id: "pay-RC-1", date: ago(3), amount: 3000 }]);
+  });
+
+  it("refuses to correct a payment whose stored date is past the 90 days", () => {
+    const stored = [storedPayment("acc-A", "RC-1", ago(95))];
+    const p = pay([PAY("A", "RC-1", ago(3))], undefined, stored);
+    assert.equal(p.result.ignored.TOO_OLD, 1);
+    assert.deepEqual(p.updates, []);
+  });
+
+  it("voids a stored payment, and a voided payment stays voided", () => {
+    const stored = [storedPayment("acc-A", "RC-1", ago(3))];
+    const voided = pay([VOID("A", "RC-1")], undefined, stored);
+    assert.equal(voided.result.voided, 1);
+    assert.deepEqual(voided.voids, ["pay-RC-1"]);
+
+    const after = [storedPayment("acc-A", "RC-1", ago(3), 2500, new Date())];
+    const resent = pay([PAY("A", "RC-1", ago(3))], undefined, after);
+    assert.equal(resent.result.ignored.VOIDED, 1);
+    assert.equal(pay([VOID("A", "RC-1")], undefined, after).result.unchanged, 1);
+  });
+
+  it("stores a void that arrives before its payment, and ignores the payment after it", () => {
+    const p = pay([VOID("A", "RC-1")]);
+    assert.equal(p.result.voided, 1);
+    assert.deepEqual(p.creates, [
+      {
+        portfolioAccountId: "acc-A",
+        paymentId: "RC-1",
+        date: null,
+        amount: null,
+        voided: true,
+        source: "CLIENT"
+      }
+    ]);
+    const stored = [storedPayment("acc-A", "RC-1", null, null, new Date())];
+    assert.equal(pay([PAY("A", "RC-1", ago(3))], undefined, stored).result.ignored.VOIDED, 1);
+  });
+
+  it("tests a void on the stored date: one past the 90 days is TOO_OLD", () => {
+    const stored = [storedPayment("acc-A", "RC-1", ago(95))];
+    const p = pay([VOID("A", "RC-1")], undefined, stored);
+    assert.equal(p.result.ignored.TOO_OLD, 1);
+    assert.deepEqual(p.voids, []);
+  });
+
+  it("lets a void win over its payment in one call, and counts identical repeats once", () => {
+    const p = pay([PAY("A", "RC-1", ago(3)), VOID("A", "RC-1")]);
+    assert.equal(p.result.voided, 1);
+    assert.equal(p.result.ignored.VOIDED, 1);
+    assert.equal(p.creates.length, 1);
+    assert.equal(p.creates[0].voided, true);
+
+    const twice = pay([PAY("A", "RC-2", ago(3)), PAY("A", "RC-2", ago(3))]);
+    assert.equal(twice.creates.length, 1);
+    assert.deepEqual([twice.result.created, twice.result.unchanged], [1, 1]);
+  });
+
+  it("rejects every entry of one paymentId sent with two amounts, and saves the rest", () => {
+    const p = pay([
+      PAY("A", "RC-1", ago(3), 2500),
+      PAY("A", "RC-1", ago(3), 3000),
+      PAY("A", "RC-2", ago(3))
+    ]);
+    assert.deepEqual(
+      p.rejected.map((r) => [r.list, r.index, r.paymentId, r.errors[0].code]),
+      [
+        ["recentPayments", 0, "RC-1", "DUPLICATE"],
+        ["recentPayments", 1, "RC-1", "DUPLICATE"]
+      ]
+    );
+    assert.deepEqual(
+      p.creates.map((c) => c.paymentId),
+      ["RC-2"]
+    );
+  });
+
+  it("rejects a payment dated tomorrow as FUTURE_DATE, and saves the rest", () => {
+    const tomorrow = new Date(Date.parse(`${TODAY}T00:00:00Z`) + DAY).toISOString().slice(0, 10);
+    const p = pay([PAY("A", "RC-1", tomorrow), PAY("A", "RC-2", TODAY)]);
+    assert.deepEqual(
+      p.rejected.map((r) => r.errors.map((e) => `${e.field}:${e.code}`)),
+      [["date:FUTURE_DATE"]]
+    );
+    assert.equal(p.result.created, 1);
+  });
+
+  it("rejects a missing or unusable value with its code", () => {
+    const p = pay([
+      { externalId: "A", date: ago(3), amount: 10 },
+      { externalId: "A", paymentId: "RC-1" },
+      { externalId: "A", paymentId: "RC-2", date: ago(3), amount: 0 },
+      { externalId: "A", paymentId: "RC-3", date: "2026-02-30", amount: 10 },
+      { externalId: "A", paymentId: "RC-4", date: ago(3), amount: "2500" },
+      { externalId: "A", paymentId: "RC-5", voided: "yes" },
+      { externalId: "A", paymentId: 7, date: ago(3), amount: 10 },
+      { externalId: "A", paymentId: "RC-6", date: "bad", amount: "bad", voided: true }
+    ]);
+    assert.deepEqual(
+      p.rejected.map((r) => r.errors.map((e) => `${e.field}:${e.code}`)),
+      [
+        ["paymentId:REQUIRED"],
+        ["date:REQUIRED", "amount:REQUIRED"],
+        ["amount:INVALID_VALUE"],
+        ["date:INVALID_VALUE"],
+        ["amount:INVALID_VALUE"],
+        ["voided:INVALID_VALUE"],
+        ["paymentId:INVALID_VALUE"]
+      ]
+    );
+    // A void ignores its date and amount.
+    assert.equal(p.result.voided, 1);
+  });
+
+  it("stores a console- payment with source CONSOLE", () => {
+    const p = pay([PAY("A", "console-1", ago(3)), PAY("A", "RC-1", ago(3))]);
+    assert.deepEqual(
+      p.creates.map((c) => c.source),
+      ["CONSOLE", "CLIENT"]
+    );
+  });
+
+  describe("stays", () => {
+    const at = (date: string, hour = 15) =>
+      new Date(`${date}T${String(hour).padStart(2, "0")}:00:00Z`);
+    const exit = (reason: ExitStatus, exitedAt: string, reenteredAt: string | null = null) => ({
+      reason,
+      exitedAt: at(exitedAt),
+      reenteredAt: reenteredAt === null ? null : at(reenteredAt)
+    });
+
+    it("runs from the day the account entered to today while it is in", () => {
+      const stays = accountStays({ createdAt: at(ago(30)), archivedAt: null, exits: [] }, NOW, TZ);
+      assert.deepEqual(stays, [{ from: ago(30), to: TODAY }]);
+    });
+
+    it("ends on the local day of the exit, today included for one that left in this call", () => {
+      const stays = accountStays(
+        { createdAt: at(ago(30)), archivedAt: NOW, exits: [exit("PAID_OFF", TODAY)] },
+        NOW,
+        TZ
+      );
+      assert.deepEqual(stays, [{ from: ago(30), to: TODAY }]);
+    });
+
+    it("keeps one stay across an UNKNOWN exit undone within 7 days, and splits it otherwise", () => {
+      const undone = accountStays(
+        { createdAt: at(ago(30)), archivedAt: null, exits: [exit("UNKNOWN", ago(5), ago(3))] },
+        NOW,
+        TZ
+      );
+      assert.deepEqual(undone, [{ from: ago(30), to: TODAY }]);
+      const notUndone = accountStays(
+        { createdAt: at(ago(30)), archivedAt: null, exits: [exit("OTHER", ago(5), ago(3))] },
+        NOW,
+        TZ
+      );
+      assert.deepEqual(notUndone, [
+        { from: ago(30), to: ago(5) },
+        { from: ago(3), to: TODAY }
+      ]);
+    });
+
+    it("ends an UNKNOWN exit not yet undone on its day", () => {
+      const stays = accountStays(
+        { createdAt: at(ago(30)), archivedAt: at(ago(2)), exits: [exit("UNKNOWN", ago(2))] },
+        NOW,
+        TZ
+      );
+      assert.deepEqual(stays, [{ from: ago(30), to: ago(2) }]);
+    });
+
+    it("ends at archivedAt for an account archived before exits were recorded", () => {
+      const stays = accountStays(
+        { createdAt: at(ago(30)), archivedAt: at(ago(4)), exits: [] },
+        NOW,
+        TZ
+      );
+      assert.deepEqual(stays, [{ from: ago(30), to: ago(4) }]);
+    });
+
+    it("reads the day in the workspace timezone", () => {
+      // 02:00 UTC on Dec 18 is still Dec 17 in Santo Domingo.
+      const stays = accountStays(
+        { createdAt: new Date("2026-12-18T02:00:00Z"), archivedAt: null, exits: [] },
+        NOW,
+        TZ
+      );
+      assert.deepEqual(stays, [{ from: "2026-12-17", to: TODAY }]);
+    });
   });
 });
