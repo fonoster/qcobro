@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.4.0](https://github.com/fonoster/qcobro/compare/v6.3.0...v6.4.0) (2026-12-19)
+
+### Features
+
+- **apiserver:** add an ops metrics endpoint and a menu bar widget ([#308](https://github.com/fonoster/qcobro/issues/308)) ([768b083](https://github.com/fonoster/qcobro/commit/768b0837fd0f9acc7209e0a5f7a7c4947b1dc900))
+
 # [6.0.0](https://github.com/fonoster/qcobro/compare/v5.0.0...v6.0.0) (2026-12-18)
 
 - feat(portfolios)!: remove syncAccounts and the exits flow; count only real updates; scope gestión creation to the workspace (#302) ([1d448c8](https://github.com/fonoster/qcobro/commit/1d448c837fa57089679ac3501a6c0599182404ab)), closes [#302](https://github.com/fonoster/qcobro/issues/302)
