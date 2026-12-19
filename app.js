@@ -1,4 +1,4 @@
-// QCobro marketing site v3. No framework, no build step.
+// QCobro, sitio v4. Sin framework ni paso de compilación.
 (function () {
   'use strict';
 
@@ -25,120 +25,308 @@
     try { sessionStorage.setItem(AD_KEY, JSON.stringify(found)); } catch (e) { /* private mode */ }
   })();
 
-  if (window.lucide) window.lucide.createIcons();
-
-  // ─── Nav: hairline once the page scrolls ───
+  // ─── Navegación: línea fina al bajar ───
   var nav = document.getElementById('nav');
   function onScroll() { nav.classList.toggle('is-scrolled', window.scrollY > 8); }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // ─── Reveal on first view ───
-  function onFirstView(el, cb, margin) {
-    if (!('IntersectionObserver' in window)) { cb(el); return; }
+  // ─── Revelado al llegar ───
+  function onFirstView(el, cb) {
+    if (!('IntersectionObserver' in window)) { cb(); return; }
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { io.unobserve(e.target); cb(e.target); }
-      });
-    }, { rootMargin: margin || '0px 0px -12% 0px' });
+      if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); cb(); }
+    }, { rootMargin: '0px 0px -12% 0px' });
     io.observe(el);
   }
-
-  document.querySelectorAll('.reveal').forEach(function (el) {
-    onFirstView(el, function (t) { t.classList.add('is-in'); });
+  function reveal(el) { el.classList.add('is-in'); }
+  document.querySelectorAll('[data-group]').forEach(function (g) {
+    onFirstView(g, function () { g.querySelectorAll('.rise, .pop').forEach(reveal); });
+  });
+  document.querySelectorAll('.rise, .pop').forEach(function (el) {
+    if (!el.closest('[data-group]')) onFirstView(el, function () { reveal(el); });
   });
 
-  // Staggered one-shot group: the channel ladder.
-  function stagger(root, selector, stepMs, startMs) {
-    if (!root || reduceMotion) return;
-    root.classList.add('is-staged');
-    onFirstView(root, function () {
-      root.querySelectorAll(selector).forEach(function (el, i) {
-        el.style.transitionDelay = (startMs + i * stepMs) + 'ms';
-      });
-      requestAnimationFrame(function () { root.classList.remove('is-staged'); });
-    }, '0px 0px -20% 0px');
-  }
-  stagger(document.getElementById('ladder'), '.channel', 90, 250);
+  // Las cifras del piloto cuentan hasta su valor.
+  document.querySelectorAll('[data-count]').forEach(function (el) {
+    if (reduceMotion) return;
+    var to = Number(el.dataset.count);
+    onFirstView(el, function () {
+      var t0 = performance.now();
+      (function step(now) {
+        var p = Math.min(1, Math.max(0, (now - t0) / 1100));
+        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 4)));
+        if (p < 1) requestAnimationFrame(step);
+      })(t0);
+    });
+  });
 
-  // ─── Hero record: replays in sync with the real call ───
-  // Envelope of assets/cobro_demo.wav (48 RMS buckets), so the waveform is the real one.
-  var ENVELOPE = [5, 15, 4, 27, 5, 32, 17, 32, 25, 21, 34, 23, 4, 28, 23, 26, 31, 31, 25, 4, 16, 27, 19, 28, 22, 19, 26, 4, 26, 27, 23, 21, 18, 25, 4, 4, 32, 18, 30, 30, 26, 19, 4, 25, 27, 24, 20, 20];
-  var record = document.getElementById('hero-record');
-  var audio = document.getElementById('hero-audio');
-  var playBtn = document.getElementById('hero-play');
-  var timeEl = document.getElementById('hero-time');
-  var wave = document.getElementById('hero-wave');
-  var cues = Array.prototype.slice.call(record.querySelectorAll('[data-at]'));
-  var bars = ENVELOPE.map(function (h) {
+  // ─── La llamada: una grabación, dos reproductores (la Q del hero y la gestión) ───
+  var DURATION = 61;
+  // Volumen real de assets/cobro_demo.mp3, 25 muestras por segundo, 0–z.
+  var ENV_RATE = 25;
+  var ENV = '00000000000000000000000000000000000000000000dhhgfd960000000000000000000000000000000000000000000000000zzvqni46othhth33lki90000000000000000000000000000000000000000000000005644008pwuoa44zzzzzzzqmjf6000000000000000000000000000000006zzqzsro30zi0gpquvup99ikzvb04yokgim0ilogool80gf3hm96omlh80e900lkb5ff7ce03g80000000000000ozzzhzy70szortzzyoto035susqf000sqtsdll303rla80ld05mra07ojc00000000000000000000000000000000000000000000usrfc95aprpppppnmlifacmqknppkokomknkmmjggdfggc95000000000000000000000000000008svrtrn58qyzg0mpxxtoh0owpmokqwse0mkd0000000zzzuqxo30pzonpwwusltg074ptrpn500nstzzobqm300pjc3ch05il40gg60000000000000000000000000000000000000000000000000000000000000008bikjighhiiha000444555445grtrtwxlkob8twvwka60000000000000000000000000000000000quqoplikoqtl30kqqgirfhjsr0apemn96000omi806kkf80ed00di9fe30hhhgfffda03cfgghii70b503f90370000000004ttuw6lzlvm0nlmi06c00000000000000000000000000000000000000000000000000000000pnvi8wh5ozztnwna4ctwxzytpmieb5000000000000000000000000000000000gtnooonjhiiipl30a500004mqo4gk50kf7la0e00ghge40gggegfd907fe4aag900e80dl7043003000008wl0tnns90nn8ghficeg7lnj9500000000000000000000000000000000000000000000000000000000000000000000000000334409wzzzzzicovzzzzte54kljhijb38c70000000000000000000000000000000zwr0zz709mglwzylbqkjg55uk9e4000000zzzdqa0uupimnc0mrpbkmnnmrpppmceljhd03lodgfkilkhe46ihijkih70a600jmgc50000000000000000000000000000000000000000000000000000000000000000eqvzyukfpkdssvztoqmjdnla5lpjnmb5cg9500000000000000000000000000000kr50zpkpzntokfmooh500000000000000000000000000000000000000000000fkcemmookf9';
+  // La misma grabación en 78 barras, para la gestión.
+  var WAVE = [4, 4, 12, 4, 4, 38, 5, 4, 27, 40, 4, 35, 34, 19, 16, 37, 40, 23, 21, 4, 25, 21, 20, 11, 26, 33, 40, 31, 30, 20, 4, 4, 4, 14, 28, 15, 24, 23, 23, 15, 13, 27, 34, 4, 4, 26, 36, 9, 23, 20, 20, 12, 16, 27, 18, 4, 4, 4, 38, 34, 14, 38, 35, 40, 25, 22, 16, 17, 4, 4, 31, 30, 20, 4, 31, 12, 4, 19];
+  // La Q del diseño: 132 barras en el sentido del reloj desde arriba. Radio exterior
+  // en un lienzo de 660 y color de cada una.
+  var OUTER = [249, 272, 275, 261, 264, 275, 275, 263, 271, 275, 275, 275, 275, 266, 268, 242, 275, 275, 245, 247, 265, 245, 260, 263, 285, 262, 313, 290, 280, 298, 246, 320, 320, 309, 320, 317, 321, 326, 322, 336, 333, 346, 353, 356, 375, 372, 399, 408, 425, 451, 415, 415, 390, 383, 372, 355, 356, 338, 340, 332, 325, 327, 313, 322, 315, 317, 286, 320, 291, 269, 282, 282, 320, 315, 250, 289, 253, 251, 272, 251, 267, 258, 272, 272, 253, 247, 271, 272, 272, 245, 271, 263, 298, 320, 261, 276, 246, 260, 253, 255, 262, 246, 319, 312, 253, 241, 249, 318, 320, 280, 257, 248, 263, 306, 278, 266, 249, 281, 265, 242, 264, 254, 307, 320, 285, 253, 253, 282, 320, 304, 244, 241];
+  var COLOR_OF = '444444444445555555555555555555555000000000000000000000011111111111111111111112222222222222222222222333333333333333333333344444444444';
+  var COLORS = ['#E9773A', '#1A9AA6', '#3F7BDB', '#CF3F83', '#6A4BD8', '#12B877'];
+  var N = OUTER.length, INNER = 163.4, CAP = 3.4, TAU = Math.PI * 2;
+
+  var audio = document.getElementById('llamada');
+  var voz = document.getElementById('voz');
+  var canvas = document.getElementById('voz-canvas');
+  var ctx = canvas.getContext('2d');
+  var turno = document.getElementById('voz-turno');
+  var quien = document.getElementById('voz-quien');
+  var frase = document.getElementById('voz-frase');
+  var viva = turno.querySelectorAll('.voz__viva i');
+  var resultado = document.getElementById('voz-resultado');
+  var gestion = document.getElementById('gestion');
+  var onda = document.getElementById('onda');
+  var pos = document.getElementById('onda-pos');
+  var playBtns = Array.prototype.slice.call(document.querySelectorAll('[data-play]'));
+  var times = Array.prototype.slice.call(document.querySelectorAll('[data-time]'));
+  var cues = Array.prototype.slice.call(gestion.querySelectorAll('[data-at]'));
+  var REST = 32; // barras oscuras en reposo, como en el diseño
+
+  var ondaBars = WAVE.map(function (h, i) {
     var b = document.createElement('span');
     b.style.setProperty('--h', h + 'px');
-    wave.appendChild(b);
+    b.style.setProperty('--n', i);
+    b.classList.toggle('is-past', i < REST);
+    onda.insertBefore(b, pos);
     return b;
   });
 
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function fmt(s) {
     s = Math.max(0, Math.floor(s || 0));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
-  function duration() { return isFinite(audio.duration) ? Math.round(audio.duration) : 61; }
+  function loudness(t) {
+    if (t < 0) return 0;
+    var x = t * ENV_RATE, i = Math.floor(x);
+    var a = parseInt(ENV[i] || '0', 36), b = parseInt(ENV[i + 1] || '0', 36);
+    return (a + (b - a) * (x - i)) / 35;
+  }
+  // Sale un poco más allá de su largo y vuelve.
+  function outBack(p) { var c = 1.25, q = p - 1; return 1 + (c + 1) * q * q * q + c * q * q; }
 
-  var raf = 0;
-  function render() {
+  var bars = OUTER.map(function (r, i) {
+    var a = (i + 0.5) / N * TAU;
+    return { sin: Math.sin(a), cos: Math.cos(a), a: a, r: r - CAP, color: COLORS[COLOR_OF[i]], len: reduceMotion ? 1 : 0, lit: 1 };
+  });
+
+  var born = performance.now() + 150;
+  var armed = false;     // la llamada empezó y no ha terminado
+  var blend = 0;         // 0 = reposo, 1 = la Q sigue la grabación
+  var size = 0, dpr = 1, raf = 0, onScreen = true, last = 0;
+
+  function resize() {
+    size = voz.clientWidth;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = canvas.height = Math.round(size * dpr);
+    draw(performance.now());
+  }
+
+  function draw(now) {
+    var dt = Math.min(64, now - last || 16);
+    last = now;
     var t = audio.currentTime;
-    var p = t / duration();
-    var live = Math.min(bars.length - 1, Math.floor(p * bars.length));
-    bars.forEach(function (b, i) {
-      b.classList.toggle('is-past', i < live);
-      b.classList.toggle('is-live', i === live && !audio.paused);
-    });
+    var playing = !audio.paused;
+    var head = t / DURATION * N;
+    blend += ((armed ? 1 : 0) - blend) * (1 - Math.exp(-dt / 180));
+
+    ctx.setTransform(canvas.width / 660, 0, 0, canvas.width / 660, canvas.width / 2, canvas.height / 2);
+    ctx.clearRect(-330, -330, 660, 660);
+    ctx.lineWidth = CAP * 2;
+    ctx.lineCap = 'round';
+
+    for (var i = 0; i < N; i++) {
+      var b = bars[i];
+      // Reposo: dos olas lentas que recorren la Q sin salirse de su contorno.
+      var rest = reduceMotion ? 1 :
+        1 - 0.035 * (1 + Math.sin(now * 0.0012 - b.a * 3)) - 0.025 * (1 + Math.sin(now * 0.0019 + b.a * 5));
+      // Llamada: la voz sale del punto que suena y corre por el anillo en ambos sentidos.
+      var d = Math.abs(i + 0.5 - head);
+      d = Math.min(d, N - d) / (N / 2);
+      var call = reduceMotion ? 1 : playing ? 0.4 + 0.6 * loudness(t - d * 0.4) : 0.6;
+      var target = rest + (call - rest) * blend;
+
+      var grow = reduceMotion ? 1 : outBack(clamp((now - born - i / N * 900) / 750));
+      if (now < born + 1700 && blend < 0.01) b.len = rest * Math.max(0, grow);
+      // Sube rápido y baja despacio, como un medidor de volumen.
+      else b.len += (target - b.len) * (1 - Math.exp(-dt / (target > b.len ? 45 : 150)));
+
+      var on = !armed || i < head ? 1 : 0;
+      b.lit += (on - b.lit) * (reduceMotion ? 1 : 1 - Math.exp(-dt / 140));
+
+      if (b.len <= 0.004) continue;
+      var r = INNER + (b.r - INNER) * b.len;
+      ctx.globalAlpha = 0.24 + 0.76 * b.lit;
+      ctx.strokeStyle = b.color;
+      ctx.beginPath();
+      ctx.moveTo(b.sin * INNER, -b.cos * INNER);
+      ctx.lineTo(b.sin * r, -b.cos * r);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ─── Burbujas del hero ───
+  var TURNS = [
+    { at: 4, who: 'Agente', text: 'Hola, ¿hablo con José?' },
+    { at: 7, who: 'Cliente', text: 'Sí, él habla.' },
+    { at: 9, who: 'Agente', text: 'Mire, usted tiene dos pagos atrasados de 650 pesos.' },
+    { at: 15, who: 'Llamada en curso', live: true }
+  ];
+  var RESULT_AT = 55;
+  var turnNow = 'rest', resultNow = 'rest';
+
+  function pop(el, show) {
+    el.classList.remove('is-nuevo', 'is-fuera');
+    void el.offsetWidth; // reinicia la animación
+    el.classList.add(show ? 'is-nuevo' : 'is-fuera');
+  }
+  function setTurn(key) {
+    if (key === turnNow) return;
+    turnNow = key;
+    if (key === -1) { pop(turno, false); return; }
+    var turn = TURNS[key === 'rest' ? 0 : key];
+    quien.textContent = turn.who;
+    frase.textContent = turn.text || '';
+    turno.classList.toggle('es-cliente', turn.who === 'Cliente');
+    turno.classList.toggle('es-viva', !!turn.live);
+    pop(turno, true);
+  }
+  function setResult(key) {
+    if (key === resultNow) return;
+    var was = resultNow;
+    resultNow = key;
+    if (key === false) pop(resultado, false);
+    else if (was === false) pop(resultado, true);
+  }
+
+  var lastSecond = -1;
+  function sync() {
+    var t = audio.currentTime;
+    var key = -1;
+    TURNS.forEach(function (turn, i) { if (t >= turn.at) key = i; });
+    setTurn(key);
+    setResult(t >= RESULT_AT);
     cues.forEach(function (c) { c.classList.toggle('is-on', t >= parseFloat(c.dataset.at)); });
-    timeEl.textContent = fmt(t) + ' / ' + fmt(duration());
-    if (!audio.paused) raf = requestAnimationFrame(render);
-  }
 
-  function setPlaying(on) {
-    record.classList.toggle('is-playing', on);
-    playBtn.setAttribute('aria-pressed', String(on));
-    playBtn.setAttribute('aria-label', on ? 'Pausar la llamada' : 'Reproducir la llamada');
-  }
-
-  function toggle() {
-    if (audio.paused) {
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () { setPlaying(false); });
-    } else {
-      audio.pause();
+    var past = t / DURATION * WAVE.length;
+    ondaBars.forEach(function (b, i) {
+      b.classList.toggle('is-past', i < past);
+      var near = reduceMotion || audio.paused ? 0 : Math.max(0, 1 - Math.abs(i - past) / 5);
+      b.style.setProperty('--live', (1 + near * (loudness(t) - 0.35) * 0.9).toFixed(3));
+    });
+    if (turnNow === 3) {
+      for (var i = 0; i < viva.length; i++) {
+        viva[i].style.setProperty('--v', (reduceMotion ? 0.5 : 0.18 + 0.82 * loudness(t - Math.abs(i - 2) * 0.07)).toFixed(3));
+      }
+    }
+    var second = Math.floor(t);
+    if (second !== lastSecond) {
+      lastSecond = second;
+      times.forEach(function (el) { el.textContent = fmt(t); });
+      pos.value = second;
+      pos.setAttribute('aria-valuetext', fmt(t) + ' de ' + fmt(DURATION));
     }
   }
 
-  playBtn.addEventListener('click', toggle);
+  function frame(now) {
+    raf = 0;
+    if (armed && !audio.paused) sync();
+    if (onScreen) draw(now);
+    if ((onScreen && !reduceMotion) || (armed && !audio.paused)) wake();
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+
+  // ─── Reproducción ───
+  function setPlaying(on) {
+    gestion.classList.toggle('is-playing', on);
+    playBtns.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', on ? 'Pausar la llamada' : 'Reproducir la llamada');
+    });
+  }
+  function arm() {
+    if (armed) return;
+    armed = true;
+    voz.classList.add('is-armed');
+    gestion.classList.add('is-armed');
+    sync();
+  }
+  function rest() {
+    armed = false;
+    lastSecond = -1;
+    voz.classList.remove('is-armed');
+    gestion.classList.remove('is-armed');
+    cues.forEach(function (c) { c.classList.remove('is-on'); });
+    ondaBars.forEach(function (b, i) { b.classList.toggle('is-past', i < REST); b.style.removeProperty('--live'); });
+    times.forEach(function (el) { el.textContent = fmt(DURATION); });
+    pos.value = 0;
+    setTurn('rest');
+    setResult('rest');
+    wake();
+  }
+  function play() {
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { setPlaying(false); });
+  }
+  function toggle() { if (audio.paused) play(); else audio.pause(); }
+  function seek(seconds) {
+    audio.currentTime = Math.max(0, Math.min(DURATION - 0.5, seconds));
+    if (armed) { sync(); wake(); }
+  }
+
+  playBtns.forEach(function (b) { b.addEventListener('click', toggle); });
   audio.addEventListener('play', function () { setPlaying(true); });
-  // Only hide the finished record once sound is actually coming out, so a slow
-  // network never leaves the proof blank.
-  audio.addEventListener('playing', function () {
-    record.classList.add('is-armed');
-    cancelAnimationFrame(raf);
-    render();
+  // La ficha completa solo se vacía cuando ya hay sonido: con una red lenta nunca queda en blanco.
+  audio.addEventListener('playing', function () { arm(); wake(); });
+  audio.addEventListener('pause', function () { setPlaying(false); if (armed && !audio.ended) { sync(); wake(); } });
+  audio.addEventListener('ended', function () { setPlaying(false); rest(); });
+
+  pos.addEventListener('input', function () {
+    var to = Number(pos.value);
+    if (armed) { seek(to); return; }
+    if (audio.readyState > 0) seek(to);
+    else audio.addEventListener('loadedmetadata', function () { seek(to); }, { once: true });
+    play();
   });
-  audio.addEventListener('pause', function () { setPlaying(false); cancelAnimationFrame(raf); render(); });
-  audio.addEventListener('ended', function () {
-    setPlaying(false);
-    record.classList.remove('is-armed');
-    bars.forEach(function (b) { b.classList.remove('is-past', 'is-live'); });
-    timeEl.textContent = fmt(duration());
-  });
-  audio.addEventListener('loadedmetadata', function () {
-    if (!record.classList.contains('is-armed')) timeEl.textContent = fmt(duration());
+  // Con la llamada en marcha, tocar el anillo salta a ese momento.
+  canvas.addEventListener('click', function (e) {
+    if (!armed) return;
+    var box = canvas.getBoundingClientRect();
+    var x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
+    if (Math.hypot(x, y) < box.width * 0.22) return;
+    seek(((Math.atan2(x, -y) + TAU) % TAU) / TAU * DURATION);
   });
 
   document.getElementById('hero-listen').addEventListener('click', function () {
-    var r = record.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) {
-      record.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    var r = voz.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight + 40) {
+      voz.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
     }
-    if (audio.paused) toggle();
+    if (audio.paused) play();
   });
+
+  // La Q se dibuja solo mientras se ve.
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      if (onScreen) wake();
+    }).observe(voz);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(voz);
+  else window.addEventListener('resize', resize);
+  resize();
+  wake();
 
   // ─── FAQ: smooth open/close ───
   document.querySelectorAll('.faq details').forEach(function (d) {

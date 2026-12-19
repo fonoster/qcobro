@@ -7,10 +7,12 @@
   <meta name="description" content="QCobro contacta su cartera por SMS, WhatsApp, correo, voz e IA, y con gestores reales cuando hace falta. Cada intento queda grabado y registrado. Pida su piloto gratuito de 15 días.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;800&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Roboto+Mono&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#F6F4EE">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js');</script>
 
@@ -43,13 +45,29 @@
 
   <a class="skip" href="#main">Saltar al contenido</a>
 
-  <!-- ═══════════════ NAV ═══════════════ -->
+  <!-- Iconos: Material Symbols, exportados de designs/website-v4.pen -->
+  <svg hidden>
+    <symbol id="i-q" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z"/></symbol>
+    <symbol id="i-play" viewBox="0 -960 960 960"><path d="M340-238.39v-487.68l383.07 243.84L340-238.39Zm45.39-243.84Zm0 161 253.99-161-253.99-161v322Z"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 -960 960 960"><path d="M421-311.46 690.54-581l-34.85-34.23L421-380.15 302.54-498.61l-33.85 34.23L421-311.46ZM480.07-100q-78.22 0-147.4-29.92t-120.99-81.71q-51.81-51.79-81.75-120.94Q100-401.71 100-479.93q0-78.84 29.92-148.21t81.71-120.68q51.79-51.31 120.94-81.25Q401.71-860 479.93-860q78.84 0 148.21 29.92t120.68 81.21q51.31 51.29 81.25 120.63Q860-558.9 860-480.07q0 78.22-29.92 147.4t-81.21 120.99q-51.29 51.81-120.63 81.75Q558.9-100 480.07-100Zm-.07-45.39q139.69 0 237.15-97.76 97.46-97.77 97.46-236.85 0-139.69-97.46-237.15-97.46-97.46-237.15-97.46-139.08 0-236.85 97.46-97.76 97.46-97.76 237.15 0 139.08 97.76 236.85 97.77 97.76 236.85 97.76ZM480-480Z"/></symbol>
+    <symbol id="i-sms" viewBox="0 -960 960 960"><path d="M334.88-537.19q10.35-10.35 10.35-25.04t-10.35-25.04q-10.34-10.34-25.23-10.34-14.88 0-25.03 10.34-10.16 10.35-10.16 25.04t10.16 25.04q10.15 10.34 25.03 10.34 14.89 0 25.23-10.34Zm172.39 0q10.34-10.35 10.34-25.04t-10.34-25.04q-10.35-10.34-25.04-10.34t-25.04 10.34q-10.34 10.35-10.34 25.04t10.34 25.04q10.35 10.34 25.04 10.34t25.04-10.34Zm167.31 0q10.34-10.35 10.34-25.04t-10.34-25.04q-10.35-10.34-25.04-10.34t-25.04 10.34q-10.35 10.35-10.35 25.04t10.35 25.04q10.35 10.34 25.04 10.34t25.04-10.34ZM100-118.46v-683.85q0-23.53 17.08-40.61T157.69-860h644.62q23.53 0 40.61 17.08T860-802.31v484.62q0 23.53-17.08 40.61T802.31-260H241.54L100-118.46Zm121.69-186.93h580.62q4.61 0 8.46-3.84 3.84-3.85 3.84-8.46v-484.62q0-4.61-3.84-8.46-3.85-3.84-8.46-3.84H157.69q-4.61 0-8.46 3.84-3.84 3.85-3.84 8.46v577.69l76.3-80.77Zm-76.3 0v-509.22 509.22Z"/></symbol>
+    <symbol id="i-chat" viewBox="0 -960 960 960"><path d="M250-409.39h294.92v-45.38H250v45.38Zm0-127.3h460v-45.39H250v45.39ZM250-664h460v-45.38H250V-664ZM100-118.46v-683.85q0-23.53 17.08-40.61T157.69-860h644.62q23.53 0 40.61 17.08T860-802.31v484.62q0 23.53-17.08 40.61T802.31-260H241.54L100-118.46Zm121.69-186.93h580.62q4.61 0 8.46-3.84 3.84-3.85 3.84-8.46v-484.62q0-4.61-3.84-8.46-3.85-3.84-8.46-3.84H157.69q-4.61 0-8.46 3.84-3.84 3.85-3.84 8.46v577.69l76.3-80.77Zm-76.3 0v-509.22 509.22Z"/></symbol>
+    <symbol id="i-mail" viewBox="0 -960 960 960"><path d="M157.69-180q-23.53 0-40.61-17.08T100-237.69v-484.62q0-23.53 17.08-40.61T157.69-780h644.62q23.53 0 40.61 17.08T860-722.31v484.62q0 23.53-17.08 40.61T802.31-180H157.69ZM480-473.92 145.39-695.39v457.7q0 5.38 3.46 8.84t8.84 3.46h644.62q5.38 0 8.84-3.46t3.46-8.84v-457.7L480-473.92Zm0-47.7 325.61-212.99H155.39L480-521.62ZM145.39-695.39v-39.22 496.92q0 5.38 3.46 8.84t8.84 3.46h-12.3v-470Z"/></symbol>
+    <symbol id="i-wave" viewBox="0 -960 960 960"><path d="M298.85-257.69v-444.62h45.38v444.62h-45.38ZM457.31-100v-760h45.38v760h-45.38ZM140-413.85v-132.3h45.39v132.3H140Zm476.15 156.16v-444.62h45.39v444.62h-45.39Zm158.46-156.16v-132.3H820v132.3h-45.39Z"/></symbol>
+    <symbol id="i-robot" viewBox="0 -960 960 960"><path d="M170.46-391.77q-38.07 0-64.27-26.4Q80-444.57 80-482.23q0-37.66 26.4-64.06 26.4-26.4 64.06-26.4v-119.15q0-23.05 17.33-40.37 17.32-17.33 40.37-17.33h161.38q0-38.07 26.19-64.27Q441.92-840 480-840t64.27 26.4q26.19 26.4 26.19 64.06h161.38q23.05 0 40.37 17.33 17.33 17.32 17.33 40.37v119.15q38.07 0 64.27 26.4Q880-519.89 880-482.23q0 37.66-26.4 64.06-26.4 26.4-64.06 26.4v194.08q0 23.04-17.33 40.37Q754.89-140 731.84-140H228.16q-23.05 0-40.37-17.32-17.33-17.33-17.33-40.37v-194.08Zm202.39-95Q383-497.16 383-512q0-14.85-10.39-25t-25.23-10.15q-14.84 0-24.99 10.39-10.16 10.38-10.16 25.23 0 14.84 10.39 24.99 10.39 10.16 25.23 10.16t25-10.39Zm264.76 0q10.16-10.39 10.16-25.23 0-14.85-10.39-25t-25.23-10.15q-14.84 0-25 10.39Q577-526.38 577-511.53q0 14.84 10.39 24.99 10.39 10.16 25.23 10.16t24.99-10.39Zm-313.3 192.92h311.38v-45.38H324.31v45.38Zm-96.15 108.46h503.68q5 0 8.66-3.46 3.65-3.46 3.65-8.84v-494.15q0-5-3.65-8.66-3.66-3.65-8.66-3.65H228.16q-5 0-8.66 3.65-3.65 3.66-3.65 8.66v494.15q0 5.38 3.65 8.84 3.66 3.46 8.66 3.46ZM480-445.08Z"/></symbol>
+    <symbol id="i-agent" viewBox="0 -960 960 960"><path d="M455.39-140v-45.39h306.92q5 0 8.65-3.07 3.65-3.08 3.65-8.08v-294.38q0-119.61-86.31-201.46-86.32-81.85-208.26-81.85t-208.3 81.85q-86.35 81.85-86.35 201.46v235.53H170q-28.77 0-49.38-20.03Q100-295.46 100-324.23v-77.69q0-19.46 11.08-35.66 11.08-16.19 28.92-26.03l1.85-51.08q4.92-65.31 33.92-121t74.38-96.96q45.39-41.27 104.77-64.31Q414.31-820 480-820t124.77 23.04q59.08 23.04 104.77 64t74.38 96.65q28.69 55.7 34.23 121l1.85 50.08q17.46 8.23 28.73 23.54Q860-426.38 860-407.54v89.31q0 18.84-11.27 34.15-11.27 15.31-28.73 23.54v64q0 23.51-17.05 40.02Q785.9-140 762.31-140H455.39ZM347.73-424.45q-8.11-7.91-8.11-19.58 0-11.66 8.29-19.59 8.3-7.92 19.97-7.92 11.66 0 19.77 8.11 8.12 8.1 8.12 19.77 0 11.66-8.3 19.39t-19.96 7.73q-11.66 0-19.78-7.91Zm224.62 0q-8.12-7.91-8.12-19.58 0-11.66 8.3-19.59 8.3-7.92 19.96-7.92t19.78 8.11q8.11 8.1 8.11 19.77 0 11.66-8.29 19.39-8.3 7.73-19.97 7.73-11.66 0-19.77-7.91ZM254.85-472q-6.23-97.92 60.92-167.58 67.15-69.65 166.39-69.65 81.45 0 142.57 52.31 61.12 52.3 74.73 132.53-83.61-1-153.65-45.57-70.04-44.58-108.29-119.19-15.06 74.61-63.67 131.92-48.62 57.31-119 85.23Z"/></symbol>
+    <symbol id="i-check" viewBox="0 -960 960 960"><path d="M379.15-258.31 168.62-468.85l32.61-32.23 177.92 177.93 379-379.39 32.62 32.62-411.62 411.61Z"/></symbol>
+    <symbol id="i-file" viewBox="0 -960 960 960"><path d="M458.92-226.23h45.39v-202.16l87 87.39 32-32L480-513.46 338.31-371.39l31.61 31.62 89-88.62v202.16ZM237.69-100q-23.53 0-40.61-17.08T180-157.69v-644.62q0-23.53 17.08-40.61T237.69-860h347.54L780-665.23v507.54q0 23.53-17.08 40.61T722.31-100H237.69Zm324.85-544.77v-169.84H237.69q-4.61 0-8.46 3.84-3.84 3.85-3.84 8.46v644.62q0 4.61 3.84 8.46 3.85 3.84 8.46 3.84h484.62q4.61 0 8.46-3.84 3.84-3.85 3.84-8.46v-487.08H562.54ZM225.39-814.61v169.84-169.84 669.22-669.22Z"/></symbol>
+    <symbol id="i-campaign" viewBox="0 -960 960 960"><path d="M725.77-457.31v-45.38h137.31v45.38H725.77Zm47.31 276.54-110.62-82.31L690-299.15l110.61 82.3-27.53 36.08ZM690.69-663l-27.54-36.08 108.39-81.69 27.54 36.08L690.69-663ZM217.31-220.77v-156.15h-62.69q-23.6 0-40.65-17.05-17.05-17.05-17.05-40.65v-90.76q0-23.6 17.05-40.65 17.05-17.05 40.65-17.05h169.23L503.08-690v420L323.85-376.92h-61.16v156.15h-45.38Zm240.38-129.46v-259.54L336-537.69H154.62q-4.62 0-8.47 3.84-3.84 3.85-3.84 8.47v90.76q0 4.62 3.84 8.47 3.85 3.84 8.47 3.84H336l121.69 72.08Zm100.77-5v-249.54q23.54 21.31 37.92 53.69 14.39 32.39 14.39 71.08t-14.39 71.08q-14.38 32.38-37.92 53.69ZM300-480Z"/></symbol>
+    <symbol id="i-receipt" viewBox="0 -960 960 960"><path d="M227-100q-37.21 0-63.22-26.01-26.01-26.01-26.01-63.22v-103.46h125.08v-559.62l55.26 47.7 56.03-47.7 56.03 47.7 56.03-47.7 56.03 47.7 56.15-47.7 56.16 47.7 56.15-47.7 56.15 47.7 55.39-47.7v663.08q0 37.21-26.01 63.22Q770.21-100 733-100H227Zm506.19-45.39q19.04 0 31.35-12.3 12.31-12.31 12.31-31.54v-585.38H308.23v481.92h381.31v103.46q0 19.23 12.31 31.54 12.3 12.3 31.34 12.3ZM365.46-626.23v-45.38h226.92v45.38H365.46Zm0 130.54v-45.39h226.92v45.39H365.46ZM685-620.85q-11.23 0-19.65-8.42-8.43-8.42-8.43-19.65 0-11.23 8.43-19.66Q673.77-677 685-677q11.23 0 19.65 8.42 8.43 8.43 8.43 19.66t-8.43 19.65q-8.42 8.42-19.65 8.42Zm0 126.7q-11.23 0-19.65-8.43-8.43-8.42-8.43-19.65 0-11.23 8.43-19.65 8.42-8.43 19.65-8.43 11.23 0 19.65 8.43 8.43 8.42 8.43 19.65 0 11.23-8.43 19.65-8.42 8.43-19.65 8.43ZM226.11-145.39h418.04v-101.92h-461v58.08q0 19.23 12.46 31.54 12.46 12.3 30.5 12.3Zm-42.96 0v-101.92 101.92Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 6.5v11M16 6.5v11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
   <header class="nav" id="nav">
     <div class="nav__inner wrap">
-      <a class="logo" href="#top" aria-label="QCobro, inicio">
-        <span class="logo__mark">QCobro</span>
-        <span class="logo__by">by Fonoster</span>
-      </a>
+      <a class="logo" href="#top" aria-label="QCobro, inicio"><svg class="i" aria-hidden="true"><use href="#i-q"/></svg>QCobro</a>
       <nav class="nav__links" aria-label="Principal">
         <a href="#como-funciona">Cómo funciona</a>
         <a href="#canales">Canales</a>
@@ -58,7 +76,7 @@
       </nav>
       <div class="nav__actions">
         <a class="nav__login" href="https://app.qcobro.com">Iniciar sesión</a>
-        <button type="button" class="btn btn--primary btn--sm" data-pilot-open>Pida su piloto</button>
+        <button type="button" class="btn btn--ink" data-pilot-open>Pida su piloto</button>
       </div>
     </div>
   </header>
@@ -69,126 +87,122 @@
     <section class="hero">
       <div class="hero__inner wrap">
         <div class="hero__pitch">
-          <p class="eyebrow">Para microfinancieras y empresas con equipos de cobro pequeños</p>
           <h1 class="hero__title">Cobranza que se puede escuchar, revisar y comprobar.</h1>
           <p class="hero__sub">Contactamos su cartera por SMS, WhatsApp, correo, voz con IA y gestores humanos. Cada intento queda grabado y a la vista.</p>
           <div class="hero__ctas">
-            <button type="button" class="btn btn--primary btn--lg" data-pilot-open>
-              Pida su piloto de 15 días <i data-lucide="arrow-right" class="btn__arrow"></i>
-            </button>
-            <button type="button" class="btn btn--outline btn--lg" id="hero-listen">
-              <i data-lucide="play"></i> Escuchar una llamada real
-            </button>
+            <button type="button" class="btn btn--ink" data-pilot-open>Pida su piloto de 15 días</button>
+            <button type="button" class="btn btn--white" id="hero-listen"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Escuchar una llamada real</button>
           </div>
         </div>
-      </div>
-      <div class="hero__scene" aria-hidden="true">
-        <img src="assets/hero-colmado.jpg" alt="" width="1440" height="1560" fetchpriority="high">
-      </div>
-    </section>
 
-    <!-- ═══════════════ LO QUE OTROS ESCONDEN ═══════════════ -->
-    <section class="section section--surface">
-      <div class="wrap split split--statement">
-        <div class="reveal">
-          <p class="eyebrow eyebrow--accent">Todo a la vista</p>
-          <h2 class="h2">Lo que otros esconden, aquí se muestra.</h2>
-        </div>
-        <p class="statement reveal">En cobranza con IA casi todo se pide con una demo. Aquí no: <a href="https://app.qcobro.com/signup">cree su cuenta ahora mismo</a>, sin hablar con ventas, y <a href="#precios">vea nuestros precios publicados</a>.</p>
-      </div>
-    </section>
-
-    <!-- ═══════════════ CADA INTENTO DEJA UN REGISTRO ═══════════════ -->
-    <section class="section" id="como-funciona">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <div>
-            <p class="eyebrow eyebrow--accent">Cómo funciona</p>
-            <h2 class="h2 h2--xl">Cada intento deja un registro.</h2>
+        <!-- La Q hecha de voz: 132 barras, dibujadas por app.js; la imagen es el respaldo sin JavaScript. -->
+        <div class="voz" id="voz">
+          <img class="voz__still" src="assets/voz-q.svg" alt="" width="660" height="660">
+          <canvas class="voz__canvas" id="voz-canvas" aria-hidden="true"></canvas>
+          <button type="button" class="voz__play" data-play aria-label="Reproducir la llamada"><svg class="i i-play" aria-hidden="true"><use href="#i-play"/></svg><svg class="i i-pause" aria-hidden="true"><use href="#i-pause"/></svg></button>
+          <span class="voz__time mono" data-time>1:01</span>
+          <div class="dicho voz__turno" id="voz-turno">
+            <p class="mono" id="voz-quien">Agente</p>
+            <p class="voz__frase" id="voz-frase">Hola, ¿hablo con José?</p>
+            <span class="voz__viva" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
-          <p class="lead">Cada contacto con una cuenta produce una gestión: lo que usted revisa y lo que queda como evidencia.</p>
+          <div class="dicho voz__resultado" id="voz-resultado">
+            <svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <div><p class="mono">Resultado</p><p>Nuevo plan de pago</p></div>
+          </div>
         </div>
-
-        <div class="anatomy">
-          <!-- The signature element: complete by default, replays in sync with the real call. -->
-          <article class="record anatomy__record reveal" id="hero-record" aria-label="Gestión de ejemplo con una llamada real">
-            <header class="record__head">
-              <div>
-                <p class="record__label">Gestión · Cuenta #00892</p>
-                <p class="record__name">José</p>
-              </div>
-              <span class="pill"><i data-lucide="audio-lines"></i> Voz IA</span>
-            </header>
-
-            <div class="record__audio">
-              <audio id="hero-audio" preload="metadata" src="assets/cobro_demo.wav"></audio>
-              <button type="button" class="play" id="hero-play" aria-label="Reproducir la llamada" aria-pressed="false">
-                <i data-lucide="play" class="play__icon play__icon--play"></i>
-                <i data-lucide="pause" class="play__icon play__icon--pause"></i>
-              </button>
-              <div class="wave" id="hero-wave" aria-hidden="true"></div>
-              <span class="record__time" id="hero-time">1:01</span>
-            </div>
-
-            <ol class="record__transcript">
-              <li class="turn" data-at="4"><span class="turn__who">Agente</span><span class="turn__line">Hola, ¿hablo con José?</span></li>
-              <li class="turn" data-at="7"><span class="turn__who">Cliente</span><span class="turn__line">Sí, él habla.</span></li>
-              <li class="turn" data-at="9"><span class="turn__who">Agente</span><span class="turn__line">Mire, usted tiene dos pagos atrasados de 650 pesos.</span></li>
-            </ol>
-
-            <dl class="record__axes">
-              <div class="axis" data-at="1.75"><dt>Entrega</dt><dd>Contestada</dd><span class="check" aria-hidden="true"><i data-lucide="check"></i></span></div>
-              <div class="axis" data-at="7"><dt>Camino</dt><dd>Conversación</dd><span class="check" aria-hidden="true"><i data-lucide="check"></i></span></div>
-              <div class="axis axis--result" data-at="55"><dt>Resultado</dt><dd>Nuevo plan de pago</dd><span class="check" aria-hidden="true"><i data-lucide="check"></i></span></div>
-            </dl>
-
-            <footer class="record__foot">
-              <span>Grabación</span><span>Transcripción</span><span>Análisis IA</span>
-            </footer>
-          </article>
-
-          <ol class="labels reveal">
-            <li><span>01</span>Entrega</li>
-            <li><span>02</span>Camino</li>
-            <li><span>03</span>Resultado</li>
-            <li><span>04</span>Grabación, transcripción y análisis</li>
-            <li><span>05</span>Promesa de pago</li>
-          </ol>
-        </div>
+        <audio id="llamada" preload="none" src="assets/cobro_demo.mp3"></audio>
       </div>
     </section>
 
     <!-- ═══════════════ CANALES ═══════════════ -->
-    <section class="section section--surface" id="canales">
+    <section class="section section--white" id="canales">
       <div class="wrap">
-        <div class="reveal">
-          <p class="eyebrow eyebrow--accent">Canales</p>
-          <h2 class="h2 h2--xl">Seis canales. Un solo registro.</h2>
-        </div>
+        <h2 class="h2 rise" style="max-width:760px">Seis canales. Un solo registro.</h2>
+        <ul class="canales" data-group>
+          <li class="canal canal--rust pop" style="--i:0"><svg class="i" aria-hidden="true"><use href="#i-sms"/></svg><div><h3>SMS</h3><p>Mensajes de texto con los datos de cada cuenta</p></div></li>
+          <li class="canal canal--teal pop" style="--i:1"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><div><h3>WhatsApp</h3><p>Envía una plantilla aprobada y responde con IA</p></div></li>
+          <li class="canal canal--blue pop" style="--i:2"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><div><h3>Correo</h3><p>Envía un correo y responde con IA</p></div></li>
+          <li class="canal canal--plum pop" style="--i:3"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><div><h3>Voz pregrabada</h3><p>Reproduce un mensaje grabado, con menú de teclas</p></div></li>
+          <li class="canal canal--violet pop" style="--i:4"><svg class="i" aria-hidden="true"><use href="#i-robot"/></svg><div><h3>Voz IA</h3><p>Conversa por teléfono y registra promesas de pago</p></div></li>
+          <li class="canal canal--green pop" style="--i:5"><svg class="i" aria-hidden="true"><use href="#i-agent"/></svg><div><h3>Humano</h3><p>Gestores asociados de QCobro</p></div></li>
+        </ul>
+      </div>
+    </section>
 
-        <div class="ladder" id="ladder">
-          <div class="ladder__axis" aria-hidden="true"><span>← Más ligero, más volumen</span><span>Más personal →</span></div>
-          <ol class="ladder__list">
-            <li class="channel"><span class="channel__idx">01</span><i data-lucide="message-square"></i><h3 class="h3">SMS</h3></li>
-            <li class="channel"><span class="channel__idx">02</span><i data-lucide="message-circle"></i><h3 class="h3">WhatsApp</h3></li>
-            <li class="channel"><span class="channel__idx">03</span><i data-lucide="mail"></i><h3 class="h3">Correo</h3></li>
-            <li class="channel"><span class="channel__idx">04</span><i data-lucide="voicemail"></i><h3 class="h3">Voz pregrabada</h3></li>
-            <li class="channel"><span class="channel__idx">05</span><i data-lucide="audio-lines"></i><h3 class="h3">Voz IA</h3></li>
-            <li class="channel channel--human"><span class="channel__idx">06</span><i data-lucide="user-round"></i><h3 class="h3">Humano</h3></li>
+    <!-- ═══════════════ CÓMO FUNCIONA: LA GESTIÓN ═══════════════ -->
+    <section class="section" id="como-funciona">
+      <div class="wrap registro">
+        <article class="gestion pop" id="gestion" aria-label="Gestión de ejemplo con una llamada real">
+          <header class="gestion__top">
+            <span class="burbuja burbuja--violet"><svg class="i" aria-hidden="true"><use href="#i-robot"/></svg></span>
+            <div><p class="gestion__nombre">José</p><p class="mono">Cuenta #00892 · Voz IA</p></div>
+            <span class="mono gestion__time" data-time>1:01</span>
+          </header>
+          <div class="gestion__audio">
+            <button type="button" class="gestion__play" data-play aria-label="Reproducir la llamada"><svg class="i i-play" aria-hidden="true"><use href="#i-play"/></svg><svg class="i i-pause" aria-hidden="true"><use href="#i-pause"/></svg></button>
+            <div class="onda" id="onda">
+              <input type="range" id="onda-pos" min="0" max="61" step="1" value="0" aria-label="Posición de la grabación" aria-valuetext="0:00 de 1:01">
+            </div>
+          </div>
+          <ol class="charla">
+            <li class="turno" data-at="4" style="--i:0"><span class="mono">Agente</span>Hola, ¿hablo con José?</li>
+            <li class="turno turno--cliente" data-at="7" style="--i:1"><span class="mono">Cliente</span>Sí, él habla.</li>
+            <li class="turno turno--largo" data-at="9" style="--i:2"><span class="mono">Agente</span>Mire, usted tiene dos pagos atrasados de 650 pesos.</li>
+          </ol>
+          <dl class="ejes">
+            <div data-at="1.75" style="--i:3"><dt>Entrega</dt><dd>Contestada</dd></div>
+            <div data-at="7" style="--i:4"><dt>Camino</dt><dd>Conversación</dd></div>
+            <div data-at="55" style="--i:5"><dt>Resultado</dt><dd>Nuevo plan de pago</dd></div>
+          </dl>
+        </article>
+        <div class="registro__texto">
+          <h2 class="h2 rise">Cada intento deja un registro.</h2>
+          <p class="lead rise" style="--i:1">Cada contacto con una cuenta produce una gestión: lo que usted revisa y lo que queda como evidencia.</p>
+          <ol class="partes" data-group>
+            <li class="rise" style="--i:0"><span class="mono">1</span>Entrega</li>
+            <li class="rise" style="--i:1"><span class="mono">2</span>Camino</li>
+            <li class="rise" style="--i:2"><span class="mono">3</span>Resultado</li>
+            <li class="rise" style="--i:3"><span class="mono">4</span>Grabación, transcripción y análisis</li>
+            <li class="rise" style="--i:4"><span class="mono">5</span>Promesa de pago</li>
           </ol>
         </div>
+      </div>
+    </section>
 
-        <div class="human reveal">
-          <div class="human__text">
-            <p class="eyebrow eyebrow--accent">06 · Humano</p>
-            <h3 class="h2 h2--md">Cuando hace falta una persona, la ponemos nosotros.</h3>
+    <!-- ═══════════════ PRODUCTO ═══════════════ -->
+    <section class="producto">
+      <div class="producto__inner wrap">
+        <svg class="i producto__q" aria-hidden="true"><use href="#i-q"/></svg>
+        <div class="producto__texto">
+          <h2 class="h2 rise">Todo a la vista.</h2>
+          <p class="lead rise" style="--i:1">Cree su cuenta ahora mismo, sin hablar con ventas, y vea nuestros precios publicados.</p>
+          <div class="producto__ctas rise" style="--i:2">
+            <a class="btn btn--mint" href="https://app.qcobro.com/signup">Crear mi cuenta</a>
+            <a class="btn btn--night" href="#precios">Ver precios</a>
           </div>
-          <div class="human__body">
-            <p class="lead">QCobro pone sus propios gestores asociados. Usted no los contrata, no los entrena ni los supervisa, y cada llamada queda grabada como las demás.</p>
-            <ul class="ticks">
-              <li><i data-lucide="check"></i> Sin nómina</li>
-              <li><i data-lucide="check"></i> Sin entrenamiento</li>
-              <li><i data-lucide="check"></i> Con grabación</li>
+        </div>
+        <figure class="consola rise" style="--i:1">
+          <figcaption class="mono">Datos de ejemplo</figcaption>
+          <div class="consola__marco"><img src="assets/console-panel.webp" alt="Panel de control de QCobro con el saldo pendiente, lo recuperado, los accesos rápidos y lo que requiere atención" width="2240" height="1664" loading="lazy"></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ═══════════════ HUMANO ═══════════════ -->
+    <section class="section section--white">
+      <div class="wrap">
+        <div class="humano pop">
+          <div class="humano__titulo">
+            <span class="burbuja burbuja--noche"><svg class="i" aria-hidden="true"><use href="#i-agent"/></svg></span>
+            <h2>Cuando hace falta una persona, la ponemos nosotros.</h2>
+          </div>
+          <div class="humano__texto">
+            <p>QCobro pone sus propios gestores asociados. Usted no los contrata, no los entrena ni los supervisa, y cada llamada queda grabada como las demás.</p>
+            <ul>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Sin nómina</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Sin entrenamiento</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Con grabación</li>
             </ul>
           </div>
         </div>
@@ -198,43 +212,44 @@
     <!-- ═══════════════ PILOTO ═══════════════ -->
     <section class="section">
       <div class="wrap">
-        <div class="section-head section-head--cta reveal">
-          <div>
-            <p class="eyebrow eyebrow--accent">El piloto</p>
-            <h2 class="h2 h2--xl">Quince días con sus propias cuentas.</h2>
-          </div>
-          <button type="button" class="btn btn--primary btn--lg" data-pilot-open>Pida su piloto <i data-lucide="arrow-right" class="btn__arrow"></i></button>
+        <div class="encabezado">
+          <h2 class="h2 rise" style="max-width:760px">Quince días con sus propias cuentas.</h2>
+          <button type="button" class="btn btn--ink rise" style="--i:1" data-pilot-open>Pida su piloto</button>
         </div>
-        <ol class="steps">
-          <li class="step reveal"><div class="step__top"><span class="step__num">1</span><span class="step__tag">Día 0</span></div><h3 class="h3 h3--lg">Nos envía 300 cuentas.</h3><p>Un archivo CSV con el saldo, los días de atraso y el teléfono de cada cuenta. No hace falta integrar su sistema.</p></li>
-          <li class="step reveal"><div class="step__top"><span class="step__num">2</span><span class="step__tag">Días 1 – 15</span></div><h3 class="h3 h3--lg">QCobro las contacta.</h3><p>Por los canales que usted elija, dentro de su horario y sus reglas. Usted ve cada gestión a medida que ocurre.</p></li>
-          <li class="step reveal"><div class="step__top"><span class="step__num">3</span><span class="step__tag">Día 15</span></div><h3 class="h3 h3--lg">Recibe el informe de recuperación.</h3><p>Qué se cobró, qué se prometió y qué dijo cada cliente, con cada gestión adjunta para revisarla.</p></li>
+        <ol class="dias" data-group>
+          <li class="dia pop" style="--i:0">
+            <div class="dia__top"><span class="burbuja burbuja--blue"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></span><span class="mono">Día 0</span></div>
+            <div><h3>Nos envía 300 cuentas.</h3><p>Un archivo CSV con el saldo, los días de atraso y el teléfono de cada cuenta. No hace falta integrar su sistema.</p></div>
+          </li>
+          <li class="dia pop" style="--i:1">
+            <div class="dia__top"><span class="burbuja burbuja--violet"><svg class="i" aria-hidden="true"><use href="#i-campaign"/></svg></span><span class="mono">Días 1 – 15</span></div>
+            <div><h3>QCobro las contacta.</h3><p>Por los canales que usted elija, dentro de su horario y sus reglas. Usted ve cada gestión a medida que ocurre.</p></div>
+          </li>
+          <li class="dia pop" style="--i:2">
+            <div class="dia__top"><span class="burbuja burbuja--teal"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg></span><span class="mono">Día 15</span></div>
+            <div><h3>Recibe el informe de recuperación.</h3><p>Qué se cobró, qué se prometió y qué dijo cada cliente, con cada gestión adjunta para revisarla.</p></div>
+          </li>
         </ol>
       </div>
     </section>
 
-    <!-- ═══════════════ HECHO AQUÍ ═══════════════ -->
-    <section class="section section--night">
+    <!-- ═══════════════ CONFIANZA ═══════════════ -->
+    <section class="section section--white">
       <div class="wrap">
-        <div class="trust">
-          <div class="trust__statement reveal">
-            <p class="eyebrow eyebrow--night">Hecho aquí</p>
-            <h2 class="h2 h2--xl">Tecnología de voz global, aplicada al mercado dominicano.</h2>
-          </div>
-          <div class="trust__facts reveal">
-            <ul class="facts">
-              <li><i data-lucide="network"></i> Interconexión SIP local en la República Dominicana</li>
-              <li><i data-lucide="headset"></i> Soporte en español, en su horario</li>
-              <li><i data-lucide="handshake"></i> Un equipo que puede conocer en persona</li>
-            </ul>
-          </div>
+        <div class="encabezado">
+          <h2 class="h2 rise" style="max-width:680px">Tecnología de voz global, aplicada al mercado dominicano.</h2>
+          <ul class="hechos" data-group>
+            <li class="rise" style="--i:0"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Interconexión SIP local en la República Dominicana</li>
+            <li class="rise" style="--i:1"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Soporte en español, en su horario</li>
+            <li class="rise" style="--i:2"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Un equipo que puede conocer en persona</li>
+          </ul>
         </div>
-        <div class="quotes">
-          <figure class="quote reveal">
+        <div class="citas" data-group>
+          <figure class="cita cita--violet pop" style="--i:0">
             <blockquote>“Lo que más me sorprendió fue la empatía del agente. Los clientes nos agradecen la llamada. Eso antes no pasaba.”</blockquote>
             <figcaption><strong>Carlos Ruiz</strong><span>Dir. de Cobros, Auto Prestamos</span></figcaption>
           </figure>
-          <figure class="quote reveal">
+          <figure class="cita cita--teal pop" style="--i:2">
             <blockquote>“Antes una implementación nos tomaba 3 meses. Con QCobro entregamos la primera campaña en 7 días. Cambió por completo nuestra propuesta de valor.”</blockquote>
             <figcaption><strong>Fred Peña</strong><span>Dir. Técnico, Alphanology</span></figcaption>
           </figure>
@@ -243,122 +258,111 @@
     </section>
 
     <!-- ═══════════════ PRECIOS ═══════════════ -->
-    <section class="section" id="precios">
+    <section class="section precios" id="precios">
       <div class="wrap">
-        <div class="reveal">
-          <p class="eyebrow eyebrow--accent">Precios</p>
-          <h2 class="h2 h2--xl">Primero pruebe gratis. Después, precios publicados.</h2>
-        </div>
-
-        <div class="pilot reveal">
-          <div class="pilot__text">
-            <p class="eyebrow eyebrow--accent">Empiece aquí · Sin costo</p>
-            <h3 class="h2 h2--md">Piloto gratuito</h3>
+        <h2 class="h2 rise" style="max-width:760px">Primero pruebe gratis. Después, precios publicados.</h2>
+        <div class="piloto pop">
+          <div class="piloto__texto">
+            <h3>Piloto gratuito</h3>
             <p>Usted elige 300 cuentas de su cartera. QCobro las trabaja durante 15 días y le entrega el informe de recuperación, con cada gestión adjunta.</p>
           </div>
-          <dl class="pilot__terms">
-            <div><dt>15</dt><dd>días</dd></div>
-            <div><dt>300</dt><dd>cuentas</dd></div>
-            <div><dt>1</dt><dd>informe de recuperación</dd></div>
-          </dl>
-          <button type="button" class="btn btn--primary btn--lg" data-pilot-open>Pida su piloto <i data-lucide="arrow-right" class="btn__arrow"></i></button>
+          <ul class="piloto__cifras">
+            <li><strong data-count="15">15</strong>días</li>
+            <li><strong data-count="300">300</strong>cuentas</li>
+            <li><strong>1</strong>informe</li>
+          </ul>
+          <button type="button" class="btn btn--white" data-pilot-open>Pida su piloto</button>
         </div>
-
-        <p class="eyebrow after-pilot">Después del piloto</p>
-
-        <div class="plans reveal">
-          <table class="plans__table">
-            <caption class="sr">Planes después del piloto</caption>
-            <thead>
-              <tr>
-                <td></td>
-                <th scope="col"><span class="plan__name">Starter</span><span class="plan__desc">Para empezar</span><span class="plan__price">$79.99<small>/ mes</small></span></th>
-                <th scope="col" class="is-rec"><span class="plan__name">Pro <span class="badge">Recomendado</span></span><span class="plan__desc">Para operar a diario</span><span class="plan__price">$239.99<small>/ mes</small></span></th>
-                <th scope="col"><span class="plan__name">Enterprise</span><span class="plan__desc">Para grandes volúmenes</span><span class="plan__price">Cotización</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Voz IA</th><td>30 minutos</td><td class="is-rec">100 minutos</td><td>Volumen negociado</td></tr>
-              <tr><th scope="row">SMS</th><td>350 mensajes</td><td class="is-rec">1,100 mensajes</td><td>Volumen negociado</td></tr>
-              <tr><th scope="row">Llamadas pregrabadas</th><td>175 llamadas</td><td class="is-rec">550 llamadas</td><td>Volumen negociado</td></tr>
-              <tr><th scope="row">WhatsApp</th><td class="is-muted">No incluido</td><td class="is-rec">Incluido</td><td>Incluido</td></tr>
-              <tr><th scope="row">Humano</th><td>Con cotización</td><td class="is-rec">Con cotización</td><td>Con cotización</td></tr>
-              <tr><th scope="row">Uso adicional</th><td class="is-muted">—</td><td class="is-rec">Automático</td><td>Tarifas por volumen</td></tr>
-              <tr><th scope="row">Soporte</th><td>Por correo</td><td class="is-rec">Prioritario</td><td>Ingeniero dedicado · SLA 3 horas</td></tr>
-              <tr><th scope="row">Sistemas legacy</th><td class="is-muted">—</td><td class="is-rec is-muted">—</td><td>Integración incluida</td></tr>
-            </tbody>
-          </table>
-
-          <!-- Mobile: the same plans as stacked cards -->
-          <div class="plan-cards">
-            <article class="plan-card">
-              <p class="plan__name">Starter</p>
-              <p class="plan__price">$79.99<small>/ mes</small></p>
-              <dl><div><dt>Voz IA</dt><dd>30 min</dd></div><div><dt>SMS</dt><dd>350</dd></div><div><dt>Pregrabadas</dt><dd>175</dd></div><div><dt>WhatsApp</dt><dd class="is-muted">No incluido</dd></div><div><dt>Soporte</dt><dd>Por correo</dd></div></dl>
-            </article>
-            <article class="plan-card is-rec">
-              <p class="plan__name">Pro <span class="badge">Recomendado</span></p>
-              <p class="plan__price">$239.99<small>/ mes</small></p>
-              <dl><div><dt>Voz IA</dt><dd>100 min</dd></div><div><dt>SMS</dt><dd>1,100</dd></div><div><dt>Pregrabadas</dt><dd>550</dd></div><div><dt>WhatsApp</dt><dd>Incluido</dd></div><div><dt>Soporte</dt><dd>Prioritario</dd></div><div><dt>Uso adicional</dt><dd>Automático</dd></div></dl>
-            </article>
-            <article class="plan-card">
-              <p class="plan__name">Enterprise</p>
-              <p class="plan__price">Cotización</p>
-              <dl><div><dt>Canales</dt><dd>Volumen negociado</dd></div><div><dt>WhatsApp</dt><dd>Incluido</dd></div><div><dt>Soporte</dt><dd>Ingeniero dedicado</dd></div><div><dt>SLA</dt><dd>3 horas</dd></div><div><dt>Sistemas legacy</dt><dd>Integración incluida</dd></div></dl>
-            </article>
-            <p class="plan-cards__note">Canal Humano: según volumen, con cotización en todos los planes.</p>
-          </div>
-        </div>
+        <ul class="planes" data-group>
+          <li class="plan pop" style="--i:0">
+            <div><h3>Starter</h3><p>Para empezar</p></div>
+            <p class="plan__precio">$79.99 <small>/ mes</small></p>
+            <dl>
+              <div><dt>Voz IA</dt><dd>30 minutos</dd></div>
+              <div><dt>SMS</dt><dd>350 mensajes</dd></div>
+              <div><dt>Llamadas pregrabadas</dt><dd>175 llamadas</dd></div>
+              <div><dt>WhatsApp</dt><dd>No incluido</dd></div>
+              <div><dt>Humano</dt><dd>Con cotización</dd></div>
+              <div><dt>Uso adicional</dt><dd>—</dd></div>
+              <div><dt>Soporte</dt><dd>Por correo</dd></div>
+              <div><dt>Sistemas legacy</dt><dd>—</dd></div>
+            </dl>
+          </li>
+          <li class="plan plan--pro pop" style="--i:1">
+            <div><h3>Pro <span class="sello">Recomendado</span></h3><p>Para operar a diario</p></div>
+            <p class="plan__precio">$239.99 <small>/ mes</small></p>
+            <dl>
+              <div><dt>Voz IA</dt><dd>100 minutos</dd></div>
+              <div><dt>SMS</dt><dd>1,100 mensajes</dd></div>
+              <div><dt>Llamadas pregrabadas</dt><dd>550 llamadas</dd></div>
+              <div><dt>WhatsApp</dt><dd>Incluido</dd></div>
+              <div><dt>Humano</dt><dd>Con cotización</dd></div>
+              <div><dt>Uso adicional</dt><dd>Automático</dd></div>
+              <div><dt>Soporte</dt><dd>Prioritario</dd></div>
+              <div><dt>Sistemas legacy</dt><dd>—</dd></div>
+            </dl>
+          </li>
+          <li class="plan pop" style="--i:2">
+            <div><h3>Enterprise</h3><p>Para grandes volúmenes</p></div>
+            <p class="plan__precio">Cotización</p>
+            <dl>
+              <div><dt>Voz IA, SMS y pregrabadas</dt><dd>Volumen negociado</dd></div>
+              <div><dt>WhatsApp</dt><dd>Incluido</dd></div>
+              <div><dt>Humano</dt><dd>Con cotización</dd></div>
+              <div><dt>Uso adicional</dt><dd>Tarifas por volumen</dd></div>
+              <div><dt>Soporte</dt><dd>Ingeniero dedicado</dd></div>
+              <div><dt>SLA</dt><dd>3 horas</dd></div>
+              <div><dt>Sistemas legacy</dt><dd>Integración incluida</dd></div>
+            </dl>
+          </li>
+        </ul>
       </div>
     </section>
 
     <!-- ═══════════════ PREGUNTAS ═══════════════ -->
-    <section class="section section--surface">
-      <div class="wrap split">
-        <div class="split__intro reveal">
-          <p class="eyebrow eyebrow--accent">Preguntas frecuentes</p>
-          <h2 class="h2">Lo que suelen preguntar.</h2>
-        </div>
-        <div class="faq reveal">
+    <section class="section section--white">
+      <div class="wrap preguntas">
+        <h2 class="h2 rise">Lo que suelen preguntar.</h2>
+        <div class="faq rise" style="--i:1">
           <details open>
-            <summary>¿Qué incluye el piloto?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <summary>¿Qué incluye el piloto?<span class="faq__mas" aria-hidden="true"></span></summary>
             <div class="faq__body"><p>Es gratis. Durante 15 días QCobro contacta 300 cuentas de su cartera por los canales que usted elija. Al final recibe el informe de recuperación con cada gestión adjunta: grabación, transcripción y resultado.</p></div>
           </details>
           <details>
-            <summary>¿Tengo que integrar mi sistema?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <summary>¿Tengo que integrar mi sistema?<span class="faq__mas" aria-hidden="true"></span></summary>
             <div class="faq__body"><p>No. Basta un archivo CSV con sus cuentas. Si luego quiere sincronizar su sistema, QCobro tiene API.</p></div>
           </details>
           <details>
-            <summary>¿Qué pasa si el cliente pide hablar con una persona?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <summary>¿Qué pasa si el cliente pide hablar con una persona?<span class="faq__mas" aria-hidden="true"></span></summary>
             <div class="faq__body"><p>La gestión registra la solicitud, con su grabación y transcripción, y su equipo decide el siguiente paso.</p></div>
           </details>
         </div>
       </div>
     </section>
 
-    <!-- ═══════════════ CTA FINAL ═══════════════ -->
-    <section class="section final">
-      <div class="wrap final__inner reveal">
-        <h2 class="final__title">Pruébelo con 300 de sus cuentas.</h2>
-        <div class="final__ctas">
-          <button type="button" class="btn btn--primary btn--xl" data-pilot-open>Pida su piloto de 15 días <i data-lucide="arrow-right" class="btn__arrow"></i></button>
+    <!-- ═══════════════ CIERRE ═══════════════ -->
+    <section class="cierre">
+      <div class="wrap">
+        <div class="cierre__bloque pop">
+          <svg class="i cierre__q" aria-hidden="true"><use href="#i-q"/></svg>
+          <h2>Pruébelo con 300 de sus cuentas.</h2>
+          <button type="button" class="btn btn--white" data-pilot-open>Pida su piloto de 15 días</button>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- ═══════════════ FOOTER ═══════════════ -->
-  <footer class="footer">
-    <div class="wrap footer__inner">
-      <a class="logo logo--night" href="#top" aria-label="QCobro, inicio"><span class="logo__mark">QCobro</span><span class="logo__by">by Fonoster</span></a>
-      <nav class="footer__links" aria-label="Pie de página">
+  <footer class="pie">
+    <div class="pie__inner wrap">
+      <a class="logo" href="#top" aria-label="QCobro, inicio"><svg class="i" aria-hidden="true"><use href="#i-q"/></svg>QCobro <small>by Fonoster</small></a>
+      <nav class="pie__links" aria-label="Pie de página">
         <a href="https://docs.qcobro.com">Documentación</a>
         <a href="brand.html">Kit de Marca</a>
         <a href="#">Privacidad</a>
         <a href="#">Términos</a>
         <a href="#">Contacto</a>
       </nav>
-      <p class="footer__copy">© 2026 Fonoster, Inc.</p>
+      <p>© 2026 Fonoster, Inc.</p>
     </div>
   </footer>
 
@@ -366,9 +370,8 @@
   <div class="modal" id="pilot-modal" hidden>
     <div class="modal__backdrop" data-pilot-close></div>
     <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="pilot-title">
-      <button type="button" class="modal__close" data-pilot-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+      <button type="button" class="modal__close" data-pilot-close aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div id="pilot-ask">
-      <p class="eyebrow eyebrow--accent">Piloto gratuito de 15 días</p>
       <h2 class="modal__title" id="pilot-title">Pida su piloto</h2>
       <p class="modal__sub">Sin costo: 300 de sus cuentas, 15 días y un informe de recuperación al final. Le contactamos para coordinarlo.</p>
       <form class="form" id="pilot-form" novalidate>
@@ -401,22 +404,21 @@
             </select>
           </label>
         </div>
-        <button type="submit" class="btn btn--primary btn--lg btn--block" id="pilot-submit">Enviar solicitud</button>
+        <button type="submit" class="btn btn--ink btn--block" id="pilot-submit">Enviar solicitud</button>
         <p class="form__status" id="pilot-status" role="status" aria-live="polite"></p>
       </form>
       </div>
       <div class="pilot-done" id="pilot-done" hidden>
-        <span class="pilot-done__mark" aria-hidden="true"><i data-lucide="check"></i></span>
+        <span class="pilot-done__mark" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>
         <h2 class="modal__title" id="pilot-done-title" tabindex="-1">Solicitud enviada</h2>
         <p class="pilot-done__text">Gracias, <span id="pilot-done-name"></span>. Recibimos su solicitud y le escribiremos a <strong id="pilot-done-email"></strong> para coordinar su piloto.</p>
         <p class="pilot-done__note">No hace falta enviarla de nuevo.</p>
-        <button type="button" class="btn btn--primary btn--lg btn--block" data-pilot-close>Cerrar</button>
+        <button type="button" class="btn btn--ink btn--block" data-pilot-close>Cerrar</button>
         <button type="button" class="pilot-done__again" id="pilot-again">Enviar otra solicitud</button>
       </div>
     </div>
   </div>
 
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js" onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

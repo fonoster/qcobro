@@ -1,15 +1,13 @@
-// Kit de Marca v3: icons, nav hairline, reveal-on-view, and copy-a-color.
+// Kit de Marca: nav hairline, reveal-on-view, and copy-a-color.
 (function () {
   'use strict';
-
-  if (window.lucide) window.lucide.createIcons();
 
   var nav = document.getElementById('nav');
   function onScroll() { nav.classList.toggle('is-scrolled', window.scrollY > 8); }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  var reveals = document.querySelectorAll('.reveal');
+  var reveals = document.querySelectorAll('.rise, .pop');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
