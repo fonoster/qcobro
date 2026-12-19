@@ -87,6 +87,9 @@
     "eventsRetentionDays": 30,
     "consecutiveSystemErrorPauseThreshold": 10
   },
+  "ops": {
+    "enabled": false
+  },
   "billing": {
     "enabled": false,
     "currency": "USD",

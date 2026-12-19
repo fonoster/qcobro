@@ -393,6 +393,21 @@ export const billingConfigSchema = z
   .optional();
 export type BillingConfig = z.infer<typeof billingConfigSchema>;
 
+export const opsConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    /** Bearer token: `s` followed by 32 hex digits (`printf 's%s\n' "$(openssl rand -hex 16)"`). */
+    secret: z
+      .string()
+      .regex(/^s[0-9a-f]{32}$/, "ops.secret must be `s` followed by 32 hex digits")
+      .optional()
+  })
+  .refine((ops) => !ops.enabled || ops.secret, {
+    path: ["secret"],
+    message: "ops.secret is required when ops.enabled is true"
+  })
+  .prefault({});
+
 export const qcobroConfigSchema = z.object({
   /** Application (apiserver) database. */
   database: z.object({
@@ -557,8 +572,15 @@ export const qcobroConfigSchema = z.object({
       /** How often the sweep itself runs. */
       intervalSeconds: z.number().int().positive().default(120)
     })
-    .prefault({})
+    .prefault({}),
+  /**
+   * QCobro's own operations API (`GET /api/ops/metrics`), read by the menu bar widget in
+   * `ops/widgets`. Off by default. It reports on every workspace, so its token is the
+   * operator's, never a customer's.
+   */
+  ops: opsConfigSchema
 });
 
+export type OpsConfig = z.infer<typeof opsConfigSchema>;
 export type IdentityConfig = z.infer<typeof identityConfigSchema>;
 export type QCobroConfig = z.infer<typeof qcobroConfigSchema>;
