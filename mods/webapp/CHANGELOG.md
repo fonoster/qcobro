@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.3.0](https://github.com/fonoster/qcobro/compare/v6.2.1...v6.3.0) (2026-12-19)
+
+### Features
+
+- **webapp:** redesign detail views, Integraciones and sign-in ([#307](https://github.com/fonoster/qcobro/issues/307)) ([3066dd7](https://github.com/fonoster/qcobro/commit/3066dd7f5a80e1e170a376b4459c5dfd00c0c70d))
+
 ## [6.2.1](https://github.com/fonoster/qcobro/compare/v6.2.0...v6.2.1) (2026-12-19)
 
 **Note:** Version bump only for package @qcobro/webapp
