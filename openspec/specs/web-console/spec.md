@@ -171,8 +171,8 @@ dialog.
 ### Requirement: Sign-in pages use one centered card
 
 Every sign-in page (sign in, sign up, contact verification, forgot password, reset
-password and accept invitation) SHALL show one centered card that opens with the logo, over the
-website's Q drawn as a sound wave in a neutral tone, in both themes.
+password and accept invitation) SHALL show one centered card that opens with the logo, on
+Fonoster's pattern background in the dark theme and on the plain page background in the light theme.
 There SHALL be no brand panel. A failed sign-in SHALL show one alert that names neither
 field, since the API cannot tell which one is wrong.
 
@@ -180,7 +180,7 @@ field, since the API cannot tell which one is wrong.
 
 - **WHEN** a user opens any sign-in page
 - **THEN** it shows one centered card with the logo inside and no brand panel
-- **AND** the neutral sound-wave Q is behind the card in both themes
+- **AND** in the dark theme the page background is Fonoster's pattern
 
 #### Scenario: Wrong password
 

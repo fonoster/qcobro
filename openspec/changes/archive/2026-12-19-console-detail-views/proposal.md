@@ -12,7 +12,7 @@ put the WhatsApp credentials form on the page itself.
 - The account drawer adds the last payment, the last gestión, the installments, and the actions to
   contact the person or edit their contact.
 - Integraciones lists integrations, one row each. WhatsApp connects and is managed in a drawer.
-- The sign-in pages show the logo inside the card, over the website's sound-wave Q in a neutral tone.
+- The sign-in pages show the logo inside the card.
 - The drawer reserves the place for connecting with Meta (Embedded Signup), disabled for now.
 
 ## Capabilities

@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils.js";
 /**
  * The shared frame of the sign-in pages (sign-in, sign-up, verification, password reset and
  * invitations): one centered card that opens with the Q mark, and an optional `footer` under it
- * (a "¿Ya tienes cuenta?" line, a back link). Behind it, the website's Q drawn as a sound wave.
+ * (a "¿Ya tienes cuenta?" line, a back link). In the dark theme the page shows
+ * Fonoster's pattern (white dots, so the light theme keeps the plain ground).
  */
 export function AuthLayout({
   children,
@@ -20,17 +21,8 @@ export function AuthLayout({
   className?: string;
 }) {
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-4 py-10">
-      <div
-        aria-hidden
-        data-auth-wave
-        className="pointer-events-none absolute left-1/2 top-1/2 size-[1287px] -translate-x-1/2 -translate-y-1/2 bg-fg opacity-10"
-        style={{
-          mask: "url(/voice-wave.svg) center / contain no-repeat",
-          WebkitMask: "url(/voice-wave.svg) center / contain no-repeat"
-        }}
-      />
-      <div className="relative flex w-full max-w-[444px] flex-col items-center gap-7">
+    <div className="flex min-h-screen items-center justify-center bg-bg bg-cover bg-center px-4 py-10 dark:bg-[url(/pattern-center.png)]">
+      <div className="flex w-full max-w-[444px] flex-col items-center gap-7">
         <main
           data-auth-card
           className={cn(
