@@ -46,7 +46,8 @@ export function RowList({ rows, inset }: { rows: RowItem[]; inset?: boolean }) {
   return (
     <ul
       className={cn(
-        "divide-y divide-border overflow-hidden rounded-card border border-border",
+        // shrink-0: with its overflow hidden, a full drawer would squash the list and cut its rows.
+        "shrink-0 divide-y divide-border overflow-hidden rounded-card border border-border",
         inset ? "bg-bg" : "bg-surface"
       )}
     >

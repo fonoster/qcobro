@@ -1065,7 +1065,7 @@ layer.
 
 ### Requirement: Portfolio account detail dialog
 
-The "Ver cuenta" action on a row in a portfolio's accounts table SHALL open a drawer showing the
+Clicking a row in a portfolio's accounts table, or "Ver cuenta" in its menu, SHALL open a drawer showing the
 outstanding balance, days past due, missed installments, last payment, last gestión, installment
 terms when the client sent them, phone and email, and a collapsed "Ver metadata" section. A missing
 last payment or gestión SHALL say so. Expanding "Ver metadata" SHALL reveal the account record as a
@@ -1077,7 +1077,7 @@ overlays as the row's menu.
 
 #### Scenario: Operator opens the basic account detail view
 
-- **WHEN** an operator clicks "Ver cuenta" on an account row
+- **WHEN** an operator clicks an account row, or "Ver cuenta" in its menu
 - **THEN** a drawer opens showing the account's balance, days past due, missed installments, last
   payment, last gestión, phone, and email
 - **AND** the "Ver metadata" section is present but collapsed
