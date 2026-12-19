@@ -34,7 +34,7 @@ export function QuickLinks({
       <div className="grid auto-cols-fr grid-flow-col gap-4">
         {links.map(({ to, onClick, label, icon: Icon, accentClassName }) => {
           const className = cn(
-            "relative flex h-[92px] flex-col items-start justify-between overflow-hidden rounded-card p-4 text-left transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
+            "relative flex h-[92px] cursor-pointer flex-col items-start justify-between overflow-hidden rounded-card p-4 text-left transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
             accentClassName
           );
           const content = (

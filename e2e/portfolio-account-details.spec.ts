@@ -62,6 +62,19 @@ test.describe("portfolio account details", () => {
     await page.getByRole("button", { name: "Contactar", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Contactar manualmente" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "María E2E" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Cancelar" }).click();
+
+    // Clicking the row opens the same drawer; on a short window it scrolls, with every row of
+    // its lists whole.
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await expect(accountRow).toHaveCSS("cursor", "pointer");
+    await accountRow.getByText("María E2E").click();
+    const drawer = page.getByRole("dialog", { name: "María E2E" });
+    await expect(drawer.getByText("Última gestión")).toBeVisible();
+    const cut = await drawer
+      .locator("ul")
+      .evaluateAll((lists) => lists.filter((l) => l.scrollHeight > l.clientHeight).length);
+    expect(cut).toBe(0);
   });
 
   test("finds, corrects and removes one account in a portfolio of several pages", async ({

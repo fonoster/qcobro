@@ -187,6 +187,7 @@ export function PortfolioDetail() {
           )
         }
         rowHeight={60}
+        onRowClick={setViewDetail}
         pageSize={PAGE_SIZE}
         itemLabel={t("portfolios.detail.itemLabel")}
         selectable
