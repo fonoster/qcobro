@@ -1,110 +1,62 @@
-/* Kit de Marca v3. Builds on styles.css (tokens, nav, record, footer).
-   Design: designs/website.pen → "QCobro — Kit de Marca v3 · Desktop/Mobile". */
+/* Kit de Marca. Usa las piezas de styles.css. */
+.kit-head { padding-block: 112px 96px; }
+.kit-head .lead { max-width: 560px; margin-top: 24px; }
+.js .kit-head .btn { animation: rise .8s var(--ease) .16s both; }
+.kit-nota { max-width: 620px; margin-top: 16px; }
 
-.kit-head { border-bottom: 1px solid var(--rule); }
-.kit-head__inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 80px; padding-block: 96px 80px; }
-.kit-head__title { font-family: var(--display); font-weight: 400; font-size: 96px; line-height: 1; letter-spacing: -.026em; margin-top: 24px; }
-.kit-head__lead { margin-top: 24px; font-size: 19px; max-width: 620px; }
-.kit-head__download { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.kit-meta { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.logos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 56px; }
+.logo-tile { border-radius: var(--r) var(--r) 0 var(--r); background: var(--paper); padding: 8px; }
+.logo-tile__vista { height: 240px; display: grid; place-items: center; background: var(--white); border-radius: 40px 40px 0 40px; }
+.logo-tile__vista.es-noche { background: var(--night); }
+.logo-tile__vista img { width: 220px; height: auto; }
+.logo-tile__vista .es-icono { width: 96px; }
+.logo-tile__info { padding: 24px; }
+.logo-tile h3, .paleta h3, .familia h3, .uso h3 { font-size: 20px; font-weight: 500; }
+.logo-tile p { font-size: 14px; color: var(--ink-muted); margin-top: 4px; }
+.formatos { display: flex; gap: 8px; margin-top: 16px; }
+.formatos a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; background: var(--white); font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color .2s, color .2s; }
+.formatos a:hover { background: var(--ink); color: var(--white); }
+.formatos .i { width: 18px; height: 18px; }
 
-.kit-section { padding-block: 96px; }
-.kit-section__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; margin-bottom: 48px; }
-.kit-section .h2 { margin-top: 16px; }
-.kit-note { max-width: 460px; color: var(--ink-2); }
-
-/* Logos */
-.logos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.logo-tile { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
-.logo-tile__preview { height: 260px; display: grid; place-items: center; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 32px; }
-.logo-tile__preview--light { background: var(--surface); }
-.logo-tile__preview--dark { background: var(--night); }
-.logo-tile__preview img { width: 100%; max-width: 300px; height: auto; }
-.logo-tile__preview .logo-tile__icon { width: 104px; }
-.logo-tile__info { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 24px; }
-.logo-tile__name { font-size: 16px; font-weight: 600; }
-.logo-tile__info p { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
-.formats { display: flex; gap: 8px; }
-.formats a {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--ink); border-radius: 4px;
-  font-family: var(--mono); font-size: 12px; font-weight: 500; text-decoration: none; transition: background-color .2s, color .2s;
-}
-.formats a:hover { background: var(--ink); color: var(--paper); }
-.formats .lucide { width: 13px; height: 13px; }
-
-/* Palette */
-.palette + .palette { margin-top: 40px; }
-.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 16px; }
-.swatches--5 { grid-template-columns: repeat(6, 1fr); }
+.paleta { margin-top: 48px; }
+.swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .swatch { display: grid; gap: 2px; width: 100%; text-align: left; }
-.swatch__chip {
-  height: 120px; border-radius: 4px; border: 1px solid var(--rule); margin-bottom: 10px;
-  transition: transform .25s var(--ease);
-}
-.swatch:hover .swatch__chip { transform: translateY(-3px); }
-.swatch__name { font-size: 15px; font-weight: 600; }
-.swatch__hex { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
-.swatch.is-copied .swatch__hex { color: var(--accent); }
+.swatch__chip { height: 120px; margin-bottom: 10px; border-radius: 32px 32px 0 32px; box-shadow: inset 0 0 0 1px #0000001A; transition: translate .35s var(--spring); }
+.swatch:hover .swatch__chip { translate: 0 -5px; }
+.swatch__name { font-size: 15px; font-weight: 500; }
+.swatch.is-copied .swatch__hex { color: var(--green-strong); }
 
-/* Type */
-.families { margin-top: 48px; border-top: 1px solid var(--ink); }
-.family { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 64px; align-items: center; padding-block: 40px; border-bottom: 1px solid var(--rule); }
-.family__name { font-size: 28px; }
-.family__role { color: var(--ink-2); margin-top: 6px; }
-.family__weights { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-top: 8px; }
-.family__sample { line-height: 1.1; }
-.family__sample--display { font-family: var(--display); font-size: 64px; letter-spacing: -.02em; }
-.family__sample--sans { font-size: 40px; font-weight: 500; letter-spacing: -.01em; }
-.family__sample--mono { font-family: var(--mono); font-size: 32px; }
+.familias { margin-top: 40px; }
+.familia { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 48px; align-items: center; padding-block: 40px; border-bottom: 1px solid var(--line); }
+.familia p { color: var(--ink-muted); margin-top: 6px; }
+.familia .familia__muestra { margin: 0; color: var(--ink); font-size: 48px; font-weight: 500; line-height: 1.12; letter-spacing: -1.2px; }
+.familia .es-mono { font: 400 30px/1.3 var(--mono); letter-spacing: 0; }
 
-/* Signature */
-.signature { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 96px; align-items: center; }
-.signature__lead { margin-top: 20px; font-size: 17px; }
-.parts { margin-top: 28px; border-top: 1px solid var(--ink); }
-.parts > div { display: grid; grid-template-columns: 140px 1fr; gap: 24px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
-.parts dt { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); line-height: 2; }
-.parts dd { font-size: 15px; }
+.distintivo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 96px; align-items: center; }
+.distintivo .lead { margin-top: 16px; max-width: 520px; }
+.distintivo__muestra { display: grid; gap: 12px; max-width: 520px; }
+.distintivo .turno { background: var(--white); }
+.distintivo .turno--cliente { background: var(--violet-tint); }
+.distintivo .es-menta { background: var(--mint); color: var(--mint-ink); }
+.distintivo .es-menta .mono { color: var(--green-strong); }
+.js .distintivo .turno:not(.turno--cliente) { transform-origin: 0 100%; }
 
-/* Usage */
-.usage { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 48px; }
-.usage__col { border-top: 1px solid var(--ink); }
-.usage__title { display: flex; align-items: center; gap: 10px; padding-block: 20px; font-size: 18px; font-weight: 600; }
-.usage__badge { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
-.usage__badge .lucide { width: 14px; height: 14px; stroke-width: 2.5; }
-.usage__badge--yes { background: var(--accent-soft); color: var(--accent); }
-.usage__badge--no { background: #FBEAE8; color: #B42318; }
-.usage li { padding-block: 16px; border-top: 1px solid var(--rule); }
-
-.kit-final { padding-block: 112px; }
-.kit-final__title { font-family: var(--display); font-weight: 400; font-size: 64px; line-height: 1.05; letter-spacing: -.028em; text-wrap: balance; }
-
-@media (max-width: 1200px) {
-  .logos { grid-template-columns: 1fr 1fr; }
-  .signature { grid-template-columns: 1fr; gap: 48px; }
-  .signature .record { max-width: 520px; }
-}
+.uso { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 56px; }
+.uso__col { padding: 40px; border-radius: var(--r) var(--r) 0 var(--r); background: var(--paper); }
+.uso__col.es-si { background: var(--green-tint); }
+.uso h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.uso li { padding-block: 14px; border-top: 1px solid #0000001A; }
+.uso li:first-child { border: 0; }
 
 @media (max-width: 900px) {
-  .kit-head__inner { flex-direction: column; align-items: flex-start; gap: 32px; padding-block: 56px 48px; }
-  .kit-head__title { font-size: 56px; }
-  .kit-head__lead { font-size: 17px; }
-  .kit-head__download { align-items: flex-start; }
-  .kit-section { padding-block: 64px; }
-  .kit-section__head { flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 32px; }
-  .logos { grid-template-columns: minmax(0, 1fr); }
-  .logo-tile__preview { height: 200px; }
-  .swatches, .swatches--5 { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .swatch { grid-template-columns: 48px 1fr auto; align-items: center; gap: 14px; }
-  .swatch__chip { height: 48px; margin: 0; }
-  .family { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 32px; }
-  .family__name { font-size: 24px; }
-  .family__sample--display { font-size: 40px; }
-  .family__sample--sans { font-size: 26px; }
-  .family__sample--mono { font-size: 20px; }
-  .signature { grid-template-columns: minmax(0, 1fr); }
-  .parts > div { grid-template-columns: 1fr; gap: 4px; }
-  .usage { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 32px; }
-  .kit-final { padding-block: 72px; }
-  .kit-final__title { font-size: 40px; }
-  .kit-final .btn { width: 100%; }
+  .kit-head { padding-block: 36px 64px; }
+  .logos, .uso, .distintivo, .familia { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .logos, .uso { margin-top: 32px; }
+  .distintivo { gap: 40px; }
+  .familia { gap: 20px; padding-block: 32px; }
+  .familia .familia__muestra { font-size: 32px; letter-spacing: -.8px; }
+  .familia .es-mono { font-size: 20px; }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+  .swatch__chip { height: 84px; border-radius: 24px 24px 0 24px; }
+  .uso__col { padding: 28px; }
 }
