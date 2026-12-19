@@ -17062,66 +17062,6 @@
       "type": "color",
       "value": "#1E1E22"
     },
-    "dgm-ink": {
-      "type": "color",
-      "value": "#0F172A"
-    },
-    "dgm-muted": {
-      "type": "color",
-      "value": "#64748B"
-    },
-    "dgm-border": {
-      "type": "color",
-      "value": "#E2E8F0"
-    },
-    "dgm-surface": {
-      "type": "color",
-      "value": "#FFFFFF"
-    },
-    "dgm-canvas": {
-      "type": "color",
-      "value": "#F8FAFC"
-    },
-    "dgm-our": {
-      "type": "color",
-      "value": "#10B981"
-    },
-    "dgm-our-deep": {
-      "type": "color",
-      "value": "#047857"
-    },
-    "dgm-our-soft": {
-      "type": "color",
-      "value": "#ECFDF5"
-    },
-    "dgm-our-ink": {
-      "type": "color",
-      "value": "#065F46"
-    },
-    "dgm-edge-input": {
-      "type": "color",
-      "value": "#94A3B8"
-    },
-    "dgm-icon": {
-      "type": "color",
-      "value": "#475569"
-    },
-    "dgm-icon-box": {
-      "type": "color",
-      "value": "#F1F5F9"
-    },
-    "dgm-radius-node": {
-      "type": "number",
-      "value": 16
-    },
-    "dgm-radius-inner": {
-      "type": "number",
-      "value": 12
-    },
-    "dgm-pill": {
-      "type": "number",
-      "value": 999
-    },
     "--brand-green": {
       "type": "color",
       "value": [
@@ -17250,6 +17190,98 @@
     "site3-pending": {
       "type": "color",
       "value": "#F7E7A1"
+    },
+    "dgm-ink": {
+      "type": "color",
+      "value": "#252525"
+    },
+    "dgm-muted": {
+      "type": "color",
+      "value": "#4A4A4A"
+    },
+    "dgm-border": {
+      "type": "color",
+      "value": "#E8E8E8"
+    },
+    "dgm-surface": {
+      "type": "color",
+      "value": "#FFFFFF"
+    },
+    "dgm-canvas": {
+      "type": "color",
+      "value": "#F4F4F4"
+    },
+    "dgm-edge": {
+      "type": "color",
+      "value": "#252525"
+    },
+    "dgm-edge-input": {
+      "type": "color",
+      "value": "#949494"
+    },
+    "dgm-on-ink": {
+      "type": "color",
+      "value": "#FFFFFF"
+    },
+    "dgm-on-ink-muted": {
+      "type": "color",
+      "value": "#B8B8B8"
+    },
+    "dgm-violet": {
+      "type": "color",
+      "value": "#E9E4FD"
+    },
+    "dgm-violet-fg": {
+      "type": "color",
+      "value": "#5B3FC4"
+    },
+    "dgm-plum": {
+      "type": "color",
+      "value": "#FBE4EE"
+    },
+    "dgm-plum-fg": {
+      "type": "color",
+      "value": "#A8326A"
+    },
+    "dgm-rust": {
+      "type": "color",
+      "value": "#FCE9DD"
+    },
+    "dgm-rust-fg": {
+      "type": "color",
+      "value": "#A44A14"
+    },
+    "dgm-teal": {
+      "type": "color",
+      "value": "#DDF3F5"
+    },
+    "dgm-teal-fg": {
+      "type": "color",
+      "value": "#0F6B75"
+    },
+    "dgm-blue": {
+      "type": "color",
+      "value": "#E1ECFB"
+    },
+    "dgm-blue-fg": {
+      "type": "color",
+      "value": "#2A5CA8"
+    },
+    "dgm-font": {
+      "type": "string",
+      "value": "Poppins"
+    },
+    "dgm-mono": {
+      "type": "string",
+      "value": "Roboto Mono"
+    },
+    "dgm-radius": {
+      "type": "number",
+      "value": 16
+    },
+    "dgm-pill": {
+      "type": "number",
+      "value": 999
     }
   }
 }

@@ -40,14 +40,14 @@ confirmar que los eventos entrantes vienen de tu WABA).
     En el menú lateral, en **Espacio de trabajo**, entra en **Integraciones**.
   </Step>
   <Step title="Conecta tu WABA">
-    En **Cuenta de WhatsApp Business**, completa el **WABA ID**, el **Token de acceso**, el
-    **Token de verificación del webhook** y el **Idioma de plantilla por defecto** (por
+    En **WhatsApp Business**, completa el **WABA ID**, el **Token de acceso**, el
+    **Token de verificación (webhook)** y el **Idioma de las plantillas (código de Meta)** (por
     ejemplo `es_DO`): el idioma en que Meta enviará tus plantillas a los clientes. Guarda con
     **Guardar**.
   </Step>
   <Step title="Agrega un número remitente">
-    En **Números remitentes**, agrega el **ID de número de teléfono** (el que te dio Meta al
-    registrar el número), el **Número visible (E.164)** y una **Etiqueta** para identificarlo.
+    En **Números de envío**, agrega el **ID de número (Meta)** (el que te dio Meta al
+    registrar el número), el **Número para mostrar** y una **Etiqueta** para identificarlo.
   </Step>
 </Steps>
 
@@ -75,13 +75,13 @@ solicitar la plantilla en tu cuenta de WhatsApp Business, ten en cuenta:
   redacte y someta la plantilla en Meta: es la referencia exacta de qué nombres usar.
 </Tip>
 
-Una vez que Meta aprueba la plantilla, anota su **ID de plantilla**: lo necesitarás al crear
+Una vez que Meta aprueba la plantilla, anota su **nombre**: lo necesitarás al crear
 el agente en QCobro.
 
 ## Crea el agente de WhatsApp
 
-En [Agentes IA](/guides/agent-templates), crea un agente con **Tipo de canal** WhatsApp e
-ingresa el **ID de plantilla de Meta**. QCobro trae el texto ya aprobado y lo muestra de solo
+En [Agentes IA](/guides/agent-templates), crea un agente de **WhatsApp** e ingresa el
+**Nombre de plantilla**. QCobro trae el texto ya aprobado y lo muestra de solo
 lectura como vista previa; no lo redactas ahí. Agrega un **Prompt del sistema** y, si quieres
 limitar cuántas veces responde automáticamente, un **Máximo de respuestas**: dentro de la
 ventana de 24 horas que abre la respuesta del cliente, el agente puede conversar con él
@@ -95,7 +95,7 @@ siguiendo ese prompt.
 ## Úsalo en una campaña
 
 Al crear o editar una [campaña](/guides/campaigns) con un agente de WhatsApp, elige el
-**Número remitente de WhatsApp** que enviará los mensajes de esa campaña.
+**Número de envío (WhatsApp)** que enviará los mensajes de esa campaña.
 
 ## Qué ves de cada conversación
 

@@ -22,8 +22,8 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
         />
         <div
           className={cn(
-            "pointer-events-none h-5 w-9 rounded-full bg-elevated transition-colors peer-checked:bg-primary peer-focus:ring-2 peer-focus:ring-ring/20",
-            "after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-surface after:shadow after:transition-transform peer-checked:after:translate-x-4",
+            "pointer-events-none h-5 w-9 rounded-full border border-border bg-bg transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus:ring-2 peer-focus:ring-ring/20",
+            "after:absolute after:left-1 after:top-1 after:h-3 after:w-3 after:rounded-full after:bg-fg-subtle after:transition peer-checked:after:translate-x-4 peer-checked:after:bg-surface peer-checked:after:shadow",
             className
           )}
         />
