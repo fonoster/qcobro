@@ -187,28 +187,26 @@ export function Workspaces() {
           <option value="nyc01">NYC01</option>
         </SelectGroup>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <SelectGroup
-            label={t("settings.currency")}
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value as "USD" | "DOP")}
-          >
-            <option value="DOP">{t("createWorkspace.currency.DOP")}</option>
-            <option value="USD">{t("createWorkspace.currency.USD")}</option>
-          </SelectGroup>
+        <SelectGroup
+          label={t("settings.currency")}
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value as "USD" | "DOP")}
+        >
+          <option value="DOP">{t("createWorkspace.currency.DOP")}</option>
+          <option value="USD">{t("createWorkspace.currency.USD")}</option>
+        </SelectGroup>
 
-          <SelectGroup
-            label={t("settings.timezone")}
-            value={timezone}
-            onChange={(e) => setTimezone(e.target.value)}
-          >
-            {TIMEZONES.map((tz) => (
-              <option key={tz} value={tz}>
-                {tz}
-              </option>
-            ))}
-          </SelectGroup>
-        </div>
+        <SelectGroup
+          label={t("settings.timezone")}
+          value={timezone}
+          onChange={(e) => setTimezone(e.target.value)}
+        >
+          {TIMEZONES.map((tz) => (
+            <option key={tz} value={tz}>
+              {tz}
+            </option>
+          ))}
+        </SelectGroup>
 
         <p className="flex gap-2.5 rounded-control bg-elevated px-3 py-2.5 text-xs text-fg-subtle">
           <Info aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />

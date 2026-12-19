@@ -93,14 +93,14 @@ export function EditContactDrawer({
       onSubmit={save}
       error={error}
     >
-      <dl className="grid grid-cols-2 gap-x-6">
+      <dl className="flex flex-col gap-2 text-[13px]">
         {[
           [t("portfolios.detail.col.balance"), money(account.outstandingBalance)],
           [t("portfolios.detail.col.dpd"), String(account.daysPastDue)]
         ].map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-0.5">
-            <dt className="text-xs text-fg-subtle">{label}</dt>
-            <dd className="font-mono text-sm text-fg">{value}</dd>
+          <div key={label} className="flex justify-between gap-4">
+            <dt className="text-fg-subtle">{label}</dt>
+            <dd className="font-mono text-fg">{value}</dd>
           </div>
         ))}
       </dl>

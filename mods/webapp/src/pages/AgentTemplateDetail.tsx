@@ -410,7 +410,7 @@ function PreviewTab({ template }: { template: FullTemplate }) {
       id={`preview-${key}`}
       label={label}
       type={numeric ? "number" : "text"}
-      className={numeric ? "min-w-0 flex-1 [&_input]:font-mono" : "min-w-0 flex-1"}
+      className={numeric ? "[&_input]:font-mono" : undefined}
       value={draft[key]}
       onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
     />
@@ -436,7 +436,7 @@ function PreviewTab({ template }: { template: FullTemplate }) {
       <DetailSection title={t("agents.preview.account")} aside={t("agents.preview.note")}>
         <form
           onSubmit={generate}
-          className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 lg:flex-row lg:items-end"
+          className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
         >
           {field("fullName", t("agents.preview.name"))}
           {field(
@@ -448,7 +448,7 @@ function PreviewTab({ template }: { template: FullTemplate }) {
           <Button
             type="submit"
             variant="secondary"
-            className="h-10 shrink-0"
+            className="h-10 self-end"
             disabled={preview.isFetching}
           >
             <RefreshCw className="h-4 w-4" />

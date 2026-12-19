@@ -120,34 +120,32 @@ export function WorkspaceSettings() {
               value={name}
               onChange={(e) => setDraft(e.target.value)}
             />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <SelectGroup
-                label={t("settings.currency")}
-                id="ws-currency"
-                value={currency}
-                onChange={(e) =>
-                  setPrefDraft({ currency: e.target.value as "USD" | "DOP", timezone })
-                }
-              >
-                <option value="DOP">{currencyLabel("DOP")}</option>
-                <option value="USD">{currencyLabel("USD")}</option>
-              </SelectGroup>
-              <SelectGroup
-                label={t("settings.timezone")}
-                id="ws-timezone"
-                value={timezone}
-                onChange={(e) => setPrefDraft({ currency, timezone: e.target.value })}
-              >
-                {(TIMEZONES.includes(timezone) || !timezone
-                  ? TIMEZONES
-                  : [timezone, ...TIMEZONES]
-                ).map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </SelectGroup>
-            </div>
+            <SelectGroup
+              label={t("settings.currency")}
+              id="ws-currency"
+              value={currency}
+              onChange={(e) =>
+                setPrefDraft({ currency: e.target.value as "USD" | "DOP", timezone })
+              }
+            >
+              <option value="DOP">{currencyLabel("DOP")}</option>
+              <option value="USD">{currencyLabel("USD")}</option>
+            </SelectGroup>
+            <SelectGroup
+              label={t("settings.timezone")}
+              id="ws-timezone"
+              value={timezone}
+              onChange={(e) => setPrefDraft({ currency, timezone: e.target.value })}
+            >
+              {(TIMEZONES.includes(timezone) || !timezone
+                ? TIMEZONES
+                : [timezone, ...TIMEZONES]
+              ).map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </SelectGroup>
             <div className="flex items-center justify-end gap-2.5">
               {status === "ok" && (
                 <span className="mr-auto text-[13px] text-fg-subtle">{t("settings.saved")}</span>

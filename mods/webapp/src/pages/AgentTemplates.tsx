@@ -731,11 +731,7 @@ function AgentFormFields({
       onChange={(e) => set("systemPrompt", e.target.value)}
     />
   );
-  const maxReplies = (
-    <div className="w-[280px]">
-      {text("maxReplies", "agents.form.maxReplies", { type: "number", min: 1 })}
-    </div>
-  );
+  const maxReplies = text("maxReplies", "agents.form.maxReplies", { type: "number", min: 1 });
 
   return (
     <>
@@ -749,7 +745,7 @@ function AgentFormFields({
       {channelSlot}
 
       {isVoice && (
-        <div className="grid grid-cols-2 gap-3">
+        <>
           <SelectGroup
             label={t("agents.form.language")}
             id={id("lang")}
@@ -777,25 +773,23 @@ function AgentFormFields({
               </option>
             ))}
           </SelectGroup>
-        </div>
+        </>
       )}
 
       {type === "VOICE_AI" && (
         <>
           {text("firstMessage", "agents.form.firstMessage")}
           {text("idleMessage", "agents.form.idleMessage")}
-          <div className="grid grid-cols-2 items-start gap-3">
-            {text("idleTimeout", "agents.form.idleTimeout", {
-              type: "number",
-              min: 3000,
-              className: "[&_input]:font-mono"
-            })}
-            {text("idleMaxTimeoutCount", "agents.form.idleMaxTimeoutCount", {
-              type: "number",
-              min: 1,
-              className: "[&_input]:font-mono"
-            })}
-          </div>
+          {text("idleTimeout", "agents.form.idleTimeout", {
+            type: "number",
+            min: 3000,
+            className: "[&_input]:font-mono"
+          })}
+          {text("idleMaxTimeoutCount", "agents.form.idleMaxTimeoutCount", {
+            type: "number",
+            min: 1,
+            className: "[&_input]:font-mono"
+          })}
           <Switch
             id={id("barge-in")}
             label={t("agents.form.allowUserBargeIn")}
@@ -827,17 +821,15 @@ function AgentFormFields({
               <h3 className="text-sm font-medium text-fg">{t("agents.form.dtmfSectionTitle")}</h3>
               <p className="text-xs text-fg-subtle">{t("agents.form.dtmfSectionDescription")}</p>
             </div>
-            <div className="grid grid-cols-2 items-start gap-3">
-              {text("repeatDigit", "agents.form.repeatDigit", {
-                maxLength: 1,
-                className: "[&_input]:font-mono"
-              })}
-              {text("maxRepeats", "agents.form.maxRepeats", {
-                type: "number",
-                min: 1,
-                className: "[&_input]:font-mono"
-              })}
-            </div>
+            {text("repeatDigit", "agents.form.repeatDigit", {
+              maxLength: 1,
+              className: "[&_input]:font-mono"
+            })}
+            {text("maxRepeats", "agents.form.maxRepeats", {
+              type: "number",
+              min: 1,
+              className: "[&_input]:font-mono"
+            })}
             {text("repeatMessage", "agents.form.repeatMessage")}
             {text("optOutDigit", "agents.form.optOutDigit", {
               maxLength: 1,

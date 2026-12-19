@@ -234,25 +234,23 @@ function ScheduleFields({
   const timeZone = useWorkspaceTimezone();
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        <IconInput
-          label={t("campaigns.form.startDate")}
-          id={`${prefix}-start`}
-          type="date"
-          icon={<Calendar />}
-          value={s.startDate}
-          error={errors.startDate}
-          onChange={(e) => set({ startDate: e.target.value })}
-        />
-        <IconInput
-          label={t("campaigns.form.endDate")}
-          id={`${prefix}-end`}
-          type="date"
-          icon={<Calendar />}
-          value={s.endDate}
-          onChange={(e) => set({ endDate: e.target.value })}
-        />
-      </div>
+      <IconInput
+        label={t("campaigns.form.startDate")}
+        id={`${prefix}-start`}
+        type="date"
+        icon={<Calendar />}
+        value={s.startDate}
+        error={errors.startDate}
+        onChange={(e) => set({ startDate: e.target.value })}
+      />
+      <IconInput
+        label={t("campaigns.form.endDate")}
+        id={`${prefix}-end`}
+        type="date"
+        icon={<Calendar />}
+        value={s.endDate}
+        onChange={(e) => set({ endDate: e.target.value })}
+      />
 
       <Field label={t("campaigns.form.days")} error={errors.days}>
         <DayPicker
@@ -263,48 +261,44 @@ function ScheduleFields({
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <IconInput
-          label={t("campaigns.form.startTime")}
-          id={`${prefix}-startt`}
-          type="time"
-          icon={<Clock />}
-          value={s.startTime}
-          onChange={(e) => set({ startTime: e.target.value })}
-        />
-        <IconInput
-          label={t("campaigns.form.endTime")}
-          id={`${prefix}-endt`}
-          type="time"
-          icon={<Clock />}
-          value={s.endTime}
-          error={errors.endTime}
-          onChange={(e) => set({ endTime: e.target.value })}
-        />
-      </div>
+      <IconInput
+        label={t("campaigns.form.startTime")}
+        id={`${prefix}-startt`}
+        type="time"
+        icon={<Clock />}
+        value={s.startTime}
+        onChange={(e) => set({ startTime: e.target.value })}
+      />
+      <IconInput
+        label={t("campaigns.form.endTime")}
+        id={`${prefix}-endt`}
+        type="time"
+        icon={<Clock />}
+        value={s.endTime}
+        error={errors.endTime}
+        onChange={(e) => set({ endTime: e.target.value })}
+      />
 
-      <div className="grid grid-cols-2 gap-3">
-        <InputGroup
-          label={t("campaigns.form.maxPerAccount")}
-          id={`${prefix}-maxacc`}
-          type="number"
-          min={1}
-          className="[&_input]:font-mono"
-          value={String(s.maxPerAccount)}
-          error={errors.maxPerAccount}
-          onChange={(e) => set({ maxPerAccount: Number(e.target.value) })}
-        />
-        <InputGroup
-          label={t("campaigns.form.maxPerDay")}
-          id={`${prefix}-maxday`}
-          type="number"
-          min={1}
-          className="[&_input]:font-mono"
-          value={String(s.maxPerDay)}
-          error={errors.maxPerDay}
-          onChange={(e) => set({ maxPerDay: Number(e.target.value) })}
-        />
-      </div>
+      <InputGroup
+        label={t("campaigns.form.maxPerAccount")}
+        id={`${prefix}-maxacc`}
+        type="number"
+        min={1}
+        className="[&_input]:font-mono"
+        value={String(s.maxPerAccount)}
+        error={errors.maxPerAccount}
+        onChange={(e) => set({ maxPerAccount: Number(e.target.value) })}
+      />
+      <InputGroup
+        label={t("campaigns.form.maxPerDay")}
+        id={`${prefix}-maxday`}
+        type="number"
+        min={1}
+        className="[&_input]:font-mono"
+        value={String(s.maxPerDay)}
+        error={errors.maxPerDay}
+        onChange={(e) => set({ maxPerDay: Number(e.target.value) })}
+      />
 
       {timeZone && <Note>{t("campaigns.form.tzNote").replace("{tz}", timeZone)}</Note>}
     </>
