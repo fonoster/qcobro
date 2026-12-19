@@ -112,7 +112,16 @@ test.describe("campaigns core", () => {
     await expect(page.getByText(portfolioName)).toBeVisible();
     await expect(page.getByText("09:00 – 18:00")).toBeVisible();
     // Mon + Fri + Sat doesn't match a named set → explicit list.
-    await expect(page.getByText("Lun, Vie, Sáb")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Lun, Vie, Sáb" })).toBeVisible();
+
+    // The agent's row opens the agent, whose short prompt shows whole.
+    await page.getByRole("link", { name: new RegExp(agentName) }).click();
+    await expect(page).toHaveURL(/\/agent-templates\/[a-f0-9-]+$/);
+    await expect(page.getByText("Sé cordial y claro.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ver todo" })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: new RegExp(editedName.slice(0, 12)) })
+    ).toBeVisible();
   });
 
   test("SMS agent template — create form variant and detail (no sync badge)", async ({ page }) => {

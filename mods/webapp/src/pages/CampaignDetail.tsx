@@ -1,7 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Pause, Pencil, Play } from "lucide-react";
-import { CampaignIcon } from "../components/icons.js";
+import {
+  CampaignIcon,
+  EventBusyIcon,
+  FolderOpenIcon,
+  HandshakeIcon,
+  PaymentsIcon,
+  ScheduleIcon,
+  SmartToyIcon
+} from "../components/icons.js";
 import {
   campaignStatusTransitions,
   type CampaignPauseReason,
@@ -13,13 +21,14 @@ import { Button } from "../components/ui/button.js";
 import { Badge } from "../components/ui/badge.js";
 import { DetailHeader } from "../components/detail-header.js";
 import { Breadcrumb } from "../components/ui/breadcrumb.js";
-import { SectionCard } from "../components/section-card.js";
+import { DetailSection, RowList, type RowItem } from "../components/row-list.js";
+import { LeadSplit, SummaryCard } from "../components/summary-card.js";
+import { WeekSchedule } from "../components/campaigns/WeekSchedule.js";
 import { RowActionsMenu } from "../components/ui/row-actions-menu.js";
 import { CampaignAutopausedBanner } from "../components/CampaignAutopausedBanner.js";
-import { humanizeDays } from "../lib/campaignDays.js";
 import { useWorkspaceTimezone } from "../lib/useWorkspaceCurrency.js";
 import { formatDmy, formatNextRun, nextRun, timeZoneCity, toYmd } from "../lib/campaignSchedule.js";
-import { EditCampaignDrawer, agentLabel } from "../components/campaigns/CampaignFormDrawer.js";
+import { EditCampaignDrawer } from "../components/campaigns/CampaignFormDrawer.js";
 
 type Translate = ReturnType<typeof useI18n>["t"];
 
@@ -32,90 +41,49 @@ const STATUS_ACTION: Record<CampaignStatus, string> = {
 
 type Trigger = { id: string; type: string; config: Record<string, unknown> };
 
-/** A panel (card radius 12, padding 20, gap 16): title 14/500 and muted text on the right. */
-function Panel({
-  title,
-  right,
-  className,
-  children
-}: {
-  title: string;
-  right?: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <SectionCard className={`gap-4 rounded-card p-5 shadow-none ${className ?? ""}`}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-fg">{title}</h2>
-        {right && <span className="text-xs text-fg-subtle">{right}</span>}
-      </div>
-      <div className="mt-4">{children}</div>
-    </SectionCard>
-  );
-}
-
-function KeyValues({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <dl className="flex flex-col gap-3">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex items-center justify-between gap-4 text-[13px]">
-          <dt className="text-fg-subtle">{k}</dt>
-          <dd className="text-right text-fg">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 function num(triggers: Trigger[], type: string, key: string, fallback: number): number {
   const v = triggers.find((x) => x.type === type)?.config?.[key];
   return typeof v === "number" ? v : fallback;
 }
 
 /**
- * The suppression rules the engine applies to every campaign, in plain language. Trigger rows
- * only override their numbers (the engine's defaults otherwise), so the list is the same for
- * every campaign; a DNC_CHECK row adds the do-not-contact rule.
+ * When the engine waits or stops contacting an account, in plain language. Trigger rows only
+ * override the numbers (the engine's defaults otherwise), so the list is the same for every
+ * campaign; a DNC_CHECK row adds the do-not-contact rule.
  */
-function triggerRules(c: { maxAttemptsPerDay: number; triggers: Trigger[] }, t: Translate) {
-  const n = c.maxAttemptsPerDay;
-  const rules: { name: string; rule: string; scope: string }[] = [
+function waitRules(triggers: Trigger[], t: Translate): RowItem[] {
+  const rules: RowItem[] = [
     {
-      name: t("campaigns.trigger.maxPerDay.name"),
-      rule:
-        n === 1
-          ? t("campaigns.trigger.maxPerDay.one")
-          : t("campaigns.trigger.maxPerDay.many").replace("{n}", String(n)),
-      scope: t("campaigns.trigger.scope.campaign")
-    },
-    {
-      name: t("campaigns.trigger.promise.name"),
-      rule: t("campaigns.trigger.promise.rule").replace(
+      key: "promise",
+      icon: <HandshakeIcon />,
+      title: t("campaigns.trigger.promise.name"),
+      detail: t("campaigns.trigger.promise.rule").replace(
         "{n}",
-        String(num(c.triggers, "PAYMENT_PROMISE", "suppressDays", 7))
-      ),
-      scope: t("campaigns.trigger.scope.account")
+        String(num(triggers, "PAYMENT_PROMISE", "suppressDays", 7))
+      )
     },
     {
-      name: t("campaigns.trigger.callback.name"),
-      rule: t("campaigns.trigger.callback.rule").replace(
+      key: "callback",
+      icon: <ScheduleIcon />,
+      title: t("campaigns.trigger.callback.name"),
+      detail: t("campaigns.trigger.callback.rule").replace(
         "{n}",
-        String(num(c.triggers, "CALLBACK_REQUESTED", "suppressHours", 24))
-      ),
-      scope: t("campaigns.trigger.scope.account")
+        String(num(triggers, "CALLBACK_REQUESTED", "suppressHours", 24))
+      )
     },
     {
-      name: t("campaigns.trigger.intentMet.name"),
-      rule: t("campaigns.trigger.intentMet.rule"),
-      scope: t("campaigns.trigger.scope.global")
+      key: "intentMet",
+      icon: <PaymentsIcon />,
+      title: t("campaigns.trigger.intentMet.name"),
+      detail: t("campaigns.trigger.intentMet.rule")
     }
   ];
-  if (c.triggers.some((x) => x.type === "DNC_CHECK")) {
+  if (triggers.some((x) => x.type === "DNC_CHECK")) {
     rules.push({
-      name: t("campaigns.trigger.dnc.name"),
-      rule: t("campaigns.trigger.dnc.rule"),
-      scope: t("campaigns.trigger.scope.global")
+      key: "dnc",
+      icon: <EventBusyIcon />,
+      title: t("campaigns.trigger.dnc.name"),
+      detail: t("campaigns.trigger.dnc.rule")
     });
   }
   return rules;
@@ -166,30 +134,21 @@ export function CampaignDetail() {
     }));
 
   const run = c && timeZone ? nextRun(c, timeZone) : null;
-  const meta = c
-    ? [
-        c.agentTemplate
-          ? t(`agents.type.${c.agentTemplate.type}` as Parameters<typeof t>[0])
-          : null,
-        run?.kind === "now"
-          ? formatNextRun(run, t, language).toLowerCase()
-          : run
-            ? t("campaigns.detail.nextRun").replace(
-                "{when}",
-                formatNextRun(run, t, language).toLowerCase()
-              )
-            : null
-      ]
-        .filter(Boolean)
-        .join(" · ")
+  const typeLabel = c?.agentTemplate
+    ? t(`agents.type.${c.agentTemplate.type}` as Parameters<typeof t>[0])
     : undefined;
-
-  const daysLabel = c
-    ? [...c.daysOfWeek].sort().join(",") === "1,2,3,4,5"
-      ? t("campaigns.detail.weekdays")
-      : humanizeDays(c.daysOfWeek ?? [], t)
-    : "";
   const endYmd = c ? toYmd(c.endDate) : "";
+  const runTitle = !run
+    ? t("campaigns.detail.notScheduled")
+    : run.kind === "now"
+      ? t("campaigns.detail.running")
+      : formatNextRun(run, t, language);
+  const runCaption = [
+    run?.kind === "now" ? t("campaigns.detail.runningUntil").replace("{time}", run.until) : null,
+    timeZone ? t("campaigns.detail.tz").replace("{city}", timeZoneCity(timeZone)) : null
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="flex flex-col gap-5">
@@ -207,7 +166,7 @@ export function CampaignDetail() {
             </Badge>
           ) : undefined
         }
-        meta={meta || undefined}
+        meta={typeLabel}
         actions={
           c ? (
             <>
@@ -237,84 +196,69 @@ export function CampaignDetail() {
       {c?.pauseReason === "AUTO_ERROR_THRESHOLD" && <CampaignAutopausedBanner />}
 
       {c && (
-        <div className="flex items-start gap-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <Panel title={t("campaigns.detail.program")}>
-              <KeyValues
-                rows={[
-                  [t("campaigns.detail.agent"), agentLabel(c.agentTemplate, t)],
-                  [
-                    t("campaigns.detail.portfolios"),
-                    c.portfolios.map((p) => p.portfolio.name).join(", ") || "—"
-                  ],
-                  [
-                    t("campaigns.detail.startDate"),
-                    <span className="font-mono">{formatDmy(toYmd(c.startDate))}</span>
-                  ],
-                  [
-                    t("campaigns.detail.endDate"),
-                    endYmd ? <span className="font-mono">{formatDmy(endYmd)}</span> : "—"
-                  ]
-                ]}
-              />
-            </Panel>
-            <Panel
-              title={t("campaigns.detail.window")}
-              right={
-                timeZone
-                  ? t("campaigns.detail.tz").replace("{city}", timeZoneCity(timeZone))
-                  : undefined
+        <>
+          <SummaryCard
+            facts={[
+              {
+                label: t("campaigns.detail.maxPerAccount"),
+                value: c.maxAttemptsPerAccount,
+                mono: true
+              },
+              { label: t("campaigns.detail.maxPerDay"), value: c.maxAttemptsPerDay, mono: true },
+              {
+                label: t("campaigns.detail.startDate"),
+                value: formatDmy(toYmd(c.startDate)),
+                mono: true
+              },
+              {
+                label: t("campaigns.detail.endDate"),
+                value: endYmd ? formatDmy(endYmd) : t("campaigns.detail.noEndDate"),
+                mono: !!endYmd
+              }
+            ]}
+          >
+            <LeadSplit
+              lead={
+                <>
+                  <span className="text-xs text-fg-subtle">{t("campaigns.detail.nextRun")}</span>
+                  <span className="font-mono text-2xl leading-tight text-fg">{runTitle}</span>
+                  <span className="text-xs text-fg-subtle">{runCaption}</span>
+                </>
               }
             >
-              <KeyValues
-                rows={[
-                  [t("campaigns.form.days"), daysLabel],
-                  [
-                    t("campaigns.detail.schedule"),
-                    <span className="font-mono">{`${c.startTime} – ${c.endTime}`}</span>
-                  ]
-                ]}
-              />
-            </Panel>
-            <Panel title={t("campaigns.detail.caps")}>
-              <KeyValues
-                rows={[
-                  [
-                    t("campaigns.detail.maxPerAccount"),
-                    <span className="font-mono">{c.maxAttemptsPerAccount}</span>
-                  ],
-                  [
-                    t("campaigns.detail.maxPerDay"),
-                    <span className="font-mono">{c.maxAttemptsPerDay}</span>
-                  ]
-                ]}
-              />
-            </Panel>
-          </div>
+              <WeekSchedule days={c.daysOfWeek} startTime={c.startTime} endTime={c.endTime} />
+            </LeadSplit>
+          </SummaryCard>
 
-          <Panel
-            title={t("campaigns.detail.triggers")}
-            right={t("campaigns.detail.triggersScope")}
-            className="w-[460px] shrink-0"
-          >
-            <ul className="-mb-1 flex flex-col">
-              {triggerRules(c, t).map((r) => (
-                <li
-                  key={r.name}
-                  className="flex items-center gap-3 border-t border-border py-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[13px] text-fg">{r.name}</span>
-                    <span className="text-xs text-fg-subtle">{r.rule}</span>
-                  </div>
-                  <Badge variant="secondary" className="shrink-0 rounded-md px-2 py-0.5 text-xs">
-                    {r.scope}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </div>
+          <DetailSection title={t("campaigns.detail.uses")}>
+            <RowList
+              rows={[
+                ...(c.agentTemplate
+                  ? [
+                      {
+                        key: c.agentTemplate.id,
+                        icon: <SmartToyIcon />,
+                        title: c.agentTemplate.name,
+                        detail: t("campaigns.detail.agentOf").replace("{channel}", typeLabel ?? ""),
+                        to: `/agent-templates/${c.agentTemplate.id}`
+                      }
+                    ]
+                  : []),
+                ...c.portfolios.map(({ portfolio }) => ({
+                  key: portfolio.id,
+                  icon: <FolderOpenIcon />,
+                  title: portfolio.name,
+                  detail: t("campaigns.detail.portfolio"),
+                  to: `/portfolios/${portfolio.id}`
+                }))
+              ]}
+            />
+          </DetailSection>
+
+          <DetailSection title={t("campaigns.detail.waits")}>
+            <RowList rows={waitRules(c.triggers, t)} />
+          </DetailSection>
+        </>
       )}
 
       {editing && c && (

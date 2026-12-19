@@ -281,20 +281,13 @@ test.describe("console restyle — grouped sidebar", () => {
 });
 
 /**
- * Sign-in and workspace pages (issue #249): the auth pages are the logo above one centered
- * card on Fonoster's pattern (dark) or the plain ground (light); /workspaces is one list.
+ * Sign-in and workspace pages (issue #249): the auth pages are one centered card over the Q drawn
+ * as a sound wave; /workspaces is one list.
  */
-
-/** Whether any element on the page paints the Fonoster pattern as its background. */
-const hasPattern = (page: Page) =>
-  page.evaluate(() =>
-    Array.from(document.querySelectorAll("*")).some((el) =>
-      getComputedStyle(el).backgroundImage.includes("pattern-center")
-    )
-  );
 
 async function expectAuthCard(page: Page) {
   await expect(page.locator("[data-auth-card]")).toHaveCount(1);
+  await expect(page.locator("[data-auth-wave]")).toHaveCSS("mask-image", /voice-wave\.svg/);
   await expect(page.getByText("Gestiona tu cartera")).toHaveCount(0);
 }
 
@@ -310,21 +303,17 @@ test.describe("console restyle — sign-in and workspaces", () => {
     ]) {
       await page.goto(route);
       await expectAuthCard(page);
-      await expect.poll(() => hasPattern(page), { message: route }).toBe(true);
     }
 
     // /verify-contact needs a session: the sign-up lands there.
     await signUp(page, newOwner("auth-card"));
     await expectAuthCard(page);
-    await expect.poll(() => hasPattern(page)).toBe(true);
 
-    // Light mode shows the plain background.
     await page.evaluate(() => localStorage.clear());
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/login");
     await expectAuthCard(page);
     await expect.poll(() => htmlTheme(page)).toBe("light");
-    expect(await hasPattern(page)).toBe(false);
   });
 
   test("auth: wrong password", async ({ page }) => {

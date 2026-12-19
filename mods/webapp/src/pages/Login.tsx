@@ -33,7 +33,7 @@ export function Login() {
 
   return (
     <AuthLayout>
-      <AuthHeading title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")} />
+      <AuthHeading title={t("auth.loginTitle")} />
 
       {failed && (
         <Alert
