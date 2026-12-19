@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.1](https://github.com/fonoster/qcobro/compare/v6.4.0...v6.4.1) (2026-12-19)
+
+### Bug Fixes
+
+- **webapp:** show the whole contact view and open it from its row ([#309](https://github.com/fonoster/qcobro/issues/309)) ([65d0537](https://github.com/fonoster/qcobro/commit/65d0537b1a4e7e7a2a321163f53ddd59a5160b32))
+
 # [6.4.0](https://github.com/fonoster/qcobro/compare/v6.3.0...v6.4.0) (2026-12-19)
 
 **Note:** Version bump only for package @qcobro/webapp
