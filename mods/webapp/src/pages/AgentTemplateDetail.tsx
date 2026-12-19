@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { Info, Pencil, RefreshCw } from "lucide-react";
-import { SmartToyIcon } from "../components/icons.js";
+import { useParams } from "react-router-dom";
+import { Pencil, RefreshCw } from "lucide-react";
+import { CampaignIcon, SmartToyIcon } from "../components/icons.js";
 import { calculateSmsSegments, normalizeForGsm7 } from "@qcobro/common";
 import { trpc } from "../lib/trpc.js";
 import { useI18n, type MessageId } from "../lib/i18n.js";
@@ -14,7 +14,9 @@ import { DetailHeader } from "../components/detail-header.js";
 import { Breadcrumb } from "../components/ui/breadcrumb.js";
 import { Tabs } from "../components/ui/tabs.js";
 import { InputGroup } from "../components/ui/input.js";
-import { Panel } from "../components/panel.js";
+import { CollapsibleText } from "../components/collapsible-text.js";
+import { DetailSection, RowList, type RowItem } from "../components/row-list.js";
+import { LeadSplit, MessageBubble, SummaryCard } from "../components/summary-card.js";
 import { EditAgentTemplateModal, TYPE_ICON, type AgentType } from "./AgentTemplates.js";
 
 type Config = Record<string, string | number | boolean | null>;
@@ -32,35 +34,9 @@ type FullTemplate = {
   campaigns: { id: string; name: string; status: string }[];
 };
 
-/** A key/value row: muted key on the left, the value on the right. Hidden when empty. */
-function KeyValue({ label, value }: { label: string; value?: ReactNode }) {
-  if (value === null || value === undefined || value === "") return null;
-  return (
-    <div className="flex items-start justify-between gap-6 text-[13px]">
-      <span className="shrink-0 text-fg-subtle">{label}</span>
-      <span className="min-w-0 text-right text-fg">{value}</span>
-    </div>
-  );
-}
-
-/** A long text (prompt, script, body) in a muted box. */
-function TextBlock({ children, mono }: { children: string; mono?: boolean }) {
-  return (
-    <div
-      className={
-        "whitespace-pre-wrap break-words rounded-control bg-elevated px-4 py-3.5 text-fg " +
-        (mono ? "font-mono text-xs leading-relaxed" : "text-[13px] leading-normal")
-      }
-    >
-      {children}
-    </div>
-  );
-}
-
 export function AgentTemplateDetail() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useI18n();
-  const navigate = useNavigate();
   const [tab, setTab] = useState("config");
   const [editing, setEditing] = useState(false);
 
@@ -85,24 +61,22 @@ export function AgentTemplateDetail() {
 
   const yesNo = (value: unknown) =>
     typeof value === "boolean" ? t(value ? "agents.detail.yes" : "agents.detail.no") : null;
-  const str = (value: unknown) => (value === null || value === undefined ? null : String(value));
-  const mono = (value: unknown, suffix = "") =>
-    value === null || value === undefined || value === "" ? null : (
-      <span className="font-mono">{`${String(value)}${suffix}`}</span>
-    );
 
-  // Resolve the stored voice id to its catalog label (name, language, gender).
+  // The stored voice id, as its catalog entry. One outside the catalog reads as "Voz
+  // personalizada", never as its raw id.
   const voiceEntry = voices?.find((v) => v.id === voiceCfg?.voice);
-  // A voice outside the catalog reads as "Voz personalizada", never as its raw id.
-  const voiceLabel = voiceEntry
-    ? `${voiceEntry.name} (${voiceEntry.language}, ${t(`agents.gender.${voiceEntry.gender}` as MessageId)})`
-    : voiceCfg?.voice && voices
-      ? t("agents.voice.custom")
-      : null;
-  // Map the stored language code (e.g. "es-419") to its human-friendly label.
+  const voiceName =
+    voiceEntry?.name ?? (voiceCfg?.voice && voices ? t("agents.voice.custom") : "—");
+  // The stored language code (e.g. "es-419") as its human-friendly label.
   const languageLabel = voiceCfg?.language
     ? (t(`agents.lang.${voiceCfg.language}` as MessageId) ?? String(voiceCfg.language))
     : null;
+  const voiceCaption = [
+    languageLabel,
+    voiceEntry && t(`agents.gender.${voiceEntry.gender}` as MessageId)
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   const syncLabel = syncError
     ? t("agents.sync.error")
@@ -117,155 +91,206 @@ export function AgentTemplateDetail() {
       )
     : "";
 
-  /** The channel's settings as key/value rows, and its long texts as their own panels. */
-  function configBody(tp: FullTemplate) {
-    const rows: ReactNode[] = [];
-    const texts: { title: string; text: string; mono?: boolean }[] = [];
-    let panelTitle = t("agents.detail.message");
+  /** The voice on the left and what it says on the right, as both voice channels show it. */
+  const voiceLead = (message: ReactNode) => (
+    <LeadSplit
+      lead={
+        <>
+          <span className="text-xs text-fg-subtle">{t("agents.form.voice")}</span>
+          <span className="text-2xl font-medium leading-tight text-fg">{voiceName}</span>
+          <span className="text-xs text-fg-subtle">{voiceCaption}</span>
+        </>
+      }
+    >
+      {message}
+    </LeadSplit>
+  );
+
+  /** What happens when nobody speaks, in one phrase. */
+  function idlePhrase(c: Config) {
+    if (!c.idleMessage) return null;
+    const times = Number(c.idleMaxTimeoutCount ?? 0);
+    return [
+      `«${c.idleMessage}»`,
+      c.idleTimeout && t("agents.detail.idleAfter").replace("{ms}", String(c.idleTimeout)),
+      times > 0 && repeats(times)
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+  const repeats = (n: number) =>
+    t(n === 1 ? "agents.detail.upToOnce" : "agents.detail.upToTimes").replace("{n}", String(n));
+
+  /** The keys a person can press during a pre-recorded call. */
+  function keyRows(c: Config): RowItem[] {
+    const rows: RowItem[] = [];
+    if (c.repeatDigit) {
+      const times = Number(c.maxRepeats ?? 0);
+      rows.push({
+        key: "repeat",
+        icon: String(c.repeatDigit),
+        title: t("agents.detail.keyRepeat"),
+        detail: [c.repeatMessage && `«${c.repeatMessage}»`, times > 0 && `(${repeats(times)})`]
+          .filter(Boolean)
+          .join(" ")
+      });
+    }
+    if (c.optOutDigit) {
+      rows.push({
+        key: "optOut",
+        icon: String(c.optOutDigit),
+        title: t("agents.detail.keyOptOut"),
+        detail: [c.optOutMessage, c.optOutConfirmationMessage]
+          .filter(Boolean)
+          .map((m) => `«${m}»`)
+          .join(" → ")
+      });
+    }
+    return rows;
+  }
+
+  /** The channel's first card: its message and its small settings. */
+  function summary(tp: FullTemplate) {
+    // Agents with a prompt show when they were updated beside it.
+    const aside = prompt ? undefined : updated;
     if (tp.voiceAiConfig) {
       const c = tp.voiceAiConfig;
-      panelTitle = t("agents.detail.conversation");
-      rows.push(
-        <KeyValue key="lang" label={t("agents.form.language")} value={languageLabel} />,
-        <KeyValue key="voice" label={t("agents.form.voice")} value={voiceLabel} />,
-        <KeyValue key="first" label={t("agents.form.firstMessage")} value={str(c.firstMessage)} />,
-        <KeyValue
-          key="barge"
-          label={t("agents.detail.allowUserBargeIn")}
-          value={yesNo(c.allowUserBargeIn)}
-        />,
-        <KeyValue
-          key="amd"
-          label={t("agents.form.hangupOnMachineDetected")}
-          value={yesNo(c.hangupOnMachineDetected)}
-        />,
-        <KeyValue key="idle" label={t("agents.form.idleMessage")} value={str(c.idleMessage)} />,
-        <KeyValue
-          key="idle-timeout"
-          label={t("agents.detail.idleTimeout")}
-          value={mono(c.idleTimeout, " ms")}
-        />,
-        <KeyValue
-          key="idle-max"
-          label={t("agents.form.idleMaxTimeoutCount")}
-          value={mono(c.idleMaxTimeoutCount)}
-        />
+      return (
+        <SummaryCard
+          facts={[
+            { label: t("agents.detail.allowUserBargeIn"), value: yesNo(c.allowUserBargeIn) },
+            {
+              label: t("agents.form.hangupOnMachineDetected"),
+              value: yesNo(c.hangupOnMachineDetected)
+            },
+            { label: t("agents.detail.onSilence"), value: idlePhrase(c) }
+          ]}
+        >
+          {voiceLead(
+            <MessageBubble label={t("agents.form.firstMessage")} muted={!c.firstMessage}>
+              {c.firstMessage || t("portfolios.reachOut.firstMessageNotSet")}
+            </MessageBubble>
+          )}
+        </SummaryCard>
       );
-      if (c.systemPrompt)
-        texts.push({
-          title: t("agents.form.systemPrompt"),
-          text: String(c.systemPrompt),
-          mono: true
-        });
     }
     if (tp.voicePrerecordedConfig) {
       const c = tp.voicePrerecordedConfig;
-      rows.push(
-        <KeyValue key="lang" label={t("agents.form.language")} value={languageLabel} />,
-        <KeyValue key="voice" label={t("agents.form.voice")} value={voiceLabel} />,
-        <KeyValue
-          key="amd"
-          label={t("agents.form.hangupOnMachineDetected")}
-          value={yesNo(c.hangupOnMachineDetected)}
-        />,
-        <KeyValue key="rd" label={t("agents.form.repeatDigit")} value={mono(c.repeatDigit)} />,
-        <KeyValue key="rm" label={t("agents.form.repeatMessage")} value={str(c.repeatMessage)} />,
-        <KeyValue key="mr" label={t("agents.form.maxRepeats")} value={mono(c.maxRepeats)} />,
-        <KeyValue key="od" label={t("agents.form.optOutDigit")} value={mono(c.optOutDigit)} />,
-        <KeyValue key="om" label={t("agents.form.optOutMessage")} value={str(c.optOutMessage)} />,
-        <KeyValue
-          key="oc"
-          label={t("agents.form.optOutConfirmationMessage")}
-          value={str(c.optOutConfirmationMessage)}
-        />
+      return (
+        <SummaryCard
+          facts={[
+            {
+              label: t("agents.form.hangupOnMachineDetected"),
+              value: yesNo(c.hangupOnMachineDetected)
+            }
+          ]}
+        >
+          {voiceLead(
+            <MessageBubble label={t("agents.form.script")} aside={aside}>
+              {c.script}
+            </MessageBubble>
+          )}
+        </SummaryCard>
       );
-      if (c.script) texts.push({ title: t("agents.form.script"), text: String(c.script) });
     }
     if (tp.smsConfig) {
       const c = tp.smsConfig;
-      rows.push(
-        <KeyValue key="sender" label={t("agents.form.senderId")} value={str(c.senderId)} />,
-        <KeyValue
-          key="gsm7"
-          label={t("agents.form.normalizeGsm7")}
-          value={yesNo(c.normalizeGsm7)}
-        />
+      return (
+        <SummaryCard
+          facts={[
+            { label: t("agents.detail.senderId"), value: c.senderId, mono: true },
+            { label: t("agents.form.normalizeGsm7"), value: yesNo(c.normalizeGsm7) }
+          ]}
+        >
+          <div className="p-5">
+            <MessageBubble label={t("agents.detail.message")} aside={aside}>
+              {c.messageBody}
+            </MessageBubble>
+          </div>
+        </SummaryCard>
       );
-      if (c.messageBody)
-        texts.push({ title: t("agents.form.messageBody"), text: String(c.messageBody) });
     }
     if (tp.emailConfig) {
       const c = tp.emailConfig;
-      rows.push(
-        <KeyValue key="subject" label={t("agents.form.subject")} value={str(c.subject)} />,
-        <KeyValue key="replies" label={t("agents.form.maxReplies")} value={mono(c.maxReplies)} />
+      return (
+        <SummaryCard
+          facts={[{ label: t("agents.detail.maxReplies"), value: c.maxReplies, mono: true }]}
+        >
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex justify-between gap-4 text-xs text-fg-subtle">
+                <span>{t("agents.form.subject")}</span>
+                {aside && <span>{aside}</span>}
+              </div>
+              <span className="text-[15px] font-medium text-fg">{c.subject}</span>
+            </div>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-muted">
+              {c.messageBody}
+            </p>
+          </div>
+        </SummaryCard>
       );
-      if (c.messageBody)
-        texts.push({ title: t("agents.form.messageBody"), text: String(c.messageBody) });
-      if (c.systemPrompt)
-        texts.push({
-          title: t("agents.form.systemPrompt"),
-          text: String(c.systemPrompt),
-          mono: true
-        });
     }
     if (tp.whatsAppConfig) {
       const c = tp.whatsAppConfig;
-      rows.push(
-        <KeyValue key="tname" label={t("agents.form.templateName")} value={mono(c.templateName)} />,
-        <KeyValue key="replies" label={t("agents.form.maxReplies")} value={mono(c.maxReplies)} />
-      );
-      if (c.messageBody)
-        texts.push({ title: t("agents.form.messageBody"), text: String(c.messageBody) });
-      if (c.systemPrompt)
-        texts.push({
-          title: t("agents.form.systemPrompt"),
-          text: String(c.systemPrompt),
-          mono: true
-        });
-    }
-
-    return (
-      <div className="flex flex-col items-start gap-4 lg:flex-row">
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
-          <Panel title={panelTitle}>
-            <div className="flex flex-col gap-3">{rows}</div>
-          </Panel>
-          {texts.map((x, i) => (
-            <Panel key={x.title} title={x.title} aside={i === 0 ? updated : undefined}>
-              <TextBlock mono={x.mono}>{x.text}</TextBlock>
-            </Panel>
-          ))}
-        </div>
-        <div className="flex w-full shrink-0 flex-col gap-4 lg:w-[360px]">
-          <Panel title={t("agents.detail.campaigns")} aside={String(tp.campaigns.length)}>
-            {tp.campaigns.length > 0 ? (
-              <ul className="flex flex-col">
-                {tp.campaigns.map((c, i) => (
-                  <li key={c.id} className={i > 0 ? "border-t border-border" : undefined}>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/campaigns/${c.id}`)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left text-[13px] text-fg hover:text-fg-muted"
-                    >
-                      <span className="truncate">{c.name}</span>
-                      <span className="shrink-0">
-                        {t(`campaigns.status.${c.status}` as MessageId)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-[13px] text-fg-subtle">{t("agents.detail.noCampaigns")}</p>
-            )}
-          </Panel>
-          {syncsWithFonoster && (
-            <Panel title={t("agents.detail.syncPanel")}>
-              <KeyValue label={t("agents.detail.syncState")} value={syncLabel} />
-            </Panel>
+      return (
+        <SummaryCard
+          facts={[
+            { label: t("agents.detail.metaTemplate"), value: c.templateName, mono: true },
+            { label: t("agents.detail.maxReplies"), value: c.maxReplies, mono: true }
+          ]}
+        >
+          {c.messageBody && (
+            <div className="p-5">
+              <MessageBubble label={t("agents.form.firstMessage")} aside={aside}>
+                {c.messageBody}
+              </MessageBubble>
+            </div>
           )}
-        </div>
+        </SummaryCard>
+      );
+    }
+    return null;
+  }
+
+  const prompt = String(
+    tmpl?.voiceAiConfig?.systemPrompt ??
+      tmpl?.emailConfig?.systemPrompt ??
+      tmpl?.whatsAppConfig?.systemPrompt ??
+      ""
+  );
+
+  /** What changes least first: the message, the prompt, and then who uses the agent. */
+  function configBody(tp: FullTemplate) {
+    const keys = tp.voicePrerecordedConfig ? keyRows(tp.voicePrerecordedConfig) : [];
+    return (
+      <div className="flex flex-col gap-5">
+        {summary(tp)}
+        {prompt && (
+          <DetailSection title={t("agents.detail.instructions")} aside={updated}>
+            <CollapsibleText>{prompt}</CollapsibleText>
+          </DetailSection>
+        )}
+        {keys.length > 0 && (
+          <DetailSection title={t("agents.detail.keys")}>
+            <RowList rows={keys} />
+          </DetailSection>
+        )}
+        <DetailSection title={t("agents.detail.campaigns")}>
+          {tp.campaigns.length > 0 ? (
+            <RowList
+              rows={tp.campaigns.map((c) => ({
+                key: c.id,
+                icon: <CampaignIcon />,
+                title: c.name,
+                detail: t(`campaigns.status.${c.status}` as MessageId),
+                to: `/campaigns/${c.id}`
+              }))}
+            />
+          ) : (
+            <p className="text-[13px] text-fg-subtle">{t("agents.detail.noCampaigns")}</p>
+          )}
+        </DetailSection>
       </div>
     );
   }
@@ -287,13 +312,7 @@ export function AgentTemplateDetail() {
             <Badge variant={syncError ? "destructive" : "secondary"}>{syncLabel}</Badge>
           ) : undefined
         }
-        meta={
-          tmpl
-            ? [t(`agents.type.${tmpl.type}` as MessageId), languageLabel, voiceLabel]
-                .filter(Boolean)
-                .join(" · ")
-            : undefined
-        }
+        meta={tmpl ? t(`agents.type.${tmpl.type}` as MessageId) : undefined}
         actions={
           tmpl ? (
             <>
@@ -316,24 +335,23 @@ export function AgentTemplateDetail() {
         }
       />
 
-      {tmpl && (
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          items={[
-            { id: "config", label: t("agents.detail.config"), content: configBody(tmpl) },
-            ...(hasPreview
-              ? [
-                  {
-                    id: "preview",
-                    label: t("agents.tab.preview"),
-                    content: <PreviewTab template={tmpl} />
-                  }
-                ]
-              : [])
-          ]}
-        />
-      )}
+      {tmpl &&
+        (hasPreview ? (
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: "config", label: t("agents.detail.config"), content: configBody(tmpl) },
+              {
+                id: "preview",
+                label: t("agents.tab.preview"),
+                content: <PreviewTab template={tmpl} />
+              }
+            ]}
+          />
+        ) : (
+          configBody(tmpl)
+        ))}
 
       {editing && tmpl && (
         <EditAgentTemplateModal
@@ -381,12 +399,6 @@ function PreviewTab({ template }: { template: FullTemplate }) {
     template.type === "SMS" && rendered
       ? calculateSmsSegments(normalize ? normalizeForGsm7(rendered) : rendered)
       : null;
-  const segLabel = seg
-    ? t(seg.segmentCount === 1 ? "agents.form.smsSegmentOne" : "agents.form.smsSegments")
-        .replace("{segments}", String(seg.segmentCount))
-        .replace("{characters}", String(seg.characterCount))
-    : undefined;
-
   function generate(e: FormEvent) {
     e.preventDefault();
     if (JSON.stringify(draft) === JSON.stringify(account)) preview.refetch();
@@ -405,47 +417,45 @@ function PreviewTab({ template }: { template: FullTemplate }) {
   );
 
   return (
-    <div className="flex flex-col items-start gap-4 lg:flex-row">
-      <form onSubmit={generate} className="w-full shrink-0 lg:w-[440px]">
-        <Panel title={t("agents.preview.account")}>
-          {field("fullName", t("agents.preview.name"))}
-          <div className="grid grid-cols-2 gap-3">
-            {field(
-              "outstandingBalance",
-              t("agents.preview.balance").replace("{currency}", currency),
-              true
-            )}
-            {field("daysPastDue", t("agents.preview.daysPastDue"), true)}
-          </div>
-          <div className="flex justify-end">
-            <Button type="submit" variant="secondary" disabled={preview.isFetching}>
-              <RefreshCw className="h-4 w-4" />
-              {t("agents.preview.generate")}
-            </Button>
-          </div>
-        </Panel>
-      </form>
-      <div className="w-full min-w-0 flex-1">
-        <Panel
-          title={t("agents.preview.rendered")}
-          aside={segLabel && <span className="font-mono text-xs text-fg-subtle">{segLabel}</span>}
+    <div className="flex flex-col gap-5">
+      <SummaryCard
+        facts={[
+          { label: t("agents.preview.segments"), value: seg?.segmentCount, mono: true },
+          { label: t("agents.preview.characters"), value: seg?.characterCount, mono: true }
+        ]}
+      >
+        <div className="p-5">
+          <MessageBubble label={t("agents.preview.rendered")} live muted={!rendered}>
+            {preview.isError
+              ? t("agents.preview.error")
+              : rendered || (preview.isFetching ? "…" : t("agents.preview.empty"))}
+          </MessageBubble>
+        </div>
+      </SummaryCard>
+
+      <DetailSection title={t("agents.preview.account")} aside={t("agents.preview.note")}>
+        <form
+          onSubmit={generate}
+          className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
         >
-          <div className="rounded-xl bg-bg p-5">
-            <div
-              aria-live="polite"
-              className="max-w-[360px] whitespace-pre-wrap break-words rounded-[14px] bg-elevated px-3.5 py-3 text-[13px] text-fg"
-            >
-              {preview.isError
-                ? t("agents.preview.error")
-                : rendered || (preview.isFetching ? "…" : t("agents.preview.empty"))}
-            </div>
-          </div>
-          <div className="flex items-start gap-2.5 rounded-control bg-elevated px-3 py-2.5 text-xs text-fg-subtle">
-            <Info aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
-            {t("agents.preview.note")}
-          </div>
-        </Panel>
-      </div>
+          {field("fullName", t("agents.preview.name"))}
+          {field(
+            "outstandingBalance",
+            t("agents.preview.balance").replace("{currency}", currency),
+            true
+          )}
+          {field("daysPastDue", t("agents.preview.daysPastDue"), true)}
+          <Button
+            type="submit"
+            variant="secondary"
+            className="h-10 self-end"
+            disabled={preview.isFetching}
+          >
+            <RefreshCw className="h-4 w-4" />
+            {t("agents.preview.generate")}
+          </Button>
+        </form>
+      </DetailSection>
     </div>
   );
 }

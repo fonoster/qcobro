@@ -116,34 +116,30 @@ export function RemoveAccountDialog({
       {paid && (
         <>
           {/* step="any": a fraction gets our error under the field, not the browser's bubble. */}
-          <div className="grid grid-cols-2 items-start gap-4">
-            <InputGroup
-              id="remove-installments"
-              label={t("portfolios.remove.installments")}
-              type="number"
-              step="any"
-              placeholder="3"
-              value={installments}
-              onChange={(e) => setInstallments(e.target.value)}
-              error={
-                submitted && !installmentsOk
-                  ? t("portfolios.remove.installmentsInvalid")
-                  : undefined
-              }
-              className="[&_input]:font-mono"
-            />
-            <InputGroup
-              id="remove-amount"
-              label={t("portfolios.remove.amount").replace("{currency}", () => currency)}
-              type="number"
-              step="any"
-              placeholder="4200"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              error={submitted && !amountOk ? t("portfolios.remove.amountInvalid") : undefined}
-              className="[&_input]:font-mono"
-            />
-          </div>
+          <InputGroup
+            id="remove-installments"
+            label={t("portfolios.remove.installments")}
+            type="number"
+            step="any"
+            placeholder="3"
+            value={installments}
+            onChange={(e) => setInstallments(e.target.value)}
+            error={
+              submitted && !installmentsOk ? t("portfolios.remove.installmentsInvalid") : undefined
+            }
+            className="[&_input]:font-mono"
+          />
+          <InputGroup
+            id="remove-amount"
+            label={t("portfolios.remove.amount").replace("{currency}", () => currency)}
+            type="number"
+            step="any"
+            placeholder="4200"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            error={submitted && !amountOk ? t("portfolios.remove.amountInvalid") : undefined}
+            className="[&_input]:font-mono"
+          />
           <div className="flex items-center justify-between gap-4 text-[13px]">
             <span className="text-fg-subtle">{t("portfolios.remove.total")}</span>
             <span className="font-mono text-fg">

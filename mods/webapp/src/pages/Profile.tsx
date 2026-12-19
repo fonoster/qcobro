@@ -196,30 +196,28 @@ export function Profile() {
 
         <form onSubmit={onChangePassword} className={panelClass}>
           <h2 className={panelTitleClass}>{t("profile.password.title")}</h2>
-          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-            <InputGroup
-              id="profile-new-password"
-              label={t("profile.password.newPassword")}
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="••••••••"
-            />
-            <InputGroup
-              id="profile-confirm-password"
-              label={t("profile.password.confirmPassword")}
-              type="password"
-              required
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="••••••••"
-              error={passwordError ?? undefined}
-            />
-          </div>
+          <InputGroup
+            id="profile-new-password"
+            label={t("profile.password.newPassword")}
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+          <InputGroup
+            id="profile-confirm-password"
+            label={t("profile.password.confirmPassword")}
+            type="password"
+            required
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="••••••••"
+            error={passwordError ?? undefined}
+          />
           <div className="flex items-center justify-end gap-3">
             {passwordStatus === "ok" && (
               <span className="text-[13px] text-primary">{t("profile.password.saved")}</span>

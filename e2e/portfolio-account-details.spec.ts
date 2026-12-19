@@ -56,6 +56,12 @@ test.describe("portfolio account details", () => {
     // Expanding reveals record fields not in the basic summary.
     await viewMore.click();
     await expect(page.getByText(/"missedInstallments"/)).toBeVisible();
+
+    // The drawer's actions open the row menu's overlays.
+    await expect(page.getByText("Sin gestiones todavía")).toBeVisible();
+    await page.getByRole("button", { name: "Contactar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Contactar manualmente" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "María E2E" })).toHaveCount(0);
   });
 
   test("finds, corrects and removes one account in a portfolio of several pages", async ({

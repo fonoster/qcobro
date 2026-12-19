@@ -19,6 +19,7 @@ import { DetailHeader } from "../components/detail-header.js";
 import { Breadcrumb } from "../components/ui/breadcrumb.js";
 import { Drawer } from "../components/ui/drawer.js";
 import { Accordion } from "../components/ui/accordion.js";
+import { AccountSummary, type AccountFacts } from "../components/portfolios/AccountSummary.js";
 import { CsvSyncModal } from "../components/portfolios/CsvSyncModal.js";
 import { ReachOutModal } from "../components/portfolios/ReachOutModal.js";
 import {
@@ -95,6 +96,11 @@ export function PortfolioDetail() {
       utils.recovery.invalidate();
     }
   });
+
+  function editContact(account: Record<string, unknown>) {
+    updateAccount.reset();
+    setEditing(account as unknown as EditableAccount);
+  }
 
   const items = accounts.data?.items ?? [];
   const total = accounts.data?.total ?? 0;
@@ -245,10 +251,7 @@ export function PortfolioDetail() {
                 {
                   label: t("portfolios.contact.edit"),
                   icon: Pencil,
-                  onClick: () => {
-                    updateAccount.reset();
-                    setEditing(r as unknown as EditableAccount);
-                  }
+                  onClick: () => editContact(r)
                 },
                 {
                   label: t("portfolios.remove.action"),
@@ -272,20 +275,29 @@ export function PortfolioDetail() {
           onClose={() => setViewDetail(null)}
           title={String(viewDetail.fullName ?? "—")}
           subtitle={<span className="font-mono">{String(viewDetail.externalId ?? "")}</span>}
+          footer={
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setViewDetail(null);
+                  editContact(viewDetail);
+                }}
+              >
+                {t("portfolios.contact.edit")}
+              </Button>
+              <Button
+                onClick={() => {
+                  setViewDetail(null);
+                  setReachOut(viewDetail);
+                }}
+              >
+                {t("portfolios.reachOut.send")}
+              </Button>
+            </>
+          }
         >
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
-            {[
-              [t("portfolios.detail.col.balance"), money(viewDetail.outstandingBalance as number)],
-              [t("portfolios.detail.col.dpd"), String(viewDetail.daysPastDue ?? "—")],
-              [t("gestiones.detail.phone"), formatPhone(viewDetail.phone as string | null) ?? "—"],
-              [t("gestiones.detail.email"), String(viewDetail.email ?? "—")]
-            ].map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5">
-                <dt className="text-xs text-fg-subtle">{label}</dt>
-                <dd className="font-mono text-sm text-fg">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <AccountSummary account={viewDetail as unknown as AccountFacts} />
 
           <Accordion
             items={[

@@ -19,6 +19,7 @@ the console stands against it.
 | Gestión detail                   | Gestiones                 |   560 | Record details | Yes                                   |
 | Account detail                   | Cartera detail            |   480 | Record details | Yes                                   |
 | Edit contact                     | Cartera detail            |   480 | 3 fields       | Unclear: edits a record, but is short |
+| WhatsApp integration             | Integraciones             |   560 | Record details | Yes                                   |
 | Create/edit agent, every channel | Agentes, agent detail     |   600 | Long form      | Yes                                   |
 
 ## Dialogs
@@ -39,7 +40,6 @@ the console stands against it.
 | Create API key                    | Claves de API            |   480 | 1 field                       | Yes           |
 | Show secret                       | Claves de API            |   560 | One-time secret               | Yes           |
 | Regenerate API key                | Claves de API            |   480 | Confirmation                  | Yes           |
-| Add WhatsApp number               | Integraciones            |   520 | 3 fields                      | Yes           |
 | Manage plan                       | Facturación              |   880 | Picker                        | Yes           |
 | Delete cartera, campaign, API key | Their lists              |   480 | Typed delete                  | Yes           |
 | Delete workspace                  | Configuración            |   480 | Typed delete                  | Yes           |

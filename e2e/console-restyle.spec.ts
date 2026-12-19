@@ -281,8 +281,8 @@ test.describe("console restyle — grouped sidebar", () => {
 });
 
 /**
- * Sign-in and workspace pages (issue #249): the auth pages are the logo above one centered
- * card on Fonoster's pattern (dark) or the plain ground (light); /workspaces is one list.
+ * Sign-in and workspace pages (issue #249): the auth pages are one centered card, with the logo
+ * inside, on Fonoster's pattern (dark) or the plain ground (light); /workspaces is one list.
  */
 
 /** Whether any element on the page paints the Fonoster pattern as its background. */

@@ -44,9 +44,10 @@ Overrides:
   fails silently: check scripts and seeds outside `src/`, and verify against the database.
 - All console text goes through `mods/webapp/src/lib/i18n.tsx`. There is no default language.
 - Form fields are a label, the control, and an error only while something is wrong; the field
-  components have no `hint` prop. Give every non-obvious input an example as its `placeholder`,
-  without an `Ej.: ` / `E.g. ` prefix, and without restating the label. Show a `{{variable}}`
-  only in a field whose text is actually template-rendered. State validation rules in the label
+  components have no `hint` prop. Each field takes its own row, at full width (filters aside).
+  Give every non-obvious input an example as its `placeholder`, without an `Ej.: ` / `E.g. `
+  prefix, and without restating the label. Show a `{{variable}}` only in a field whose text is
+  actually template-rendered. State validation rules in the label
   (`Tiempo de inactividad (ms, mín. 3000)`, `Correo · no editable`), never only in an example.
 - Overlays follow one rule: a drawer for working on a record (row details, long or sectioned
   create/edit forms such as campaigns and agents); a dialog for a short interruption

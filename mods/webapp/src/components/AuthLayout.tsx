@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils.js";
 
 /**
  * The shared frame of the sign-in pages (sign-in, sign-up, verification, password reset and
- * invitations): the Q mark above one centered card with a border, and an optional `footer`
- * under the card (a "¿Ya tienes cuenta?" line, a back link). In the dark theme the page shows
+ * invitations): one centered card that opens with the Q mark, and an optional `footer` under it
+ * (a "¿Ya tienes cuenta?" line, a back link). In the dark theme the page shows
  * Fonoster's pattern (white dots, so the light theme keeps the plain ground).
  */
 export function AuthLayout({
@@ -23,14 +23,14 @@ export function AuthLayout({
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg bg-cover bg-center px-4 py-10 dark:bg-[url(/pattern-center.png)]">
       <div className="flex w-full max-w-[444px] flex-col items-center gap-7">
-        <LogoMark className="h-11 w-11" />
         <main
           data-auth-card
           className={cn(
-            "flex w-full flex-col gap-7 rounded-m border border-border bg-sunken p-8",
+            "flex w-full flex-col gap-6 rounded-m border border-border bg-surface p-8",
             className
           )}
         >
+          <LogoMark className="mx-auto h-9 w-9" />
           {children}
         </main>
         {footer}
