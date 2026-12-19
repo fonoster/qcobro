@@ -30,6 +30,9 @@ import {
 } from "./services/stripeGateway.js";
 import { createEmailWebhookHandler } from "./rest/emailWebhook.js";
 import { createWhatsAppWebhookHandlers } from "./rest/whatsAppWebhook.js";
+import { createOpsMetricsHandler } from "./rest/opsMetrics.js";
+import { createReadOpsSnapshot } from "./functions/ops/readOpsSnapshot.js";
+import { createFonosterCallsStatus } from "./services/fonosterCallsStatus.js";
 import { createEngineEventsHandler } from "./rest/engineEvents.js";
 import { resolveWhatsAppClient } from "./services/resolveWhatsAppClient.js";
 import { createInsightGenerator } from "./services/insightGenerator.js";
@@ -194,6 +197,22 @@ app.get(
   "/api/engine/events",
   createEngineEventsHandler(prisma, config, createIdentityClient(config.identity.endpoint))
 );
+
+// Deployment-wide operations snapshot for the operator's menu bar widget (ops-metrics
+// capability). Registered only when enabled; guarded by its own bearer token.
+if (config.ops.enabled && config.ops.secret) {
+  app.get(
+    "/api/ops/metrics",
+    createOpsMetricsHandler(
+      config.ops.secret,
+      createReadOpsSnapshot(prisma, {
+        callsStatus: createFonosterCallsStatus(config.fonoster),
+        engine: config.engine,
+        billing: config.billing
+      })
+    )
+  );
+}
 
 // Internal API. A future change can mount a public REST/OpenAPI router on a
 // separate path (e.g. /api) alongside this one.

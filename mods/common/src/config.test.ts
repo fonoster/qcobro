@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   fonosterConfigSchema,
+  opsConfigSchema,
   voiceCatalogIdForVoice,
   twilioConfigSchema,
   type VoiceCatalogEntry
@@ -109,5 +110,19 @@ describe("callTimeoutSeconds", () => {
 
   it("rejects zero — a call that can never ring is a configuration mistake", () => {
     assert.throws(() => fonosterConfigSchema.parse({ ...fonoster, callTimeoutSeconds: 0 }));
+  });
+});
+
+describe("ops", () => {
+  const secret = "s0123456789abcdef0123456789abcdef";
+
+  it("is off by default", () => {
+    assert.deepEqual(opsConfigSchema.parse(undefined), { enabled: false });
+  });
+
+  it("needs a well-formed secret to be turned on", () => {
+    assert.equal(opsConfigSchema.parse({ enabled: true, secret }).enabled, true);
+    assert.throws(() => opsConfigSchema.parse({ enabled: true }), /ops.secret is required/);
+    assert.throws(() => opsConfigSchema.parse({ enabled: true, secret: "short" }));
   });
 });

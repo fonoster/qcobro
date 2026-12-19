@@ -1,0 +1,2449 @@
+{
+  "version": "2.21",
+  "imports": {
+    "ui": "./fonoster.lib.pen"
+  },
+  "variables": {
+    "bar": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#E6E6EC",
+          "theme": {
+            "ui:mode": "light"
+          }
+        },
+        {
+          "value": "#2B2B33",
+          "theme": {
+            "ui:mode": "dark"
+          }
+        }
+      ]
+    },
+    "ink": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#1D1D1F",
+          "theme": {
+            "ui:mode": "light"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "ui:mode": "dark"
+          }
+        }
+      ]
+    },
+    "dot": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FF3B30",
+          "theme": {
+            "ui:mode": "light"
+          }
+        },
+        {
+          "value": "#FF453A",
+          "theme": {
+            "ui:mode": "dark"
+          }
+        }
+      ]
+    }
+  },
+  "children": [
+    {
+      "type": "frame",
+      "layout": "vertical",
+      "gap": 12,
+      "children": [
+        {
+          "type": "text",
+          "content": "Menu bar",
+          "fontFamily": "Poppins",
+          "fontSize": 16,
+          "fill": "$ui:text-primary",
+          "fontWeight": "600",
+          "id": "w002"
+        },
+        {
+          "type": "text",
+          "content": "Contacts in the last 24 hours, and the share delivered. Sample numbers.",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-secondary",
+          "id": "w003"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 24,
+          "children": [
+            {
+              "type": "frame",
+              "layout": "vertical",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "path",
+                          "name": "Q mark",
+                          "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                          "viewBox": [
+                            0,
+                            0,
+                            24,
+                            24
+                          ],
+                          "width": 11,
+                          "height": 11,
+                          "fill": "$bar",
+                          "id": "w008"
+                        },
+                        {
+                          "type": "text",
+                          "content": "860 77%",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w009"
+                        }
+                      ],
+                      "name": "Pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        8,
+                        0,
+                        5
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        0,
+                        9
+                      ],
+                      "fill": "$ink",
+                      "id": "w007"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "dark"
+                  },
+                  "id": "w006"
+                },
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "path",
+                          "name": "Q mark",
+                          "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                          "viewBox": [
+                            0,
+                            0,
+                            24,
+                            24
+                          ],
+                          "width": 11,
+                          "height": 11,
+                          "fill": "$bar",
+                          "id": "w012"
+                        },
+                        {
+                          "type": "text",
+                          "content": "860 77%",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w013"
+                        }
+                      ],
+                      "name": "Pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        8,
+                        0,
+                        5
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        0,
+                        9
+                      ],
+                      "fill": "$ink",
+                      "id": "w011"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "light"
+                  },
+                  "id": "w010"
+                },
+                {
+                  "type": "text",
+                  "content": "Normal",
+                  "fontFamily": "Poppins",
+                  "fontSize": 11,
+                  "fill": "$ui:text-secondary",
+                  "id": "w014"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w005"
+            },
+            {
+              "type": "frame",
+              "layout": "vertical",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 3,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "layout": "horizontal",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "path",
+                              "name": "Q mark",
+                              "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                              "viewBox": [
+                                0,
+                                0,
+                                24,
+                                24
+                              ],
+                              "width": 11,
+                              "height": 11,
+                              "fill": "$bar",
+                              "id": "w019"
+                            },
+                            {
+                              "type": "text",
+                              "content": "1.2k 65%",
+                              "fontFamily": "Menlo",
+                              "fontSize": 10,
+                              "fill": "$bar",
+                              "fontWeight": "500",
+                              "id": "w020"
+                            }
+                          ],
+                          "name": "Pill",
+                          "height": 18,
+                          "padding": [
+                            0,
+                            8,
+                            0,
+                            5
+                          ],
+                          "alignItems": "center",
+                          "cornerRadius": [
+                            9,
+                            9,
+                            0,
+                            9
+                          ],
+                          "fill": "$ink",
+                          "id": "w018"
+                        },
+                        {
+                          "type": "ellipse",
+                          "width": 7,
+                          "height": 7,
+                          "fill": "$dot",
+                          "id": "w021"
+                        }
+                      ],
+                      "alignItems": "start",
+                      "id": "w017"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "dark"
+                  },
+                  "id": "w016"
+                },
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 3,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "layout": "horizontal",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "path",
+                              "name": "Q mark",
+                              "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                              "viewBox": [
+                                0,
+                                0,
+                                24,
+                                24
+                              ],
+                              "width": 11,
+                              "height": 11,
+                              "fill": "$bar",
+                              "id": "w025"
+                            },
+                            {
+                              "type": "text",
+                              "content": "1.2k 65%",
+                              "fontFamily": "Menlo",
+                              "fontSize": 10,
+                              "fill": "$bar",
+                              "fontWeight": "500",
+                              "id": "w026"
+                            }
+                          ],
+                          "name": "Pill",
+                          "height": 18,
+                          "padding": [
+                            0,
+                            8,
+                            0,
+                            5
+                          ],
+                          "alignItems": "center",
+                          "cornerRadius": [
+                            9,
+                            9,
+                            0,
+                            9
+                          ],
+                          "fill": "$ink",
+                          "id": "w024"
+                        },
+                        {
+                          "type": "ellipse",
+                          "width": 7,
+                          "height": 7,
+                          "fill": "$dot",
+                          "id": "w027"
+                        }
+                      ],
+                      "alignItems": "start",
+                      "id": "w023"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "light"
+                  },
+                  "id": "w022"
+                },
+                {
+                  "type": "text",
+                  "content": "Something is wrong",
+                  "fontFamily": "Poppins",
+                  "fontSize": 11,
+                  "fill": "$ui:text-secondary",
+                  "id": "w028"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w015"
+            },
+            {
+              "type": "frame",
+              "layout": "vertical",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "content": "⚠",
+                          "fontFamily": "Menlo",
+                          "fontSize": 11,
+                          "fill": "$ink",
+                          "id": "w032"
+                        },
+                        {
+                          "type": "frame",
+                          "layout": "horizontal",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "path",
+                              "name": "Q mark",
+                              "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                              "viewBox": [
+                                0,
+                                0,
+                                24,
+                                24
+                              ],
+                              "width": 11,
+                              "height": 11,
+                              "fill": "$bar",
+                              "id": "w034"
+                            },
+                            {
+                              "type": "text",
+                              "content": "860 77%",
+                              "fontFamily": "Menlo",
+                              "fontSize": 10,
+                              "fill": "$bar",
+                              "fontWeight": "500",
+                              "id": "w035"
+                            }
+                          ],
+                          "name": "Pill",
+                          "height": 18,
+                          "padding": [
+                            0,
+                            8,
+                            0,
+                            5
+                          ],
+                          "alignItems": "center",
+                          "cornerRadius": [
+                            9,
+                            9,
+                            0,
+                            9
+                          ],
+                          "fill": "$ink",
+                          "id": "w033"
+                        }
+                      ],
+                      "alignItems": "center",
+                      "id": "w031"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "dark"
+                  },
+                  "id": "w030"
+                },
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "content": "⚠",
+                          "fontFamily": "Menlo",
+                          "fontSize": 11,
+                          "fill": "$ink",
+                          "id": "w038"
+                        },
+                        {
+                          "type": "frame",
+                          "layout": "horizontal",
+                          "gap": 4,
+                          "children": [
+                            {
+                              "type": "path",
+                              "name": "Q mark",
+                              "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                              "viewBox": [
+                                0,
+                                0,
+                                24,
+                                24
+                              ],
+                              "width": 11,
+                              "height": 11,
+                              "fill": "$bar",
+                              "id": "w040"
+                            },
+                            {
+                              "type": "text",
+                              "content": "860 77%",
+                              "fontFamily": "Menlo",
+                              "fontSize": 10,
+                              "fill": "$bar",
+                              "fontWeight": "500",
+                              "id": "w041"
+                            }
+                          ],
+                          "name": "Pill",
+                          "height": 18,
+                          "padding": [
+                            0,
+                            8,
+                            0,
+                            5
+                          ],
+                          "alignItems": "center",
+                          "cornerRadius": [
+                            9,
+                            9,
+                            0,
+                            9
+                          ],
+                          "fill": "$ink",
+                          "id": "w039"
+                        }
+                      ],
+                      "alignItems": "center",
+                      "id": "w037"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "light"
+                  },
+                  "id": "w036"
+                },
+                {
+                  "type": "text",
+                  "content": "Could not update",
+                  "fontFamily": "Poppins",
+                  "fontSize": 11,
+                  "fill": "$ui:text-secondary",
+                  "id": "w042"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w029"
+            },
+            {
+              "type": "frame",
+              "layout": "vertical",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "path",
+                          "name": "Q mark",
+                          "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                          "viewBox": [
+                            0,
+                            0,
+                            24,
+                            24
+                          ],
+                          "width": 11,
+                          "height": 11,
+                          "fill": "$bar",
+                          "id": "w046"
+                        },
+                        {
+                          "type": "text",
+                          "content": "0 -",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w047"
+                        }
+                      ],
+                      "name": "Pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        8,
+                        0,
+                        5
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        0,
+                        9
+                      ],
+                      "fill": "$ink",
+                      "id": "w045"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "dark"
+                  },
+                  "id": "w044"
+                },
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "path",
+                          "name": "Q mark",
+                          "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                          "viewBox": [
+                            0,
+                            0,
+                            24,
+                            24
+                          ],
+                          "width": 11,
+                          "height": 11,
+                          "fill": "$bar",
+                          "id": "w050"
+                        },
+                        {
+                          "type": "text",
+                          "content": "0 -",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w051"
+                        }
+                      ],
+                      "name": "Pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        8,
+                        0,
+                        5
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        0,
+                        9
+                      ],
+                      "fill": "$ink",
+                      "id": "w049"
+                    }
+                  ],
+                  "width": 150,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "light"
+                  },
+                  "id": "w048"
+                },
+                {
+                  "type": "text",
+                  "content": "Nothing sent yet",
+                  "fontFamily": "Poppins",
+                  "fontSize": 11,
+                  "fill": "$ui:text-secondary",
+                  "id": "w052"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w043"
+            },
+            {
+              "type": "frame",
+              "layout": "vertical",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 0,
+                      "children": [
+                        {
+                          "type": "text",
+                          "content": "42 97%",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w056"
+                        }
+                      ],
+                      "name": "Fonoster pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        7
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        9,
+                        0
+                      ],
+                      "fill": "$ink",
+                      "id": "w055"
+                    },
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "path",
+                          "name": "Q mark",
+                          "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                          "viewBox": [
+                            0,
+                            0,
+                            24,
+                            24
+                          ],
+                          "width": 11,
+                          "height": 11,
+                          "fill": "$bar",
+                          "id": "w058"
+                        },
+                        {
+                          "type": "text",
+                          "content": "1.2k 65%",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w059"
+                        }
+                      ],
+                      "name": "Pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        8,
+                        0,
+                        5
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        0,
+                        9
+                      ],
+                      "fill": "$ink",
+                      "id": "w057"
+                    }
+                  ],
+                  "width": 190,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "dark"
+                  },
+                  "id": "w054"
+                },
+                {
+                  "type": "frame",
+                  "layout": "horizontal",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 0,
+                      "children": [
+                        {
+                          "type": "text",
+                          "content": "42 97%",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w062"
+                        }
+                      ],
+                      "name": "Fonoster pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        7
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        9,
+                        0
+                      ],
+                      "fill": "$ink",
+                      "id": "w061"
+                    },
+                    {
+                      "type": "frame",
+                      "layout": "horizontal",
+                      "gap": 4,
+                      "children": [
+                        {
+                          "type": "path",
+                          "name": "Q mark",
+                          "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                          "viewBox": [
+                            0,
+                            0,
+                            24,
+                            24
+                          ],
+                          "width": 11,
+                          "height": 11,
+                          "fill": "$bar",
+                          "id": "w064"
+                        },
+                        {
+                          "type": "text",
+                          "content": "1.2k 65%",
+                          "fontFamily": "Menlo",
+                          "fontSize": 10,
+                          "fill": "$bar",
+                          "fontWeight": "500",
+                          "id": "w065"
+                        }
+                      ],
+                      "name": "Pill",
+                      "height": 18,
+                      "padding": [
+                        0,
+                        8,
+                        0,
+                        5
+                      ],
+                      "alignItems": "center",
+                      "cornerRadius": [
+                        9,
+                        9,
+                        0,
+                        9
+                      ],
+                      "fill": "$ink",
+                      "id": "w063"
+                    }
+                  ],
+                  "width": 190,
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "cornerRadius": 8,
+                  "fill": "$bar",
+                  "theme": {
+                    "ui:mode": "light"
+                  },
+                  "id": "w060"
+                },
+                {
+                  "type": "text",
+                  "content": "Next to Fonoster's",
+                  "fontFamily": "Poppins",
+                  "fontSize": 11,
+                  "fill": "$ui:text-secondary",
+                  "id": "w066"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w053"
+            }
+          ],
+          "id": "w004"
+        }
+      ],
+      "name": "Menu bar icon",
+      "x": 0,
+      "y": 0,
+      "padding": 24,
+      "fill": "$ui:bg",
+      "cornerRadius": 14,
+      "theme": {
+        "ui:mode": "light"
+      },
+      "id": "w001"
+    },
+    {
+      "type": "frame",
+      "layout": "vertical",
+      "gap": 14,
+      "children": [
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 0,
+          "children": [
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "path",
+                  "name": "Q mark",
+                  "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                  "viewBox": [
+                    0,
+                    0,
+                    24,
+                    24
+                  ],
+                  "width": 20,
+                  "height": 20,
+                  "fill": "$ui:text-primary",
+                  "id": "w070"
+                },
+                {
+                  "type": "text",
+                  "content": "QCobro",
+                  "fontFamily": "Poppins",
+                  "fontSize": 15,
+                  "fill": "$ui:text-primary",
+                  "fontWeight": "600",
+                  "id": "w071"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w069"
+            },
+            {
+              "type": "text",
+              "content": "updated 13:21 (just now)",
+              "fontFamily": "Poppins",
+              "fontSize": 11,
+              "fill": "$ui:text-muted",
+              "id": "w072"
+            }
+          ],
+          "width": "fill_container",
+          "alignItems": "center",
+          "justifyContent": "space_between",
+          "id": "w068"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "ellipse",
+                  "width": 7,
+                  "height": 7,
+                  "fill": "$dot",
+                  "id": "w075"
+                },
+                {
+                  "type": "text",
+                  "content": "ALERTS · 3 OPEN",
+                  "fontFamily": "Poppins",
+                  "fontSize": 10,
+                  "fill": "$ui:text-muted",
+                  "fontWeight": "500",
+                  "letterSpacing": 0.8,
+                  "id": "w076"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w074"
+            },
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 0,
+              "children": [
+                {
+                  "type": "text",
+                  "content": "Engine stopped · last tick 14m ago",
+                  "fontFamily": "Menlo",
+                  "fontSize": 12,
+                  "fill": "$ui:warning",
+                  "id": "w078"
+                },
+                {
+                  "type": "text",
+                  "content": "›",
+                  "fontFamily": "Poppins",
+                  "fontSize": 13,
+                  "fill": "$ui:text-muted",
+                  "id": "w079"
+                }
+              ],
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "id": "w077"
+            },
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 0,
+              "children": [
+                {
+                  "type": "text",
+                  "content": "Auto-paused · Mora 8-30",
+                  "fontFamily": "Menlo",
+                  "fontSize": 12,
+                  "fill": "$ui:warning",
+                  "id": "w081"
+                },
+                {
+                  "type": "text",
+                  "content": "›",
+                  "fontFamily": "Poppins",
+                  "fontSize": 13,
+                  "fill": "$ui:text-muted",
+                  "id": "w082"
+                }
+              ],
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "id": "w080"
+            },
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 0,
+              "children": [
+                {
+                  "type": "text",
+                  "content": "Voice AI failing · 38 of 41 in the last hour",
+                  "fontFamily": "Menlo",
+                  "fontSize": 12,
+                  "fill": "$ui:warning",
+                  "id": "w084"
+                },
+                {
+                  "type": "text",
+                  "content": "›",
+                  "fontFamily": "Poppins",
+                  "fontSize": 13,
+                  "fill": "$ui:text-muted",
+                  "id": "w085"
+                }
+              ],
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "id": "w083"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w073"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w086"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "CONTACTS · LAST 24 HOURS",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w088"
+            },
+            {
+              "type": "text",
+              "content": "1,240 contacts",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w089"
+            },
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 3,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 13,
+                  "fill": "$ui:accent",
+                  "id": "w091"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 15,
+                  "fill": "$ui:accent",
+                  "id": "w092"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 14,
+                  "fill": "$ui:accent",
+                  "id": "w093"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 4,
+                  "fill": "$ui:accent",
+                  "id": "w094"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 2,
+                  "fill": "$ui:accent",
+                  "id": "w095"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 18,
+                  "fill": "$ui:accent",
+                  "id": "w096"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 19,
+                  "fill": "$ui:accent",
+                  "id": "w097"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 18,
+                  "fill": "$ui:accent",
+                  "id": "w098"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 20,
+                  "fill": "$ui:accent",
+                  "id": "w099"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 17,
+                  "fill": "$ui:accent",
+                  "id": "w100"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 5,
+                  "fill": "$ui:accent",
+                  "id": "w101"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 2,
+                  "fill": "$ui:accent",
+                  "id": "w102"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 21,
+                  "fill": "$ui:accent",
+                  "id": "w103"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 26,
+                  "fill": "$ui:accent",
+                  "id": "w104"
+                }
+              ],
+              "alignItems": "end",
+              "height": 26,
+              "id": "w090"
+            },
+            {
+              "type": "text",
+              "content": "65% delivered · 312 engaged · 48 promises",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w105"
+            },
+            {
+              "type": "text",
+              "content": "Voice AI     320    34% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:warning",
+              "id": "w106"
+            },
+            {
+              "type": "text",
+              "content": "Recorded     610    66% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w107"
+            },
+            {
+              "type": "text",
+              "content": "SMS          210    93% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w108"
+            },
+            {
+              "type": "text",
+              "content": "Email         60    97% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w109"
+            },
+            {
+              "type": "text",
+              "content": "WhatsApp      40    95% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w110"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w087"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w111"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "RECOVERED",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w113"
+            },
+            {
+              "type": "text",
+              "content": "RD$1,284,500 in 7 days   +RD$96,200 today",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:accent-text",
+              "id": "w114"
+            },
+            {
+              "type": "text",
+              "content": "214 payments · 63% after a contact",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w115"
+            },
+            {
+              "type": "text",
+              "content": "31 promises due today",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w116"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w112"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w117"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "CAMPAIGNS",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w119"
+            },
+            {
+              "type": "text",
+              "content": "9 active · 2 paused · 1 auto-paused",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w120"
+            },
+            {
+              "type": "text",
+              "content": "18,420 accounts in 14 portfolios",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w121"
+            },
+            {
+              "type": "text",
+              "content": "13 of 14 synced in the last 24 hours",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w122"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w118"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w123"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "CUSTOMERS",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w125"
+            },
+            {
+              "type": "text",
+              "content": "6 workspaces active this week · 9 total",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w126"
+            },
+            {
+              "type": "text",
+              "content": "4 paying · 0 past due · US$212 used in 7 days",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w127"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w124"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w128"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "Open console",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w130"
+            },
+            {
+              "type": "text",
+              "content": "Save as image",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w131"
+            },
+            {
+              "type": "text",
+              "content": "Refresh now",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w132"
+            },
+            {
+              "type": "text",
+              "content": "Copy last snapshot (JSON)",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w133"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w129"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w134"
+        },
+        {
+          "type": "text",
+          "content": "Quit",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-primary",
+          "id": "w135"
+        }
+      ],
+      "name": "Dropdown (dark, alerts)",
+      "x": 0,
+      "y": 330,
+      "width": 420,
+      "padding": [
+        18,
+        20
+      ],
+      "fill": "$ui:bg",
+      "cornerRadius": 14,
+      "theme": {
+        "ui:mode": "dark"
+      },
+      "stroke": {
+        "fill": "$ui:border",
+        "thickness": 1,
+        "align": "inside"
+      },
+      "effect": {
+        "type": "shadow",
+        "offset": {
+          "x": 0,
+          "y": 12
+        },
+        "blur": 32,
+        "color": "#00000040"
+      },
+      "id": "w067"
+    },
+    {
+      "type": "frame",
+      "layout": "vertical",
+      "gap": 14,
+      "children": [
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 0,
+          "children": [
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "path",
+                  "name": "Q mark",
+                  "geometry": "M12 2A10 10 0 1 0 12 22H22V12A10 10 0 0 0 12 2ZM12 7A5 5 0 1 1 12 17A5 5 0 0 1 12 7Z",
+                  "viewBox": [
+                    0,
+                    0,
+                    24,
+                    24
+                  ],
+                  "width": 20,
+                  "height": 20,
+                  "fill": "$ui:text-primary",
+                  "id": "w139"
+                },
+                {
+                  "type": "text",
+                  "content": "QCobro",
+                  "fontFamily": "Poppins",
+                  "fontSize": 15,
+                  "fill": "$ui:text-primary",
+                  "fontWeight": "600",
+                  "id": "w140"
+                }
+              ],
+              "alignItems": "center",
+              "id": "w138"
+            },
+            {
+              "type": "text",
+              "content": "updated 09:05 (just now)",
+              "fontFamily": "Poppins",
+              "fontSize": 11,
+              "fill": "$ui:text-muted",
+              "id": "w141"
+            }
+          ],
+          "width": "fill_container",
+          "alignItems": "center",
+          "justifyContent": "space_between",
+          "id": "w137"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w142"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "CONTACTS · LAST 24 HOURS",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w144"
+            },
+            {
+              "type": "text",
+              "content": "860 contacts",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w145"
+            },
+            {
+              "type": "frame",
+              "layout": "horizontal",
+              "gap": 3,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 16,
+                  "fill": "$ui:accent",
+                  "id": "w147"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 19,
+                  "fill": "$ui:accent",
+                  "id": "w148"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 18,
+                  "fill": "$ui:accent",
+                  "id": "w149"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 5,
+                  "fill": "$ui:accent",
+                  "id": "w150"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 2,
+                  "fill": "$ui:accent",
+                  "id": "w151"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 22,
+                  "fill": "$ui:accent",
+                  "id": "w152"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 23,
+                  "fill": "$ui:accent",
+                  "id": "w153"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 23,
+                  "fill": "$ui:accent",
+                  "id": "w154"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 24,
+                  "fill": "$ui:accent",
+                  "id": "w155"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 20,
+                  "fill": "$ui:accent",
+                  "id": "w156"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 7,
+                  "fill": "$ui:accent",
+                  "id": "w157"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 3,
+                  "fill": "$ui:accent",
+                  "id": "w158"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 26,
+                  "fill": "$ui:accent",
+                  "id": "w159"
+                },
+                {
+                  "type": "rectangle",
+                  "width": 5,
+                  "height": 22,
+                  "fill": "$ui:accent",
+                  "id": "w160"
+                }
+              ],
+              "alignItems": "end",
+              "height": 26,
+              "id": "w146"
+            },
+            {
+              "type": "text",
+              "content": "77% delivered · 264 engaged · 39 promises",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w161"
+            },
+            {
+              "type": "text",
+              "content": "Voice AI     290    71% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w162"
+            },
+            {
+              "type": "text",
+              "content": "Recorded     420    76% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w163"
+            },
+            {
+              "type": "text",
+              "content": "SMS          150    94% delivered",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w164"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w143"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w165"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "RECOVERED",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w167"
+            },
+            {
+              "type": "text",
+              "content": "RD$1,284,500 in 7 days   +RD$96,200 today",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:accent-text",
+              "id": "w168"
+            },
+            {
+              "type": "text",
+              "content": "214 payments · 63% after a contact",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w169"
+            },
+            {
+              "type": "text",
+              "content": "31 promises due today",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w170"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w166"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w171"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "CAMPAIGNS",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w173"
+            },
+            {
+              "type": "text",
+              "content": "10 active · 2 paused",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w174"
+            },
+            {
+              "type": "text",
+              "content": "18,420 accounts in 14 portfolios",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w175"
+            },
+            {
+              "type": "text",
+              "content": "14 of 14 synced in the last 24 hours",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w176"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w172"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w177"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "CUSTOMERS",
+              "fontFamily": "Poppins",
+              "fontSize": 10,
+              "fill": "$ui:text-muted",
+              "fontWeight": "500",
+              "letterSpacing": 0.8,
+              "id": "w179"
+            },
+            {
+              "type": "text",
+              "content": "6 workspaces active this week · 9 total",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w180"
+            },
+            {
+              "type": "text",
+              "content": "4 paying · 0 past due · US$198 used in 7 days",
+              "fontFamily": "Menlo",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "id": "w181"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w178"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w182"
+        },
+        {
+          "type": "frame",
+          "layout": "vertical",
+          "gap": 5,
+          "children": [
+            {
+              "type": "text",
+              "content": "Open console",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w184"
+            },
+            {
+              "type": "text",
+              "content": "Save as image",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w185"
+            },
+            {
+              "type": "text",
+              "content": "Refresh now",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w186"
+            },
+            {
+              "type": "text",
+              "content": "Copy last snapshot (JSON)",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "id": "w187"
+            }
+          ],
+          "width": "fill_container",
+          "id": "w183"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w188"
+        },
+        {
+          "type": "text",
+          "content": "Quit",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-primary",
+          "id": "w189"
+        }
+      ],
+      "name": "Dropdown (light, all good)",
+      "x": 470,
+      "y": 330,
+      "width": 420,
+      "padding": [
+        18,
+        20
+      ],
+      "fill": "$ui:bg",
+      "cornerRadius": 14,
+      "theme": {
+        "ui:mode": "light"
+      },
+      "stroke": {
+        "fill": "$ui:border",
+        "thickness": 1,
+        "align": "inside"
+      },
+      "effect": {
+        "type": "shadow",
+        "offset": {
+          "x": 0,
+          "y": 12
+        },
+        "blur": 32,
+        "color": "#00000040"
+      },
+      "id": "w136"
+    },
+    {
+      "type": "frame",
+      "layout": "vertical",
+      "gap": 14,
+      "children": [
+        {
+          "type": "text",
+          "content": "Auto-paused · Mora 8-30",
+          "fontFamily": "Poppins",
+          "fontSize": 11,
+          "fill": "$ui:text-muted",
+          "id": "w191"
+        },
+        {
+          "type": "text",
+          "content": "Too many provider errors in a row · 14m ago",
+          "fontFamily": "Poppins",
+          "fontSize": 11,
+          "fill": "$ui:text-muted",
+          "id": "w192"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w193"
+        },
+        {
+          "type": "text",
+          "content": "Open in console",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-primary",
+          "id": "w194"
+        },
+        {
+          "type": "text",
+          "content": "Mute for 24 hours",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-primary",
+          "id": "w195"
+        }
+      ],
+      "name": "Alert submenu",
+      "x": 940,
+      "y": 330,
+      "width": 300,
+      "padding": [
+        18,
+        20
+      ],
+      "fill": "$ui:bg",
+      "cornerRadius": 14,
+      "theme": {
+        "ui:mode": "dark"
+      },
+      "stroke": {
+        "fill": "$ui:border",
+        "thickness": 1,
+        "align": "inside"
+      },
+      "effect": {
+        "type": "shadow",
+        "offset": {
+          "x": 0,
+          "y": 12
+        },
+        "blur": 32,
+        "color": "#00000040"
+      },
+      "id": "w190"
+    },
+    {
+      "type": "frame",
+      "layout": "vertical",
+      "gap": 14,
+      "children": [
+        {
+          "type": "text",
+          "content": "Could not reach the server",
+          "fontFamily": "Menlo",
+          "fontSize": 12,
+          "fill": "$ui:danger",
+          "id": "w197"
+        },
+        {
+          "type": "text",
+          "content": "Try again",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-primary",
+          "id": "w198"
+        },
+        {
+          "type": "rectangle",
+          "width": "fill_container",
+          "height": 1,
+          "fill": "$ui:border",
+          "id": "w199"
+        },
+        {
+          "type": "text",
+          "content": "Quit",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-primary",
+          "id": "w200"
+        }
+      ],
+      "name": "Dropdown (no data)",
+      "x": 940,
+      "y": 560,
+      "width": 300,
+      "padding": [
+        18,
+        20
+      ],
+      "fill": "$ui:bg",
+      "cornerRadius": 14,
+      "theme": {
+        "ui:mode": "dark"
+      },
+      "stroke": {
+        "fill": "$ui:border",
+        "thickness": 1,
+        "align": "inside"
+      },
+      "effect": {
+        "type": "shadow",
+        "offset": {
+          "x": 0,
+          "y": 12
+        },
+        "blur": 32,
+        "color": "#00000040"
+      },
+      "id": "w196"
+    },
+    {
+      "type": "frame",
+      "layout": "vertical",
+      "gap": 14,
+      "children": [
+        {
+          "type": "text",
+          "content": "What turns the dot red",
+          "fontFamily": "Poppins",
+          "fontSize": 16,
+          "fill": "$ui:text-primary",
+          "fontWeight": "600",
+          "id": "w202"
+        },
+        {
+          "type": "text",
+          "content": "Each alert closes by itself once the problem ends.",
+          "fontFamily": "Poppins",
+          "fontSize": 12,
+          "fill": "$ui:text-secondary",
+          "id": "w203"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "Engine stopped",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w205"
+            },
+            {
+              "type": "text",
+              "content": "No finished tick in 5 minutes",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w206"
+            }
+          ],
+          "id": "w204"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "Calls paused",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w208"
+            },
+            {
+              "type": "text",
+              "content": "Fonoster says credits ran out or the trial ended",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w209"
+            }
+          ],
+          "id": "w207"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "Auto-paused",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w211"
+            },
+            {
+              "type": "text",
+              "content": "The engine paused a campaign after 10 provider errors in a row",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w212"
+            }
+          ],
+          "id": "w210"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "Provider errors",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w214"
+            },
+            {
+              "type": "text",
+              "content": "5 or more system errors in an hour, per channel",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w215"
+            }
+          ],
+          "id": "w213"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "Channel failing",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w217"
+            },
+            {
+              "type": "text",
+              "content": "Over 80% of an hour's attempts failed (at least 20), per channel",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w218"
+            }
+          ],
+          "id": "w216"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "No results",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w220"
+            },
+            {
+              "type": "text",
+              "content": "Calls still waiting for a result after 75 minutes",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w221"
+            }
+          ],
+          "id": "w219"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "Sync late",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w223"
+            },
+            {
+              "type": "text",
+              "content": "A portfolio in an active campaign has not synced in 48 hours",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w224"
+            }
+          ],
+          "id": "w222"
+        },
+        {
+          "type": "frame",
+          "layout": "horizontal",
+          "gap": 12,
+          "children": [
+            {
+              "type": "text",
+              "content": "Payment failed",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-primary",
+              "fontWeight": "600",
+              "width": 120,
+              "textGrowth": "fixed-width",
+              "id": "w226"
+            },
+            {
+              "type": "text",
+              "content": "A customer's card was declined, so its outreach stopped",
+              "fontFamily": "Poppins",
+              "fontSize": 12,
+              "fill": "$ui:text-secondary",
+              "width": 300,
+              "textGrowth": "fixed-width",
+              "lineHeight": 1.4,
+              "id": "w227"
+            }
+          ],
+          "id": "w225"
+        }
+      ],
+      "name": "Alert rules",
+      "x": 1290,
+      "y": 330,
+      "padding": 24,
+      "fill": "$ui:bg",
+      "cornerRadius": 14,
+      "theme": {
+        "ui:mode": "light"
+      },
+      "stroke": {
+        "fill": "$ui:border",
+        "thickness": 1,
+        "align": "inside"
+      },
+      "id": "w201"
+    }
+  ]
+}
