@@ -4,9 +4,18 @@
   "name": "QCobro",
   "description": "Multilingual AI-voice debt-collections platform by Fonoster.",
   "colors": {
-    "primary": "#059669",
-    "light": "#10B981",
-    "dark": "#047857"
+    "primary": "#008751",
+    "light": "#39E19E",
+    "dark": "#008751"
+  },
+  "fonts": {
+    "family": "Poppins"
+  },
+  "background": {
+    "color": {
+      "light": "#FFFFFF",
+      "dark": "#181818"
+    }
   },
   "favicon": "/favicon.svg",
   "navigation": {
@@ -102,5 +111,10 @@
       "linkedin": "https://linkedin.com/company/fonoster"
     }
   },
-  "redirects": [{ "source": "/sdk/sync-accounts", "destination": "/sdk/sync" }]
+  "redirects": [
+    {
+      "source": "/sdk/sync-accounts",
+      "destination": "/sdk/sync"
+    }
+  ]
 }

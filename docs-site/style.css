@@ -1,19 +1,47 @@
-/* QCobro docs — custom styles
-   Loaded automatically by Mintlify (any .css in the docs root is included). */
+/* QCobro docs: custom styles, loaded automatically by Mintlify. Values match the console's tokens
+   (mods/webapp/src/index.css). */
 
-/* Image panels --------------------------------------------------------------
-   Give every doc image a light, distinct "container" so screenshots stop
-   bleeding into the page: a light matte, a thin hairline ring, and a soft drop
-   shadow that lifts the panel off the page. Scoped by the `/images/` src path,
-   so logos and icons are untouched. */
+/* Two weights, as in the console: 400 for text, 500 for what leads. */
+h1,
+h2,
+h3,
+h4,
+#sidebar-title,
+strong {
+  font-weight: 500 !important;
+}
 
+/* The primary button, as in the console: mint with near-black text. */
+#topbar-cta-button a,
+#topbar-cta-button a * {
+  color: #011900 !important;
+  font-weight: 500;
+}
+
+#topbar-cta-button a > span:first-child {
+  background-color: #39e19e !important;
+}
+
+/* The current page in the sidebar is neutral: green is for actions and progress. */
+li[data-active-nav-item="true"] > a {
+  background-color: #ebebeb !important;
+  color: #252525 !important;
+}
+
+.dark li[data-active-nav-item="true"] > a {
+  background-color: #2a2a2a !important;
+  color: #ededed !important;
+}
+
+/* Image panels: a hairline and the console's card radius. Scoped by the `/images/` src path, so
+   logos and icons are untouched. */
 img[src*="/images/"] {
   display: block;
   margin-inline: auto;
-  border-radius: 12px;
-  border: 6px solid #f1f5f9;
-  background-color: #f1f5f9;
-  box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.08),
-    0 8px 24px rgba(15, 23, 42, 0.1);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px #e8e8e8;
+}
+
+.dark img[src*="/images/"] {
+  box-shadow: 0 0 0 1px #333333;
 }
