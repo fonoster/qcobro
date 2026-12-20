@@ -132,6 +132,7 @@ def link(a):
 
 
 DOT = "\x1b[31m●\x1b[0m "  # the system red
+DOT_STYLE = " ansi=true size=7 valign=11"  # small, level with the top of the pill; SwiftBar puts text on its right
 
 
 def title(s, warn, dot):
@@ -139,7 +140,7 @@ def title(s, warn, dot):
     text = "%s %s" % (icon.compact(s["gestiones"]["h24"]), "-" if pct is None else "%d%%" % pct)
     # The dot is text: the pill stays a template image, which macOS recolors to match the menu bar.
     sign = ("⚠ " if warn else "") + (DOT if dot else "")
-    return "%s| templateImage=%s%s" % (sign, icon.pill_b64(text), " ansi=true" if dot else "")
+    return "%s| templateImage=%s%s" % (sign, icon.pill_b64(text), DOT_STYLE if dot else "")
 
 
 def menu(now, card=False):
