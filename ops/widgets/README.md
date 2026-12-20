@@ -36,7 +36,7 @@ the API's url, as in development.
 
 ## Reading it
 
-- **Red dot:** an alert is open. It closes by itself once the problem ends.
+- **Red dot next to the pill:** an alert is open. It closes by itself once the problem ends.
 - **`⚠`:** the last update failed, so the numbers are old. The menu says why.
 - **`Q ✕`:** no numbers to show. The menu says why.
 

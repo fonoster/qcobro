@@ -115,7 +115,7 @@ class WidgetTest(unittest.TestCase):
         }
         self.serve(sample(alerts=list(rows.values())))
         out = self.run_plugin()
-        self.assertTrue(out.startswith("| image="))
+        self.assertTrue(out.startswith("\x1b[31m●\x1b[0m | templateImage="), "a red dot beside a pill macOS can recolor")
         self.assertIn("ALERTS · 8 OPEN", out)
         for row in rows:
             self.assertIn(row, out)

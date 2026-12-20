@@ -131,11 +131,15 @@ def link(a):
     return base + (page % a["key"] if page else "") if base else ""
 
 
+DOT = "\x1b[31m●\x1b[0m "  # the system red
+
+
 def title(s, warn, dot):
     pct = D.delivered_pct(s["gestiones"], "_24h")
     text = "%s %s" % (icon.compact(s["gestiones"]["h24"]), "-" if pct is None else "%d%%" % pct)
-    image, template = icon.pill_b64(text, DARK, dot)
-    return "%s| %s=%s" % ("⚠ " if warn else "", "templateImage" if template else "image", image)
+    # The dot is text: the pill stays a template image, which macOS recolors to match the menu bar.
+    sign = ("⚠ " if warn else "") + (DOT if dot else "")
+    return "%s| templateImage=%s%s" % (sign, icon.pill_b64(text), " ansi=true" if dot else "")
 
 
 def menu(now, card=False):

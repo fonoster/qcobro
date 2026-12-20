@@ -1,7 +1,7 @@
 """The widget's images. Standard library only: drawn by hand, so it needs nothing but python3.
 
   compact(n)            42 -> "42", 900 -> "900", 5000 -> "5k", 1200000 -> "1.2M"
-  pill_b64(text, dark)  the menu bar pill: the Q mark and the text cut out, with or without the red dot
+  pill_b64(text)        the menu bar pill: the Q mark and the text cut out
   mark_b64(dark)        the Q mark alone
   spark_b64(values)     the 14-day chart
 
@@ -21,13 +21,8 @@ PAD = 10
 PAD_RIGHT = 12
 GREEN = bytes([0x39, 0xE1, 0x9E])  # the console's accent
 SS = 4            # supersampling per axis, for smooth pill edges
-# The red dot: 7pt, its top-left 4pt into the pill, aligned to its top.
-DOT = 14
-DOT_OVERLAP = 8
 INK_DARK_BAR = bytes([0xFF, 0xFF, 0xFF])
 INK_LIGHT_BAR = bytes([0x25, 0x25, 0x25])
-DOT_DARK_BAR = bytes([0xFF, 0x45, 0x3A])
-DOT_LIGHT_BAR = bytes([0xFF, 0x3B, 0x30])
 
 # 5x7 dots per glyph, one string per row ('#' = dot).
 FONT = {
@@ -125,36 +120,24 @@ def _samples(x, y):
     return [(x + (i + 0.5) / SS, y + (j + 0.5) / SS) for i in range(SS) for j in range(SS)]
 
 
-def pill_b64(text, dark, dot=False):
-    """The pill with the Q mark and the text cut out of it: (base64 PNG, is it a template image).
-
-    Without the dot it is a template, which macOS recolors. The red dot can't exist on one, so with
-    it the pill is drawn for this appearance.
-    """
-    ink = (INK_DARK_BAR if dark else INK_LIGHT_BAR) if dot else b"\xff\xff\xff"
-    red = DOT_DARK_BAR if dark else DOT_LIGHT_BAR
+def pill_b64(text):
+    """The pill with the Q mark and the text cut out of it: a base64 PNG for use as a template image."""
+    ink = b"\xff\xff\xff"
     mask = _text_mask(text)
     mw, mh = len(mask[0]), len(mask)
     ox, oy = PAD + MARK + MARK_GAP, (H - mh) // 2
     w = ox + mw + PAD_RIGHT
-    total = w + (DOT - DOT_OVERLAP if dot else 0)
-    cx, cy, r = w - DOT_OVERLAP + DOT / 2, DOT / 2, DOT / 2
     raw = bytearray()
     for y in range(H):
         raw.append(0)
-        for x in range(total):
-            points = _samples(x, y)
-            on_dot = sum((a - cx) ** 2 + (b - cy) ** 2 <= r * r for a, b in points) if dot else 0
-            if on_dot:
-                raw += red + bytes([on_dot * 255 // (SS * SS)])
-                continue
+        for x in range(w):
             my, mx = y - oy, x - ox
             if 0 <= my < mh and 0 <= mx < mw and mask[my][mx]:
                 raw += ink + b"\x00"
                 continue
-            hits = sum(_inside(a, b, w) and not _in_q(a, b, PAD, (H - MARK) / 2, MARK) for a, b in points)
+            hits = sum(_inside(a, b, w) and not _in_q(a, b, PAD, (H - MARK) / 2, MARK) for a, b in _samples(x, y))
             raw += ink + bytes([hits * 255 // (SS * SS)])
-    return _png(total, H, raw), not dot
+    return _png(w, H, raw)
 
 
 def mark_b64(dark, size=40, pad=0):
