@@ -115,7 +115,9 @@ class WidgetTest(unittest.TestCase):
         }
         self.serve(sample(alerts=list(rows.values())))
         out = self.run_plugin()
-        self.assertTrue(out.startswith("\x1b[31m●\x1b[0m | templateImage="), "a red dot beside a pill macOS can recolor")
+        self.assertTrue(out.startswith("| image="))
+        light, dark = out.splitlines()[0].split("image=")[1].split(",")
+        self.assertNotEqual(light, dark)  # SwiftBar picks one by the menu bar
         self.assertIn("ALERTS · 8 OPEN", out)
         for row in rows:
             self.assertIn(row, out)
@@ -188,8 +190,8 @@ class WidgetTest(unittest.TestCase):
         self.serve(sample(alerts=[an_alert("calls_paused", "fonoster")]))
         for look in ("Dark", "Light"):
             out = self.run_plugin(OS_APPEARANCE=look)
-            images = [w.split("=", 1)[1] for w in out.split() if w.startswith(("image=", "templateImage="))]
-            self.assertEqual(len(images), 3)
+            images = [i for w in out.split() if w.startswith(("image=", "templateImage=")) for i in w.split("=", 1)[1].split(",")]
+            self.assertEqual(len(images), 4)
             for image in images:
                 self.assertTrue(base64.b64decode(image).startswith(b"\x89PNG"))
 
