@@ -12,4 +12,4 @@
 
 - [x] 3.1 `ops/widgets`, its tests and README
 - [x] 3.2 Installed against a local QCobro
-- [ ] 3.3 After the release: `ops` in production's `qcobro.json`, and the widget pointed at it
+- [x] 3.3 After the release: `ops` in production's `qcobro.json`, and the widget pointed at it
