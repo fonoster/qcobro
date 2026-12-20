@@ -134,8 +134,11 @@ def link(a):
 def title(s, warn, dot):
     pct = D.delivered_pct(s["gestiones"], "_24h")
     text = "%s %s" % (icon.compact(s["gestiones"]["h24"]), "-" if pct is None else "%d%%" % pct)
-    image, template = icon.pill_b64(text, DARK, dot)
-    return "%s| %s=%s" % ("⚠ " if warn else "", "templateImage" if template else "image", image)
+    sign = "⚠ " if warn else ""
+    if dot:
+        # Light bar, dark bar: SwiftBar picks by the menu bar, which can differ from the system appearance.
+        return "%s| image=%s,%s" % (sign, icon.pill_b64(text, False, True)[0], icon.pill_b64(text, True, True)[0])
+    return "%s| templateImage=%s" % (sign, icon.pill_b64(text, DARK)[0])
 
 
 def menu(now, card=False):

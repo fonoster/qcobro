@@ -129,7 +129,7 @@ def pill_b64(text, dark, dot=False):
     """The pill with the Q mark and the text cut out of it: (base64 PNG, is it a template image).
 
     Without the dot it is a template, which macOS recolors. The red dot can't exist on one, so with
-    it the pill is drawn for this appearance.
+    it the pill is drawn for a dark or a light menu bar.
     """
     ink = (INK_DARK_BAR if dark else INK_LIGHT_BAR) if dot else b"\xff\xff\xff"
     red = DOT_DARK_BAR if dark else DOT_LIGHT_BAR
