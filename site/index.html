@@ -411,8 +411,9 @@
       <div class="pilot-done" id="pilot-done" hidden>
         <span class="pilot-done__mark" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>
         <h2 class="modal__title" id="pilot-done-title" tabindex="-1">Solicitud enviada</h2>
-        <p class="pilot-done__text">Gracias, <span id="pilot-done-name"></span>. Recibimos su solicitud y le escribiremos a <strong id="pilot-done-email"></strong> para coordinar su piloto.</p>
+        <p class="pilot-done__text">Gracias, <span id="pilot-done-name"></span>. Recibimos su solicitud<span id="pilot-done-next"> y le escribiremos a</span> <strong id="pilot-done-email"></strong><span id="pilot-done-end"> para coordinar su piloto.</span></p>
         <p class="pilot-done__note">No hace falta enviarla de nuevo.</p>
+        <div class="pilot-done__cal" id="pilot-cal"></div>
         <button type="button" class="btn btn--ink btn--block" data-pilot-close>Cerrar</button>
         <button type="button" class="pilot-done__again" id="pilot-again">Enviar otra solicitud</button>
       </div>

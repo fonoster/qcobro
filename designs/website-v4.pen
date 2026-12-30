@@ -1206,10 +1206,10 @@
                               "width": 48,
                               "height": 48,
                               "cornerRadius": [
-                                24.0,
-                                24.0,
+                                24,
+                                24,
                                 0,
-                                24.0
+                                24
                               ],
                               "fill": "$violet-tint",
                               "alignItems": "center",
@@ -1289,7 +1289,7 @@
                           "name": "Play",
                           "width": 48,
                           "height": 48,
-                          "cornerRadius": 24.0,
+                          "cornerRadius": 24,
                           "fill": "$ink",
                           "alignItems": "center",
                           "justifyContent": "center"
@@ -1303,7 +1303,7 @@
                               "id": "wx0085",
                               "name": "b",
                               "x": 0,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1402,7 +1402,7 @@
                               "id": "wx0094",
                               "name": "b",
                               "x": 54,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1468,7 +1468,7 @@
                               "id": "wx0100",
                               "name": "b",
                               "x": 90,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -1556,7 +1556,7 @@
                               "id": "wx0108",
                               "name": "b",
                               "x": 138,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1655,7 +1655,7 @@
                               "id": "wx0117",
                               "name": "b",
                               "x": 192,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -1688,7 +1688,7 @@
                               "id": "wx0120",
                               "name": "b",
                               "x": 210,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1699,7 +1699,7 @@
                               "id": "wx0121",
                               "name": "b",
                               "x": 216,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1721,7 +1721,7 @@
                               "id": "wx0123",
                               "name": "b",
                               "x": 228,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1787,7 +1787,7 @@
                               "id": "wx0129",
                               "name": "b",
                               "x": 264,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -1853,7 +1853,7 @@
                               "id": "wx0135",
                               "name": "b",
                               "x": 300,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1886,7 +1886,7 @@
                               "id": "wx0138",
                               "name": "b",
                               "x": 318,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1897,7 +1897,7 @@
                               "id": "wx0139",
                               "name": "b",
                               "x": 324,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1963,7 +1963,7 @@
                               "id": "wx0145",
                               "name": "b",
                               "x": 360,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -1985,7 +1985,7 @@
                               "id": "wx0147",
                               "name": "b",
                               "x": 372,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -1996,7 +1996,7 @@
                               "id": "wx0148",
                               "name": "b",
                               "x": 378,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -2051,7 +2051,7 @@
                               "id": "wx0153",
                               "name": "b",
                               "x": 408,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -2073,7 +2073,7 @@
                               "id": "wx0155",
                               "name": "b",
                               "x": 420,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -2095,7 +2095,7 @@
                               "id": "wx0157",
                               "name": "b",
                               "x": 432,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -2128,7 +2128,7 @@
                               "id": "wx0160",
                               "name": "b",
                               "x": 450,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -2150,7 +2150,7 @@
                               "id": "wx0162",
                               "name": "b",
                               "x": 462,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -2928,10 +2928,10 @@
                       "width": 72,
                       "height": 72,
                       "cornerRadius": [
-                        36.0,
-                        36.0,
+                        36,
+                        36,
                         0,
-                        36.0
+                        36
                       ],
                       "fill": "#FFFFFF1A",
                       "alignItems": "center",
@@ -3204,10 +3204,10 @@
                           "width": 56,
                           "height": 56,
                           "cornerRadius": [
-                            28.0,
-                            28.0,
+                            28,
+                            28,
                             0,
-                            28.0
+                            28
                           ],
                           "fill": "$blue-tint",
                           "alignItems": "center",
@@ -3311,10 +3311,10 @@
                           "width": 56,
                           "height": 56,
                           "cornerRadius": [
-                            28.0,
-                            28.0,
+                            28,
+                            28,
                             0,
-                            28.0
+                            28
                           ],
                           "fill": "$violet-tint",
                           "alignItems": "center",
@@ -3418,10 +3418,10 @@
                           "width": 56,
                           "height": 56,
                           "cornerRadius": [
-                            28.0,
-                            28.0,
+                            28,
+                            28,
                             0,
-                            28.0
+                            28
                           ],
                           "fill": "$teal-tint",
                           "alignItems": "center",
@@ -6666,10 +6666,10 @@
                               "width": 48,
                               "height": 48,
                               "cornerRadius": [
-                                24.0,
-                                24.0,
+                                24,
+                                24,
                                 0,
-                                24.0
+                                24
                               ],
                               "fill": "$violet-tint",
                               "alignItems": "center",
@@ -6749,7 +6749,7 @@
                           "name": "Play",
                           "width": 48,
                           "height": 48,
-                          "cornerRadius": 24.0,
+                          "cornerRadius": 24,
                           "fill": "$ink",
                           "alignItems": "center",
                           "justifyContent": "center"
@@ -6763,7 +6763,7 @@
                               "id": "m_wx0085",
                               "name": "b",
                               "x": 0,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -6862,7 +6862,7 @@
                               "id": "m_wx0094",
                               "name": "b",
                               "x": 54,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -6928,7 +6928,7 @@
                               "id": "m_wx0100",
                               "name": "b",
                               "x": 90,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -7016,7 +7016,7 @@
                               "id": "m_wx0108",
                               "name": "b",
                               "x": 138,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -7115,7 +7115,7 @@
                               "id": "m_wx0117",
                               "name": "b",
                               "x": 192,
-                              "y": 0.0,
+                              "y": 0,
                               "width": 3,
                               "height": 40,
                               "cornerRadius": 2,
@@ -7148,7 +7148,7 @@
                               "id": "m_wx0120",
                               "name": "b",
                               "x": 210,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -7159,7 +7159,7 @@
                               "id": "m_wx0121",
                               "name": "b",
                               "x": 216,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -7181,7 +7181,7 @@
                               "id": "m_wx0123",
                               "name": "b",
                               "x": 228,
-                              "y": 18.0,
+                              "y": 18,
                               "width": 3,
                               "height": 4,
                               "cornerRadius": 2,
@@ -7739,10 +7739,10 @@
                       "width": 72,
                       "height": 72,
                       "cornerRadius": [
-                        36.0,
-                        36.0,
+                        36,
+                        36,
                         0,
-                        36.0
+                        36
                       ],
                       "fill": "#FFFFFF1A",
                       "alignItems": "center",
@@ -8026,10 +8026,10 @@
                           "width": 56,
                           "height": 56,
                           "cornerRadius": [
-                            28.0,
-                            28.0,
+                            28,
+                            28,
                             0,
-                            28.0
+                            28
                           ],
                           "fill": "$blue-tint",
                           "alignItems": "center",
@@ -8133,10 +8133,10 @@
                           "width": 56,
                           "height": 56,
                           "cornerRadius": [
-                            28.0,
-                            28.0,
+                            28,
+                            28,
                             0,
-                            28.0
+                            28
                           ],
                           "fill": "$violet-tint",
                           "alignItems": "center",
@@ -8240,10 +8240,10 @@
                           "width": 56,
                           "height": 56,
                           "cornerRadius": [
-                            28.0,
-                            28.0,
+                            28,
+                            28,
                             0,
-                            28.0
+                            28
                           ],
                           "fill": "$teal-tint",
                           "alignItems": "center",
@@ -10240,6 +10240,228 @@
       "fill": "$white",
       "x": 1640,
       "y": 0
+    },
+    {
+      "type": "frame",
+      "id": "pil_book",
+      "name": "Modal piloto · Elegir hora · Escritorio",
+      "x": 2230,
+      "y": 0,
+      "width": 1040,
+      "layout": "vertical",
+      "fill": "$night",
+      "padding": 60,
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "frame",
+          "id": "pil_dlg",
+          "name": "Diálogo",
+          "width": 920,
+          "layout": "vertical",
+          "fill": "$white",
+          "cornerRadius": [
+            40,
+            40,
+            0,
+            40
+          ],
+          "padding": 40,
+          "gap": 10,
+          "children": [
+            {
+              "type": "frame",
+              "id": "pil_head",
+              "name": "Encabezado",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "pil_t",
+                  "content": "Elija la hora de su reunión",
+                  "fontFamily": "Poppins",
+                  "fontSize": 32,
+                  "fontWeight": "500",
+                  "letterSpacing": -0.8,
+                  "fill": "$ink"
+                },
+                {
+                  "type": "icon",
+                  "id": "pil_x",
+                  "library": "lucide",
+                  "icon": "x",
+                  "width": 20,
+                  "height": 20,
+                  "fill": "$ink-muted"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "pil_s",
+              "width": "fill_container",
+              "textGrowth": "fixed-width",
+              "content": "Gracias, María. Recibimos su solicitud. Si ahora no puede elegir, le escribiremos a maria@financiera.com.do.",
+              "fontFamily": "Poppins",
+              "fontSize": 16,
+              "lineHeight": 1.5,
+              "fill": "$ink-muted"
+            },
+            {
+              "type": "frame",
+              "id": "pil_cal",
+              "name": "Calendario de Cal.com (incrustado)",
+              "width": "fill_container",
+              "height": 460,
+              "layout": "vertical",
+              "cornerRadius": 16,
+              "fill": "$paper",
+              "stroke": {
+                "fill": "$line",
+                "thickness": 1,
+                "align": "inside"
+              },
+              "justifyContent": "center",
+              "alignItems": "center",
+              "gap": 12,
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "pil_ci",
+                  "library": "lucide",
+                  "icon": "calendar-days",
+                  "width": 32,
+                  "height": 32,
+                  "fill": "$ink-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "pil_ct",
+                  "content": "Calendario de Cal.com, con los datos del formulario ya puestos",
+                  "fontFamily": "Poppins",
+                  "fontSize": 14,
+                  "fill": "$ink-muted"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "pil_bookm",
+      "name": "Modal piloto · Elegir hora · Móvil",
+      "x": 3330,
+      "y": 0,
+      "width": 390,
+      "layout": "vertical",
+      "fill": "$night",
+      "padding": 16,
+      "children": [
+        {
+          "type": "frame",
+          "id": "pilm_dlg",
+          "name": "Diálogo",
+          "width": "fill_container",
+          "layout": "vertical",
+          "fill": "$white",
+          "cornerRadius": [
+            32,
+            32,
+            0,
+            32
+          ],
+          "padding": [
+            28,
+            20
+          ],
+          "gap": 10,
+          "children": [
+            {
+              "type": "frame",
+              "id": "pilm_head",
+              "name": "Encabezado",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "pilm_t",
+                  "width": 270,
+                  "textGrowth": "fixed-width",
+                  "content": "Elija la hora de su reunión",
+                  "fontFamily": "Poppins",
+                  "fontSize": 32,
+                  "fontWeight": "500",
+                  "lineHeight": 1.15,
+                  "letterSpacing": -0.8,
+                  "fill": "$ink"
+                },
+                {
+                  "type": "icon",
+                  "id": "pilm_x",
+                  "library": "lucide",
+                  "icon": "x",
+                  "width": 20,
+                  "height": 20,
+                  "fill": "$ink-muted"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "pilm_s",
+              "width": "fill_container",
+              "textGrowth": "fixed-width",
+              "content": "Gracias, María. Recibimos su solicitud. Si ahora no puede elegir, le escribiremos a maria@financiera.com.do.",
+              "fontFamily": "Poppins",
+              "fontSize": 16,
+              "lineHeight": 1.5,
+              "fill": "$ink-muted"
+            },
+            {
+              "type": "frame",
+              "id": "pilm_cal",
+              "name": "Calendario de Cal.com (incrustado)",
+              "width": "fill_container",
+              "height": 520,
+              "layout": "vertical",
+              "cornerRadius": 16,
+              "fill": "$paper",
+              "stroke": {
+                "fill": "$line",
+                "thickness": 1,
+                "align": "inside"
+              },
+              "justifyContent": "center",
+              "alignItems": "center",
+              "gap": 12,
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "pilm_ci",
+                  "library": "lucide",
+                  "icon": "calendar-days",
+                  "width": 32,
+                  "height": 32,
+                  "fill": "$ink-muted"
+                },
+                {
+                  "type": "text",
+                  "id": "pilm_ct",
+                  "content": "Calendario de Cal.com",
+                  "fontFamily": "Poppins",
+                  "fontSize": 14,
+                  "fill": "$ink-muted"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
