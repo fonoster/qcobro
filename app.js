@@ -376,7 +376,7 @@
     if (modal.hidden) return;
     if (e.key === 'Escape') closeModal();
     if (e.key === 'Tab') {
-      var items = Array.prototype.filter.call(modal.querySelectorAll('button, input, select'),
+      var items = Array.prototype.filter.call(modal.querySelectorAll('button, input, select, iframe'),
         function (el) { return el.offsetParent !== null; });
       var first = items[0], last = items[items.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -425,9 +425,70 @@
     dialog.setAttribute('aria-labelledby', 'pilot-done-title');
     dialog.scrollTop = 0;
     document.getElementById('pilot-done-title').focus();
+    loadCalendar(p);
+  }
+
+  // ─── Booking step: Cal.com calendar with the form's answers filled in ───
+  // The plain confirmation shows first and stays if Cal.com is blocked, slow or
+  // the event is missing; the calendar takes over only once it is ready.
+  // The config keys are the identifiers of the event's booking questions.
+  var CAL_LINK = 'jissell-espinal/piloto';
+  var calBox = document.getElementById('pilot-cal');
+  var calStarted = false;
+
+  // Cal.com only accepts international numbers; a bad one would block the booking.
+  function e164(raw) {
+    var digits = raw.replace(/\D/g, '');
+    if (raw.trim().charAt(0) === '+') return digits.length >= 8 && digits.length <= 15 ? '+' + digits : '';
+    if (digits.length === 10) return '+1' + digits;
+    return digits.length === 11 && digits.charAt(0) === '1' ? '+' + digits : '';
+  }
+  function setBooking(on) {
+    dialog.classList.toggle('is-booking', on);
+    document.getElementById('pilot-done-title').textContent = on ? 'Elija la hora de su reunión' : 'Solicitud enviada';
+    document.getElementById('pilot-done-next').textContent = on ? '. Si ahora no puede elegir, le escribiremos a' : ' y le escribiremos a';
+    document.getElementById('pilot-done-end').textContent = on ? '.' : ' para coordinar su piloto.';
+  }
+  // Cal.com's official loader: queues calls until embed.js arrives.
+  function startCal() {
+    if (calStarted) return;
+    calStarted = true;
+    var cal = window.Cal = function () { cal.q.push(arguments); };
+    cal.q = [];
+    cal.ns = {};
+    cal.loaded = true;
+    var s = document.createElement('script');
+    s.src = 'https://app.cal.com/embed/embed.js';
+    document.head.appendChild(s);
+    window.Cal('init', { origin: 'https://app.cal.com' });
+    window.Cal('on', { action: 'linkReady', callback: function () { if (!done.hidden && calBox.firstChild) setBooking(true); } });
+    window.Cal('on', { action: 'linkFailed', callback: function () { calBox.textContent = ''; setBooking(false); } });
+    window.Cal('on', { action: 'bookingSuccessfulV2', callback: function () {
+      document.getElementById('pilot-done-title').textContent = 'Reunión agendada';
+    } });
+  }
+  function label(select) { return select.options[select.selectedIndex].text; }
+  function loadCalendar(p) {
+    var config = {
+      layout: 'month_view',
+      theme: 'light',
+      name: p.nombre + ' ' + p.apellido,
+      email: p.email,
+      empresa: p.empresa,
+      tipo_empresa: label(form.tipo_empresa),
+      cuentas_en_cartera: label(form.cuentas_en_cartera)
+    };
+    var phone = e164(p.telefono);
+    if (phone) config.attendeePhoneNumber = phone;
+    startCal();
+    calBox.textContent = '';
+    window.Cal('inline', { elementOrSelector: calBox, calLink: CAL_LINK, config: config });
+    window.Cal('ui', { theme: 'light', cssVarsPerTheme: { light: { 'cal-brand': '#252525' } } });
   }
   document.getElementById('pilot-again').addEventListener('click', function () {
     form.reset();
+    calBox.textContent = '';
+    setBooking(false);
     submit.disabled = false;
     submit.textContent = 'Enviar solicitud';
     done.hidden = true;

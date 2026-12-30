@@ -371,6 +371,14 @@ a { color: inherit; }
 .pilot-done__note { font-weight: 500; margin: 12px 0 28px; }
 .pilot-done__again { margin-top: 16px; font-size: 14px; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; }
 .pilot-done__again:hover { color: var(--ink); }
+/* El calendario carga sin verse; .is-booking lo muestra cuando está listo. */
+.pilot-done__cal { width: 100%; height: 0; overflow: hidden; visibility: hidden; }
+.is-booking { width: min(920px, 100%); }
+.is-booking .pilot-done { justify-items: start; text-align: left; padding-top: 0; }
+.is-booking .pilot-done__mark, .is-booking .pilot-done__note, .is-booking .pilot-done > .btn, .is-booking .pilot-done__again { display: none; }
+.is-booking .modal__title { padding-right: 48px; }
+.is-booking .pilot-done__text { margin-top: 10px; max-width: none; }
+.is-booking .pilot-done__cal { height: auto; min-height: 460px; margin-top: 20px; overflow: visible; visibility: visible; }
 
 /* ─── Pantallas medianas ─── */
 @media (max-width: 1240px) {
