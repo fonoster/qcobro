@@ -359,6 +359,7 @@
     if (window.fbq) window.fbq('track', 'ViewContent', { content_name: 'demo-modal' });
     if (window.gtag) window.gtag('event', 'demo_form_open');
     lastFocus = document.activeElement;
+    startCal();
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
     setTimeout(function () {
@@ -435,7 +436,10 @@
   // The config keys are the identifiers of the event's booking questions.
   var CAL_LINK = 'jissell-espinal/piloto';
   var calBox = document.getElementById('pilot-cal');
+  var calNote = document.getElementById('pilot-done-note');
+  var calNoteText = calNote.textContent;
   var calStarted = false;
+  var calTimer = 0;
 
   // Cal.com only accepts international numbers; a bad one would block the booking.
   function e164(raw) {
@@ -444,13 +448,23 @@
     if (digits.length === 10) return '+1' + digits;
     return digits.length === 11 && digits.charAt(0) === '1' ? '+' + digits : '';
   }
+  // Says the calendar is on its way, so nobody closes the window too early.
+  // Cal.com doesn't always report a failure, hence the time limit; a calendar
+  // that arrives later still opens.
+  function setLoading(on) {
+    clearTimeout(calTimer);
+    calNote.textContent = on ? 'Cargando el calendario para elegir la hora de su reunión…' : calNoteText;
+    if (on) calTimer = setTimeout(setLoading, 20000, false);
+  }
   function setBooking(on) {
+    setLoading(false);
     dialog.classList.toggle('is-booking', on);
     document.getElementById('pilot-done-title').textContent = on ? 'Elija la hora de su reunión' : 'Solicitud enviada';
     document.getElementById('pilot-done-next').textContent = on ? '. Si ahora no puede elegir, le escribiremos a' : ' y le escribiremos a';
     document.getElementById('pilot-done-end').textContent = on ? '.' : ' para coordinar su piloto.';
   }
-  // Cal.com's official loader: queues calls until embed.js arrives.
+  // Cal.com's official loader: queues calls until embed.js arrives. It runs when
+  // the form opens, without any visitor data, so the calendar is quick later.
   function startCal() {
     if (calStarted) return;
     calStarted = true;
@@ -461,7 +475,9 @@
     var s = document.createElement('script');
     s.src = 'https://app.cal.com/embed/embed.js';
     document.head.appendChild(s);
+    s.onerror = function () { setLoading(false); };
     window.Cal('init', { origin: 'https://app.cal.com' });
+    window.Cal('preload', { calLink: CAL_LINK });
     window.Cal('on', { action: 'linkReady', callback: function () { if (!done.hidden && calBox.firstChild) setBooking(true); } });
     window.Cal('on', { action: 'linkFailed', callback: function () { calBox.textContent = ''; setBooking(false); } });
     window.Cal('on', { action: 'bookingSuccessfulV2', callback: function () {
@@ -483,6 +499,7 @@
     if (phone) config.attendeePhoneNumber = phone;
     startCal();
     calBox.textContent = '';
+    setLoading(true);
     window.Cal('inline', { elementOrSelector: calBox, calLink: CAL_LINK, config: config });
     window.Cal('ui', { theme: 'light', cssVarsPerTheme: { light: { 'cal-brand': '#252525' } } });
   }
