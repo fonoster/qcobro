@@ -10462,6 +10462,129 @@
           ]
         }
       ]
+    },
+    {
+      "type": "frame",
+      "id": "pil_load",
+      "name": "Modal piloto · Cargando el calendario",
+      "x": 2230,
+      "y": 760,
+      "width": 680,
+      "layout": "vertical",
+      "fill": "$night",
+      "padding": 60,
+      "children": [
+        {
+          "type": "frame",
+          "id": "pill_dlg",
+          "name": "Diálogo",
+          "width": "fill_container",
+          "layout": "vertical",
+          "fill": "$white",
+          "cornerRadius": [
+            40,
+            40,
+            0,
+            40
+          ],
+          "padding": [
+            56,
+            40,
+            40,
+            40
+          ],
+          "gap": 12,
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "pill_mark",
+              "name": "Marca",
+              "width": 72,
+              "height": 72,
+              "cornerRadius": [
+                36,
+                36,
+                0,
+                36
+              ],
+              "fill": "$green-cta",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "pill_chk",
+                  "library": "lucide",
+                  "icon": "check",
+                  "width": 36,
+                  "height": 36,
+                  "fill": "$green-cta-ink"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "pill_t",
+              "content": "Solicitud enviada",
+              "fontFamily": "Poppins",
+              "fontSize": 32,
+              "fontWeight": "500",
+              "letterSpacing": -0.8,
+              "fill": "$ink"
+            },
+            {
+              "type": "text",
+              "id": "pill_s",
+              "width": 360,
+              "textGrowth": "fixed-width",
+              "textAlign": "center",
+              "content": "Gracias, María. Recibimos su solicitud y le escribiremos a maria@financiera.com.do para coordinar su piloto.",
+              "fontFamily": "Poppins",
+              "fontSize": 16,
+              "lineHeight": 1.5,
+              "fill": "$ink-muted"
+            },
+            {
+              "type": "text",
+              "id": "pill_n",
+              "width": "fill_container",
+              "textGrowth": "fixed-width",
+              "textAlign": "center",
+              "content": "Cargando el calendario para elegir la hora de su reunión…",
+              "fontFamily": "Poppins",
+              "fontSize": 16,
+              "fontWeight": "500",
+              "lineHeight": 1.5,
+              "fill": "$ink"
+            },
+            {
+              "type": "frame",
+              "id": "pill_btn",
+              "name": "Btn Cerrar",
+              "width": "fill_container",
+              "fill": "$ink",
+              "cornerRadius": 12,
+              "padding": [
+                14,
+                22
+              ],
+              "justifyContent": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "pill_bt",
+                  "content": "Cerrar",
+                  "fontFamily": "Poppins",
+                  "fontSize": 15,
+                  "fontWeight": "500",
+                  "fill": "$white"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
