@@ -16,17 +16,20 @@ archive. The previous implementation is archived on the `demo` branch.
 
 ## Commands
 
-- The dev container is the only supported environment: Docker plus VS Code Dev Containers or
-  `npx @devcontainers/cli`. Opening it writes `.dev/` (keys, `qcobro.json`, secrets;
-  git-ignored) and installs, migrates and seeds. Every command below, and `git commit`, runs
-  inside it.
+- Use the dev container only when the work needs the entire project running (API, database,
+  console, E2E) or the developer asks for it. Otherwise (`site/`, `docs-site/`, docs, designs)
+  work and commit on the host.
+- The dev container is the only supported environment for running the entire project: Docker plus
+  VS Code Dev Containers or `npx @devcontainers/cli`. Opening it writes `.dev/` (keys,
+  `qcobro.json`, secrets; git-ignored) and installs, migrates and seeds.
 - Build, typecheck, lint: `npm run build`, `npm run typecheck`, `npm run lint`.
 - Unit tests: `npm test`, or one package with `npm test --workspace=mods/<pkg>`.
 - E2E: `bash .devcontainer/ci-e2e.sh` in the container starts the API and the console, then
   runs `npm run test:e2e` (Playwright), as CI's `e2e` job does.
 - Run: `npm run start:dev` (API on :3000), `npm run start:webapp` (console on :5173),
   `npm run storybook`.
-- Default Verify, through `npx @devcontainers/cli exec --workspace-folder <checkout>`:
+- Default Verify for code in `mods/` (when using the dev container, through
+  `npx @devcontainers/cli exec --workspace-folder <checkout>`):
   `npm run typecheck && npm test --workspace=mods/<pkg>` for the package touched; add
   `bash .devcontainer/ci-e2e.sh` for `area: console`.
 
@@ -64,13 +67,16 @@ Overrides:
   Open the worktree's own copy by absolute path; images go in `designs/assets/`.
 - Commits use Conventional Commits (`type(scope): subject`); a Husky `commit-msg` hook runs
   commitlint. No AI attribution lines on commits, PRs or issues; keep the DCO sign-off.
-- Start every change in its own worktree (`git worktree add ../qcobro-<n> -b <branch>`) and
-  open it in its own dev container: `npx @devcontainers/cli up --workspace-folder ../qcobro-<n>`,
-  then run every command with
-  `npx @devcontainers/cli exec --workspace-folder ../qcobro-<n> <command>`. Each worktree has
-  its own stack, database, `.dev/` and `node_modules`; commit inside the container so the Git
-  hooks run. Once it merges, run `docker compose -p qcobro-qcobro-<n> down -v`, remove the
-  worktree and the branch (`git branch -D` after a squash merge) and `git fetch --prune`.
+- Start every change in its own worktree (`git worktree add ../qcobro-<n> -b <branch>`). If the
+  change needs the dev container (see Commands), open the worktree in its own:
+  `npx @devcontainers/cli up --workspace-folder ../qcobro-<n>`, then run its commands and commit
+  with `npx @devcontainers/cli exec --workspace-folder ../qcobro-<n> <command>`. Each one has its
+  own stack, database, `.dev/` and `node_modules`.
+- The Git hooks need `node_modules`. When committing on the host from a worktree without it, run
+  commitlint and Prettier from a checkout that has it.
+- Once a change merges, run `docker compose -p qcobro-qcobro-<n> down -v` if it had a dev
+  container, remove the worktree and the branch (`git branch -D` after a squash merge) and
+  `git fetch --prune`.
 
 ## Areas
 
