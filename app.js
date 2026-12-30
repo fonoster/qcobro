@@ -357,6 +357,7 @@
   function openModal() {
     // The pilot modal is the funnel step between landing and Lead.
     if (window.fbq) window.fbq('track', 'ViewContent', { content_name: 'demo-modal' });
+    if (window.gtag) window.gtag('event', 'demo_form_open');
     lastFocus = document.activeElement;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -519,8 +520,9 @@
     // an opaque response; keep it a simple request (no Content-Type header).
     fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) })
       .then(function () {
-        // Never pass form fields here: prospect PII must not reach Meta.
+        // Never pass form fields here: prospect PII must not reach Meta or Google.
         if (window.fbq) window.fbq('track', 'Lead', { content_name: 'demo-request' });
+        if (window.gtag) window.gtag('event', 'generate_lead', { form_name: 'demo-request' });
         showDone(payload);
       })
       .catch(function () {
