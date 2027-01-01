@@ -1,6 +1,6 @@
 {
   "name": "@qcobro/apiserver",
-  "version": "6.4.0",
+  "version": "6.4.2",
   "private": true,
   "type": "module",
   "exports": {

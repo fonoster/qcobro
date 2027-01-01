@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.2](https://github.com/fonoster/qcobro/compare/v6.4.1...v6.4.2) (2027-01-01)
+
+### Bug Fixes
+
+- **voice:** keep the API running when someone hangs up before the message starts ([#315](https://github.com/fonoster/qcobro/issues/315)) ([8a1cec4](https://github.com/fonoster/qcobro/commit/8a1cec41cb5fcb00231178424c3f56f616d1b58b)), closes [fonoster/fonoster#1498](https://github.com/fonoster/fonoster/issues/1498)
+
 # [6.4.0](https://github.com/fonoster/qcobro/compare/v6.3.0...v6.4.0) (2026-12-19)
 
 ### Features

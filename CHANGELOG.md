@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.4.2](https://github.com/fonoster/qcobro/compare/v6.4.1...v6.4.2) (2027-01-01)
+
+### Bug Fixes
+
+- **site:** load the booking calendar sooner and say it is loading ([#314](https://github.com/fonoster/qcobro/issues/314)) ([c3ac3fc](https://github.com/fonoster/qcobro/commit/c3ac3fc54c52a25b181de84305588de7e7d0a635))
+- **voice:** keep the API running when someone hangs up before the message starts ([#315](https://github.com/fonoster/qcobro/issues/315)) ([8a1cec4](https://github.com/fonoster/qcobro/commit/8a1cec41cb5fcb00231178424c3f56f616d1b58b)), closes [fonoster/fonoster#1498](https://github.com/fonoster/fonoster/issues/1498)
+
+### Features
+
+- **site:** let pilot leads book a meeting after the form ([#312](https://github.com/fonoster/qcobro/issues/312)) ([1eb9fac](https://github.com/fonoster/qcobro/commit/1eb9fac7856a5004e73ab9e5027f00783c9482ed))
+- **site:** measure campaign traffic and leads with Google Analytics ([#313](https://github.com/fonoster/qcobro/issues/313)) ([a096715](https://github.com/fonoster/qcobro/commit/a0967155fd0d9e0ddb663a18684b0662a687e4b9))
+
 ## [6.4.1](https://github.com/fonoster/qcobro/compare/v6.4.0...v6.4.1) (2026-12-19)
 
 ### Bug Fixes
