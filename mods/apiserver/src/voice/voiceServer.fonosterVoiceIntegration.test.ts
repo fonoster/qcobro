@@ -5,7 +5,7 @@ import { sign } from "@fonoster/voice";
 import { startVoiceServer, type PrerecordedCallCompletion } from "./voiceServer.js";
 
 /**
- * Drives the pre-recorded voice server through the REAL `@fonoster/voice` 0.63 VoiceServer and
+ * Drives the pre-recorded voice server through the REAL `@fonoster/voice` VoiceServer and
  * Session, on an ephemeral port, with a client playing AppBridge's side of the session
  * protocol. The unit tests fake the session; this file is what catches a stale pin or a
  * protocol change in the dependency itself.
@@ -61,7 +61,7 @@ function sessionStart(callRef: string, metadata: Record<string, string>) {
 
 const settle = () => new Promise((r) => setTimeout(r, 50));
 
-describe("pre-recorded voice server against @fonoster/voice 0.63", () => {
+describe("pre-recorded voice server against the real @fonoster/voice", () => {
   it("refuses an unsigned connection with 401, and the handler never runs", async () => {
     const before = completions.length;
 
@@ -114,6 +114,35 @@ describe("pre-recorded voice server against @fonoster/voice 0.63", () => {
     assert.equal(completion.answered, true);
     assert.equal(completion.scriptCompleted, false);
     assert.equal(typeof completion.answeredSeconds, "number");
+  });
+
+  it("a hangup before the script starts finishes the call and leaves the process running", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (err: unknown) => unhandled.push(err);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const ws = connect(signedHeaders());
+      await new Promise<void>((resolve, reject) => {
+        ws.on("open", () => resolve());
+        ws.on("error", reject);
+      });
+      // The callee hangs up while the app waits for the answering-machine verdict.
+      ws.send(sessionStart("call-early-hangup", { message: "Hola." }));
+      ws.send(JSON.stringify({ type: "session.end", reason: "caller_hangup" }));
+      let completion: PrerecordedCallCompletion | undefined;
+      for (let i = 0; i < 100 && !completion; i++) {
+        await settle();
+        completion = completions.find((c) => c.providerRef === "call-early-hangup");
+      }
+      await settle();
+      ws.close();
+
+      assert.ok(completion, "onCompleted ran");
+      assert.equal(completion.scriptCompleted, false);
+      assert.deepEqual(unhandled, []);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
   });
 
   /**
