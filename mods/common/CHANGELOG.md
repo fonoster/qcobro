@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.5.0](https://github.com/fonoster/qcobro/compare/v6.4.2...v6.5.0) (2027-01-01)
+
+### Features
+
+- **apiserver:** send SMS with a restricted Twilio API key ([#317](https://github.com/fonoster/qcobro/issues/317)) ([3fdd10e](https://github.com/fonoster/qcobro/commit/3fdd10ecf48a592289f7afd8df925ea75c1f3477))
+
 # [6.4.0](https://github.com/fonoster/qcobro/compare/v6.3.0...v6.4.0) (2026-12-19)
 
 ### Features

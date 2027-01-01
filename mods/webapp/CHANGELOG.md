@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.5.0](https://github.com/fonoster/qcobro/compare/v6.4.2...v6.5.0) (2027-01-01)
+
+**Note:** Version bump only for package @qcobro/webapp
+
 ## [6.4.1](https://github.com/fonoster/qcobro/compare/v6.4.0...v6.4.1) (2026-12-19)
 
 ### Bug Fixes
