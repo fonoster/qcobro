@@ -67,7 +67,9 @@ export class TwilioSmsClient implements SmsClient {
   private readonly statusCallback: string | undefined;
 
   constructor(settings: TwilioSettings) {
-    this.client = twilio(settings.accountSid, settings.authToken);
+    this.client = twilio(settings.apiKeySid, settings.apiKeySecret, {
+      accountSid: settings.accountSid
+    });
     this.statusCallback = buildSmsStatusCallbackUrl(settings.webhookBaseUrl);
   }
 

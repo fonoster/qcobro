@@ -172,7 +172,11 @@ export function voiceCatalogIdForVoice(voiceId: string, voices: VoiceCatalogEntr
 export const twilioConfigSchema = z
   .object({
     accountSid: z.string().min(1),
+    /** Only validates `X-Twilio-Signature`, which Twilio signs with it; it never sends. */
     authToken: z.string().min(1),
+    /** A Restricted API key ("SK…") that can only create messages; every send uses it. */
+    apiKeySid: z.string().min(1),
+    apiKeySecret: z.string().min(1),
     fromNumbers: z.array(z.string().min(1)).default([]),
     /**
      * Campaigns-engine pacing: the maximum number of SMS messages the engine will

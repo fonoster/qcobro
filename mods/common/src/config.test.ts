@@ -51,6 +51,8 @@ describe("channel webhook settings", () => {
   const twilio = {
     accountSid: "AC1",
     authToken: "tok",
+    apiKeySid: "SK1",
+    apiKeySecret: "secret",
     webhookBaseUrl: "https://qcobro.example.com"
   };
 
