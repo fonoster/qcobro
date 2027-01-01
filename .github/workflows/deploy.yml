@@ -123,9 +123,9 @@ jobs:
             echo "QCOBRO_VERSION=${VERSION}" >> .env.next
             mv .env.next .env
 
-            # Pull the new image pair. Superseded releases are pruned once the
-            # deploy is confirmed healthy (below) so the droplet disk does not
-            # fill up with old ghcr.io/<owner>/qcobro/* layers over time.
+            # Pull the new image pair. Superseded QCobro images are removed once
+            # the deploy is confirmed healthy (below) so the droplet disk does not
+            # fill up with old releases over time.
             docker compose pull apiserver webapp
             docker compose up -d
 
@@ -163,11 +163,15 @@ jobs:
               scripts/deploy/tls.sh || echo "WARNING: TLS sync failed — check certs/Envoy."
             fi
 
-            # Reclaim disk: drop images from superseded releases (the running
-            # stack keeps its own). Non-fatal — a prune hiccup must not fail an
-            # otherwise-good deploy.
-            docker image prune -af || true
-            docker builder prune -af || true
+            # Reclaim disk: remove QCobro's own images from superseded releases.
+            # The host is shared, so never prune host-wide: that deletes other
+            # apps' images. No -f, so an image in use survives. Non-fatal — a
+            # cleanup hiccup must not fail an otherwise-good deploy.
+            for repo in qcobro-apiserver qcobro-webapp; do
+              image="ghcr.io/${GHCR_OWNER}/${repo}"
+              docker image ls --format '{{.Repository}}:{{.Tag}}' "$image" |
+                grep -vxF "${image}:${VERSION}" | xargs -r docker rmi || true
+            done
 
             echo "Deployed ${VERSION} successfully."
             docker compose ps
